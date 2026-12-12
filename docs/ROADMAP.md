@@ -28,6 +28,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `watch --kind` / `--since-seq` filtered tail
 - `seal --pack` / `close --seal --pack` one-shot zip
 - `timeline --html` / `--out` export
+- Console Timeline export (`/api/timeline`)
 
 ## Next (optional, not scheduled)
 

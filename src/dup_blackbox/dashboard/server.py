@@ -21,6 +21,7 @@ from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session
 from dup_blackbox.sessions import list_sessions
+from dup_blackbox.timeline import write_timeline
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -218,6 +219,44 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 dest = journal.root / "report.json"
                 self._json(200, write_report(journal, dest, fmt="json"))
+                return
+            if parsed.path == "/api/timeline":
+                fmt = str(body.get("format") or "html").lower()
+                kind = str(body.get("kind") or "")
+                try:
+                    limit = int(body.get("limit") or 0)
+                except (TypeError, ValueError):
+                    limit = 0
+                try:
+                    since_seq = int(body.get("since_seq") or 0)
+                except (TypeError, ValueError):
+                    since_seq = 0
+                if fmt == "json":
+                    dest = journal.root / "timeline.json"
+                    self._json(
+                        200,
+                        write_timeline(
+                            journal,
+                            dest,
+                            fmt="json",
+                            kind=kind,
+                            limit=limit,
+                            since_seq=since_seq,
+                        ),
+                    )
+                    return
+                dest = journal.root / "timeline.html"
+                self._json(
+                    200,
+                    write_timeline(
+                        journal,
+                        dest,
+                        fmt="html",
+                        kind=kind,
+                        limit=limit,
+                        since_seq=since_seq,
+                    ),
+                )
                 return
             if parsed.path == "/api/pack":
                 dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"

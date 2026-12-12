@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.17] - 2026-12-12
+
+Target release: v0.2.17
+
+- Console `/api/timeline` + **Timeline** button — write `timeline.html` / `timeline.json` (same filters as CLI).
+- Observation only — not PASS / not soak.
+
 ## [0.2.16] - 2026-12-12
 
 Target release: v0.2.16

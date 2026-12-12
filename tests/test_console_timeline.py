@@ -1,0 +1,72 @@
+"""Console /api/timeline export — observation only, never PASS."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from dup_blackbox.dashboard.server import Handler
+from dup_blackbox.journal import SessionJournal
+from dup_blackbox.notes import append_note
+
+
+class TestConsoleTimeline(unittest.TestCase):
+    def test_api_timeline_writes_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-tl")
+            append_note(j, "console export")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/timeline",
+                    data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+
+                req_json = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/timeline",
+                    data=json.dumps(
+                        {"path": str(j.root), "format": "json", "kind": "operator.note"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_json, timeout=5) as resp:
+                    body_json = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_json.get("ok"))
+                self.assertFalse(body_json.get("ready"))
+                self.assertTrue(Path(body_json["written"]).is_file())
+            except urllib.error.URLError as exc:
+                self.fail(f"console timeline request failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
