@@ -72,6 +72,7 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     from dup_blackbox.claims import write_readiness
     from dup_blackbox.holes import render_html as render_holes_html
     from dup_blackbox.manifest import write_manifest
+    from dup_blackbox.gaps import write_gaps
     from dup_blackbox.notes import write_notes
     from dup_blackbox.report import write_report
     from dup_blackbox.timeline import write_timeline
@@ -99,6 +100,8 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     tl_html = write_timeline(journal, journal.root / "timeline.html", fmt="html")
     notes_json = write_notes(journal, journal.root / "notes.json", fmt="json")
     notes_html = write_notes(journal, journal.root / "notes.html", fmt="html")
+    gaps_json = write_gaps(journal, journal.root / "gaps.json", fmt="json")
+    gaps_html = write_gaps(journal, journal.root / "gaps.html", fmt="html")
     seal["exports"] = {
         "hole_map_html": str(holes_html),
         "manifest_html": man_html.get("written"),
@@ -116,13 +119,17 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "notes_json": notes_json.get("written"),
         "notes_html": notes_html.get("written"),
         "notes_count": int(notes_json.get("matched") or 0),
+        "gaps_json": gaps_json.get("written"),
+        "gaps_html": gaps_html.get("written"),
+        "gaps_count": int(gaps_json.get("matched") or 0),
         "ready": False,
         "honesty": (
             "Post-seal HTML/JSON exports are inspection only — not seal assets. "
             "ready remains false. Seal ≠ PASS. verify_ok ≠ PASS. "
             "cassette.json is importable; cassette.html is not. "
             "timeline is observation order — not a readiness grade. "
-            "notes are annotation inventory only."
+            "notes are annotation inventory only. "
+            "gaps inventory capture.gap — continuity contradicted."
         ),
     }
     return seal

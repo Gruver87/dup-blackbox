@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.54] - 2026-12-12
+
+Target release: v0.2.54
+
+- `gaps` / MCP `blackbox_gaps` / console Gaps — list/export `capture.gap` (inventory ≠ PASS).
+- Seal exports `gaps.json`/`html` + `gaps_count`; pack may include gaps files.
+
 ## [0.2.53] - 2026-12-12
 
 Target release: v0.2.53

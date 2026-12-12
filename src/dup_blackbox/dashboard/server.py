@@ -13,6 +13,7 @@ from dup_blackbox.cassette import export_cassette, import_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
 from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
+from dup_blackbox.gaps import list_gaps, write_gaps
 from dup_blackbox.notes import NoteError, append_note, list_notes, write_notes
 from dup_blackbox.holes import build_hole_map, write_holes
 from dup_blackbox.index import (
@@ -579,6 +580,18 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_notes(journal, dest, fmt=fmt, tag=tag, limit=limit))
                     return
                 self._json(200, list_notes(journal, tag=tag, limit=limit))
+                return
+            if parsed.path == "/api/gaps":
+                try:
+                    limit = int(body.get("limit") or 0)
+                except (TypeError, ValueError):
+                    limit = 0
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("gaps.html" if fmt == "html" else "gaps.json")
+                    self._json(200, write_gaps(journal, dest, fmt=fmt, limit=limit))
+                    return
+                self._json(200, list_gaps(journal, limit=limit))
                 return
             if parsed.path == "/api/event":
                 kind = str(body.get("kind") or "")

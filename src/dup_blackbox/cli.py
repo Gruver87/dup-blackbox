@@ -860,6 +860,34 @@ def cmd_gap(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_gaps(args: argparse.Namespace) -> int:
+    from dup_blackbox.gaps import list_gaps, write_gaps
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("gaps.html" if fmt == "html" else "gaps.json")
+        )
+        data = write_gaps(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = list_gaps(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(f"gaps: returned={data.get('returned')} matched={data.get('matched')}")
+    for g in data.get("gaps") or []:
+        print(f"  #{g.get('seq')}  {g.get('reason')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_pack(args: argparse.Namespace) -> int:
     from dup_blackbox.pack import pack_session
 
@@ -1325,6 +1353,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--reason", required=True)
     s.add_argument("--note", default="")
     s.set_defaults(func=cmd_gap)
+
+    s = sub.add_parser("gaps", help="List/export capture.gap events (inventory ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max gaps returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write gaps.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_gaps)
 
     s = sub.add_parser("index", help="Rebuild or upsert SQLite query index (≠ seal)")
     s.add_argument("--dir", default="", help="Sessions root (full rebuild)")

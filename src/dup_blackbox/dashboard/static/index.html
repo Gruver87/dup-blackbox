@@ -82,6 +82,7 @@
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
       <button type="button" id="btnNotes" disabled onclick="doNotes()">Notes</button>
+      <button type="button" id="btnGaps" disabled onclick="doGaps()">Gaps</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
@@ -189,7 +190,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnNotes","btnGap","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -335,6 +336,7 @@
       toast(
         "seal ok · verify_ok=" + !!ex.verify_ok +
         " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
+        " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
         " · exports · ready=false" + packBit
       );
       await loadSession(current);
@@ -363,6 +365,7 @@
       const sealBit = sealed
         ? (" · sealed · verify_ok=" + !!ex.verify_ok +
            " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
+           " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
            " · exports")
         : (" · status=" + (d.status || "closed"));
       toast("close ok" + sealBit + " · ready=false" + packBit);
@@ -431,6 +434,7 @@
     const tag = document.getElementById("noteTag").value || "";
     return post("/api/notes", { tag: tag, format: "html" });
   }
+  function doGaps() { return post("/api/gaps", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";
     return post("/api/gap", { reason: reason }).then(() => {

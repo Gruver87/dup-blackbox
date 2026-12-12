@@ -19,11 +19,13 @@ blackbox seal --session <path>
 #   hole_map.html, readiness.html/json, manifest.html, report.html/json,
 #   verify.html/json, cassette.json/html (JSON importable; HTML not),
 #   timeline.json/html (observation order — not readiness),
-#   notes.json/html (annotation inventory only)
+#   notes.json/html (annotation inventory only),
+#   gaps.json/html (capture.gap inventory — continuity contradicted)
 blackbox verify --session <path>
 blackbox manifest --session <path>   # inventory only — ≠ PASS
 blackbox health                      # liveness + shallow counts — ≠ doctor --deep
 blackbox notes --session <path>      # list operator.note — annotation ≠ PASS
+blackbox gaps --session <path>       # list capture.gap — continuity contradicted ≠ PASS
 ```
 
 Console (loopback only):
