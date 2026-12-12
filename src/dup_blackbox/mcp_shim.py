@@ -211,6 +211,22 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_sessions",
+            "description": (
+                "List local sessions under the active sessions root. "
+                "Inventory only — not PASS. Optional deep=true for tip/events."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "string"},
+                    "limit": {"type": "integer"},
+                    "deep": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -411,6 +427,19 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
         except NoteError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_sessions":
+        from dup_blackbox.sessions import list_sessions
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: limit must be int", "ready": False}
+        return list_sessions(
+            recorder.journal.root.parent,
+            status=str(args.get("status") or ""),
+            limit=limit,
+            deep=bool(args.get("deep")),
+        )
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

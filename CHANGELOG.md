@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.10] - 2026-12-12
+
+Target release: v0.2.10
+
+- `sessions --deep` / `--status` / `--limit` — enriched local inventory.
+- MCP `blackbox_sessions`; console list shows sealed flag.
+
 ## [0.2.9] - 2026-12-12
 
 Target release: v0.2.9

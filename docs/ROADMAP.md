@@ -21,6 +21,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `manifest` inventory (`dup.blackbox.manifest/1`); MCP + console surfaces
 - `pack-verify` offline zip digest check; MCP `blackbox_pack_verify`
 - `operator.note` annotations (`blackbox note` / MCP / console)
+- Enriched `sessions` list (`--deep`/`--status`); MCP `blackbox_sessions`
 
 ## Next (optional, not scheduled)
 

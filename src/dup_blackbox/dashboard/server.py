@@ -20,6 +20,7 @@ from dup_blackbox.manifest import build_manifest
 from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session
+from dup_blackbox.sessions import list_sessions
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -68,24 +69,17 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
         if path == "/api/sessions":
-            root = self.sessions_root
-            items = []
-            if root.is_dir():
-                for child in sorted(root.iterdir(), reverse=True):
-                    if (child / "session.json").is_file():
-                        try:
-                            meta = json.loads((child / "session.json").read_text(encoding="utf-8"))
-                        except (OSError, json.JSONDecodeError):
-                            meta = {}
-                        items.append(
-                            {
-                                "path": str(child),
-                                "session_id": meta.get("session_id") or child.name,
-                                "status": meta.get("status"),
-                                "label": meta.get("label"),
-                            }
-                        )
-            self._json(200, {"ok": True, "sessions": items, "ready": False})
+            qs = parse_qs(parsed.query)
+            deep = (qs.get("deep") or ["0"])[0] in ("1", "true", "yes")
+            status = (qs.get("status") or [""])[0]
+            try:
+                limit = int((qs.get("limit") or ["0"])[0] or 0)
+            except ValueError:
+                limit = 0
+            self._json(
+                200,
+                list_sessions(self.sessions_root, status=status, limit=limit, deep=deep),
+            )
             return
         if path == "/api/session":
             qs = parse_qs(parsed.query)

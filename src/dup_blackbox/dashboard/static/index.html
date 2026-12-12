@@ -160,6 +160,7 @@
     (d.sessions || []).forEach(s => {
       const li = document.createElement("li");
       li.textContent = (s.session_id || "") + " · " + (s.status || "?");
+      if (s.sealed) li.textContent += " · sealed";
       if (s.label) li.textContent += " · " + s.label;
       li.onclick = () => loadSession(s.path, li);
       if (current === s.path) li.className = "active";

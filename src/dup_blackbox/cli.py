@@ -366,26 +366,33 @@ def cmd_readiness(args: argparse.Namespace) -> int:
 
 
 def cmd_sessions(args: argparse.Namespace) -> int:
+    from dup_blackbox.sessions import list_sessions
+
     root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
-    items = []
-    if root.is_dir():
-        for child in sorted(root.iterdir(), reverse=True):
-            meta_path = child / "session.json"
-            if not meta_path.is_file():
-                continue
-            try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                meta = {}
-            items.append(
-                {
-                    "path": str(child),
-                    "session_id": meta.get("session_id") or child.name,
-                    "status": meta.get("status"),
-                    "label": meta.get("label"),
-                }
+    data = list_sessions(
+        root,
+        status=str(getattr(args, "status", "") or ""),
+        limit=int(getattr(args, "limit", 0) or 0),
+        deep=bool(getattr(args, "deep", False)),
+    )
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"root: {data.get('root')}  count: {data.get('count')}  ready=false")
+        for s in data.get("sessions") or []:
+            line = (
+                f"  {s.get('session_id')}  status={s.get('status')}  "
+                f"sealed={s.get('sealed')}  label={s.get('label') or '-'}"
             )
-    return _out({"ok": True, "sessions": items, "ready": False, "root": str(root)}, as_json=args.json)
+            if s.get("events") is not None:
+                line += f"  events={s.get('events')}  notes={s.get('notes')}  gaps={s.get('gaps')}"
+            if s.get("chain_ok") is False:
+                line += f"  chain_ok=false  err={s.get('chain_error')}"
+            print(line)
+        for err in data.get("errors") or []:
+            print(f"  ERROR {err.get('path')}: {err.get('error')}")
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
 
 
 def cmd_cassette_export(args: argparse.Namespace) -> int:
@@ -723,8 +730,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.set_defaults(func=cmd_readiness)
 
-    s = sub.add_parser("sessions", help="List local sessions")
+    s = sub.add_parser("sessions", help="List local sessions (inventory ≠ PASS)")
     s.add_argument("--dir", default="")
+    s.add_argument("--status", default="", help="Filter by session status")
+    s.add_argument("--limit", type=int, default=0, help="Max sessions (0 = all)")
+    s.add_argument("--deep", action="store_true", help="Include chain tip/events/notes/gaps")
     s.set_defaults(func=cmd_sessions)
 
     s = sub.add_parser("cassette-export", help="Export inspection cassette JSON")
