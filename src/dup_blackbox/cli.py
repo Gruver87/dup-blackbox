@@ -178,6 +178,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         "honesty": seal["honesty"],
         "path": str(journal.root / "seal.json"),
         "manifest": seal.get("manifest"),
+        "exports": seal.get("exports"),
     }
     if args.reindex:
         from dup_blackbox.index import upsert_session

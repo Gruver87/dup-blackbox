@@ -127,5 +127,6 @@ def write_report(journal: SessionJournal, dest: Path, *, fmt: str = "json") -> d
     else:
         dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report["path"] = str(dest)
+    report["written"] = str(dest)
     report["format"] = fmt
     return report

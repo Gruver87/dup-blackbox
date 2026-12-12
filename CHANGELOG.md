@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.49] - 2026-12-12
+
+Target release: v0.2.49
+
+- Seal also writes `verify.html`/`json`; `exports` surfaced in CLI/MCP seal JSON.
+- `write_report` sets `written` (alias of `path`) for export parity.
+
 ## [0.2.48] - 2026-12-12
 
 Target release: v0.2.48

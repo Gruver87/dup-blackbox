@@ -758,6 +758,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "events": seal.get("events"),
             "residual_count": seal.get("residual_count"),
             "manifest": seal.get("manifest"),
+            "exports": seal.get("exports"),
             "index": index_note,
             "ready": False,
             "honesty": seal.get("honesty"),

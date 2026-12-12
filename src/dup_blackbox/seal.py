@@ -88,6 +88,8 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     ready_json = write_readiness(journal, journal.root / "readiness.json", fmt="json")
     report_html = write_report(journal, journal.root / "report.html", fmt="html")
     report_json = write_report(journal, journal.root / "report.json", fmt="json")
+    verify_html = write_verify(journal, journal.root / "verify.html", fmt="html")
+    verify_json = write_verify(journal, journal.root / "verify.json", fmt="json")
     seal["exports"] = {
         "hole_map_html": str(holes_html),
         "manifest_html": man_html.get("written"),
@@ -95,10 +97,13 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "readiness_json": ready_json.get("written"),
         "report_html": report_html.get("path") or report_html.get("written"),
         "report_json": report_json.get("path") or report_json.get("written"),
+        "verify_html": verify_html.get("written"),
+        "verify_json": verify_json.get("written"),
+        "verify_ok": bool(verify_html.get("ok")),
         "ready": False,
         "honesty": (
             "Post-seal HTML/JSON exports are inspection only — not seal assets. "
-            "ready remains false. Seal ≠ PASS."
+            "ready remains false. Seal ≠ PASS. verify_ok ≠ PASS."
         ),
     }
     return seal
