@@ -71,6 +71,17 @@ blackbox report --session <path> --html
 
 Operator summary only — not PASS / not readiness.
 
+## Pack / prune
+
+```bash
+blackbox pack --session <path>                 # requires seal+verify
+blackbox unpack --pack sess.bbpack.zip
+blackbox prune --older-than-days 30            # dry-run (default)
+# blackbox prune --older-than-days 30 --confirm
+```
+
+Pack/unpack are inspection artifacts — not live MCP replay.
+
 ## SQLite query index (optional)
 
 ```bash

@@ -1,0 +1,76 @@
+"""pack/unpack + prune dry-run."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from dup_blackbox.errors import BlackBoxError
+from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.pack import pack_session, unpack_session
+from dup_blackbox.prune import apply_prune, plan_prune
+from dup_blackbox.seal import seal_session, verify_session
+
+
+class TestPackPrune(unittest.TestCase):
+    def test_pack_unpack_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            j = SessionJournal.create(base / "src", label="pack")
+            j.append(
+                "mcp.tools.call",
+                {"call_id": "c1", "name": "demo.echo", "arguments_digest": digest_payload({})},
+            )
+            j.append(
+                "mcp.tools.result",
+                {
+                    "call_id": "c1",
+                    "name": "demo.echo",
+                    "is_error": False,
+                    "result_digest": digest_payload({"ok": True}),
+                },
+            )
+            j.append("session.close", {"reason": "t"})
+            seal_session(j)
+            zpath = base / "sess.bbpack.zip"
+            packed = pack_session(j, zpath)
+            self.assertTrue(packed["ok"])
+            self.assertFalse(packed["ready"])
+            self.assertTrue(zpath.is_file())
+
+            imported = unpack_session(zpath, base / "out")
+            v = verify_session(imported)
+            self.assertTrue(v["ok"])
+            self.assertFalse(v["ready"])
+            self.assertEqual(imported.read_meta().get("status"), "unpacked")
+
+    def test_pack_refuses_unsealed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="noseal")
+            with self.assertRaises(BlackBoxError):
+                pack_session(j, Path(tmp) / "x.zip")
+
+    def test_prune_dry_run_and_confirm(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j = SessionJournal.create(root, label="old")
+            j.append("session.close", {"reason": "t"})
+            meta = j.read_meta()
+            meta["status"] = "closed"
+            meta["created_utc"] = "2020-01-01T00:00:00Z"
+            j.write_meta(meta)
+
+            plan = plan_prune(root, older_than_days=1.0, include_sealed=False)
+            self.assertEqual(len(plan["candidates"]), 1)
+            self.assertFalse(plan["ready"])
+            with self.assertRaises(BlackBoxError):
+                apply_prune(plan, confirm=False)
+            applied = apply_prune(plan, confirm=True)
+            self.assertTrue(applied["ok"])
+            self.assertEqual(len(applied["deleted"]), 1)
+            self.assertFalse(Path(applied["deleted"][0]).exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

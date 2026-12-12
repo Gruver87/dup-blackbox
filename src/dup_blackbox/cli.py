@@ -341,6 +341,56 @@ def cmd_gap(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_pack(args: argparse.Namespace) -> int:
+    from dup_blackbox.pack import pack_session
+
+    journal = SessionJournal.open(Path(args.session))
+    dest = Path(args.out) if args.out else Path(args.session).resolve().parent / f"{journal.root.name}.bbpack.zip"
+    return _out(pack_session(journal, dest), as_json=args.json)
+
+
+def cmd_unpack(args: argparse.Namespace) -> int:
+    from dup_blackbox.pack import unpack_session
+
+    dest_root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    journal = unpack_session(Path(args.pack), dest_root)
+    return _out(
+        {
+            "ok": True,
+            "session": str(journal.root),
+            "session_id": journal.read_meta().get("session_id"),
+            "ready": False,
+            "honesty": "Unpacked for inspection — not live MCP replay / not PASS.",
+        },
+        as_json=args.json,
+    )
+
+
+def cmd_prune(args: argparse.Namespace) -> int:
+    from dup_blackbox.prune import apply_prune, plan_prune
+
+    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    plan = plan_prune(
+        root,
+        older_than_days=float(args.older_than_days),
+        include_sealed=bool(args.include_sealed),
+    )
+    plan["dry_run"] = not bool(args.confirm)
+    if args.confirm:
+        result = apply_prune(plan, confirm=True)
+        result["plan_candidates"] = len(plan.get("candidates") or [])
+        return _out(result, as_json=args.json)
+    if args.json:
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+    else:
+        print(f"dry_run: true  candidates: {len(plan['candidates'])}  skipped: {len(plan['skipped'])}")
+        for c in plan["candidates"][:50]:
+            print(f"  DEL? {c['session_id']}  age={c['age_days']}d  sealed={c['sealed']}  {c['path']}")
+        print(plan["honesty"])
+        print("Re-run with --confirm to delete candidates (irreversible).")
+    return 0
+
+
 def cmd_index(args: argparse.Namespace) -> int:
     from dup_blackbox.index import default_index_path, rebuild_index
 
@@ -508,6 +558,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session-id", default="", dest="session_id")
     s.add_argument("--limit", type=int, default=100)
     s.set_defaults(func=cmd_query)
+
+    s = sub.add_parser("pack", help="Zip sealed session for offline inspection")
+    s.add_argument("--session", required=True)
+    s.add_argument("--out", default="", help="Destination .bbpack.zip")
+    s.set_defaults(func=cmd_pack)
+
+    s = sub.add_parser("unpack", help="Extract pack zip into a new session dir")
+    s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
+    s.add_argument("--dir", default="")
+    s.set_defaults(func=cmd_unpack)
+
+    s = sub.add_parser("prune", help="List/delete old sessions (dry-run default)")
+    s.add_argument("--dir", default="")
+    s.add_argument("--older-than-days", type=float, default=30.0, dest="older_than_days")
+    s.add_argument("--include-sealed", action="store_true", dest="include_sealed")
+    s.add_argument("--confirm", action="store_true", help="Actually delete candidates")
+    s.set_defaults(func=cmd_prune)
 
     return p
 

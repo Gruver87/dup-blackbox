@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8] - 2026-12-12
+
+Target release: v0.1.8
+
+- `pack` / `unpack` — sealed session zip artifact (`dup.blackbox.pack/1`).
+- `prune` — dry-run by default; `--confirm` required to delete; sealed skipped unless `--include-sealed`.
+
 ## [0.1.7] - 2026-12-12
 
 Target release: v0.1.7
