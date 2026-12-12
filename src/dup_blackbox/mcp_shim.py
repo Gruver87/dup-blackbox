@@ -435,6 +435,23 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_notes",
+            "description": (
+                "List/export operator.note events (optional tag/limit/html/out). "
+                "Annotation inventory only — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "tag": {"type": "string"},
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_sessions",
             "description": (
                 "List/export local sessions under the active sessions root. "
@@ -1157,6 +1174,27 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
         except NoteError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_notes":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.notes import list_notes, write_notes
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        tag = str(args.get("tag") or "")
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("notes.html" if fmt == "html" else "notes.json")
+            )
+            return write_notes(recorder.journal, dest, fmt=fmt, tag=tag, limit=limit)
+        return list_notes(recorder.journal, tag=tag, limit=limit)
     if name == "blackbox_sessions":
         from pathlib import Path as _Path
 

@@ -805,6 +805,36 @@ def cmd_note(args: argparse.Namespace) -> int:
     return _out(append_note(journal, args.text or "", tag=args.tag or ""), as_json=args.json)
 
 
+def cmd_notes(args: argparse.Namespace) -> int:
+    from dup_blackbox.notes import list_notes, write_notes
+
+    journal = SessionJournal.open(Path(args.session))
+    tag = str(getattr(args, "tag", "") or "")
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("notes.html" if fmt == "html" else "notes.json")
+        )
+        data = write_notes(journal, dest, fmt=fmt, tag=tag, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = list_notes(journal, tag=tag, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(f"notes: returned={data.get('returned')} matched={data.get('matched')}")
+    for n in data.get("notes") or []:
+        tag_bit = f" [{n.get('tag')}]" if n.get("tag") else ""
+        print(f"  #{n.get('seq')}{tag_bit}  {n.get('text')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_gap(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     reason = (args.reason or "").strip()
@@ -1231,6 +1261,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--text", required=True)
     s.add_argument("--tag", default="", help="Optional short tag (also bans PASS vocab)")
     s.set_defaults(func=cmd_note)
+
+    s = sub.add_parser("notes", help="List/export operator.note events (annotation ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--tag", default="", help="Filter by exact tag")
+    s.add_argument("--limit", type=int, default=0, help="Max notes returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write notes.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_notes)
 
     s = sub.add_parser("readiness", help="Always ready=false; list/export human-review gaps")
     s.add_argument("--session", required=True)

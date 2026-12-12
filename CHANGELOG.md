@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.52] - 2026-12-12
+
+Target release: v0.2.52
+
+- `notes` / MCP `blackbox_notes` / console Notes — list/export `operator.note` (annotation ≠ PASS).
+- Pack may include `notes.json`/`html`.
+
 ## [0.2.51] - 2026-12-12
 
 Target release: v0.2.51

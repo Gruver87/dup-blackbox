@@ -22,6 +22,7 @@ blackbox seal --session <path>
 blackbox verify --session <path>
 blackbox manifest --session <path>   # inventory only — ≠ PASS
 blackbox health                      # liveness + shallow counts — ≠ doctor --deep
+blackbox notes --session <path>      # list operator.note — annotation ≠ PASS
 ```
 
 Console (loopback only):

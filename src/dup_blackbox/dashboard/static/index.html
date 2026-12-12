@@ -81,6 +81,7 @@
       <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
+      <button type="button" id="btnNotes" disabled onclick="doNotes()">Notes</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
@@ -188,7 +189,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnGap","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnNotes","btnGap","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -422,6 +423,10 @@
       document.getElementById("noteText").value = "";
       document.getElementById("noteTag").value = "";
     });
+  }
+  function doNotes() {
+    const tag = document.getElementById("noteTag").value || "";
+    return post("/api/notes", { tag: tag, format: "html" });
   }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

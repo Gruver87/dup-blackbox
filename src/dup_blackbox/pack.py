@@ -34,6 +34,8 @@ INCLUDE_NAMES = (
     "verify.html",
     "timeline.json",
     "timeline.html",
+    "notes.json",
+    "notes.html",
     "replay_diff.json",
     "replay_diff.html",
     "watch.json",
