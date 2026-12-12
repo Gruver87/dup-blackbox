@@ -18,7 +18,7 @@ from typing import Any
 
 from dup_blackbox import __version__
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.policy import RateLimiter, ToolDenyList, limiter_from_policy
+from dup_blackbox.policy import RateLimiter, ToolDenyList, resolve_runtime_policy
 from dup_blackbox.redact import digest_safe_payload
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
@@ -584,10 +584,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Soft rate-limit profile (default=120/min, strict=30/min, off=disabled)",
     )
     ap.add_argument(
+        "--policy-file",
+        default="",
+        help="Structured policy YAML/JSON (dup.blackbox.policy/1); soft refuse only",
+    )
+    ap.add_argument(
         "--rate-limit",
         type=int,
         default=-1,
-        help="Override soft max tools/call per window (0 disables; -1 = use --policy)",
+        help="Override soft max tools/call per window (0 disables; -1 = use --policy/--policy-file)",
     )
     ap.add_argument(
         "--rate-window",
@@ -612,15 +617,21 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[dup-blackbox-mcp] session={journal.root}\n")
 
     recorder = Recorder(journal)
-    if int(args.rate_limit) >= 0:
-        limiter = (
-            None
-            if int(args.rate_limit) == 0
-            else RateLimiter(max_calls=int(args.rate_limit), window_sec=float(args.rate_window))
+    try:
+        limiter, deny, spec = resolve_runtime_policy(
+            profile=args.policy,
+            policy_file=Path(args.policy_file) if args.policy_file else None,
+            rate_limit=int(args.rate_limit),
+            rate_window=float(args.rate_window),
+            deny_tools=args.deny_tool or [],
         )
-    else:
-        limiter = limiter_from_policy(args.policy)
-    deny = ToolDenyList(args.deny_tool or [])
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        sys.stderr.write(f"[dup-blackbox-mcp] policy error: {exc}\n")
+        return 2
+    sys.stderr.write(
+        f"[dup-blackbox-mcp] policy source={spec.source} "
+        f"profile={spec.profile} deny={len(deny.patterns)} ready=false\n"
+    )
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]

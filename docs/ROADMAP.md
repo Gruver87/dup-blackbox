@@ -15,12 +15,12 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Incremental SQLite upsert (`index --session`); CI sdist/wheel build check
 - MCP policy profiles (`default|strict|off`); optional PyPI publish workflow (token-gated)
 - Per-tool soft deny (`--deny-tool`); `watch` tail; seal auto-upserts index
+- Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
 
 ## Next (optional, not scheduled)
 
 - Presenter cinema deck for BlackBox (sibling, not MCP merge)
 - Trusted Publisher / OIDC PyPI (when org enables it)
-- Structured policy files (YAML) for deny/rate presets
 
 ## Explicit non-goals
 

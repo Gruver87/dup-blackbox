@@ -35,8 +35,10 @@ blackbox ui
 
 ```bash
 dup-blackbox-mcp
+dup-blackbox-mcp --policy-file examples/policy.strict.yaml
 # or proxy an upstream:
 dup-blackbox-mcp --upstream -- python path/to/other_mcp.py
+blackbox policy --file examples/policy.strict.yaml   # validate only — ≠ PASS
 ```
 
 ## Optional ProofPack

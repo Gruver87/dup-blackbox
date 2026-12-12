@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.4] - 2026-12-12
+
+Target release: v0.2.4
+
+- Structured soft-policy files (`dup.blackbox.policy/1`) — YAML subset or JSON.
+- MCP `--policy-file`; CLI `blackbox policy` validate/resolve (ready always false).
+- Examples: `examples/policy.strict.yaml`, `examples/policy.lab.json`.
+
 ## [0.2.3] - 2026-12-12
 
 Target release: v0.2.3

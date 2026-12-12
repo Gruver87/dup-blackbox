@@ -81,11 +81,13 @@ dup-blackbox-mcp --policy default   # 120/min
 dup-blackbox-mcp --policy strict    # 30/min
 dup-blackbox-mcp --policy off
 dup-blackbox-mcp --deny-tool 'dangerous.*' --deny-tool 'legacy.wipe'
+dup-blackbox-mcp --policy-file examples/policy.strict.yaml
 # or record an upstream MCP without merging catalogs:
 dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 ```
 
 ```bash
+blackbox policy --file examples/policy.strict.yaml
 blackbox watch --session <path> --once
 ```
 

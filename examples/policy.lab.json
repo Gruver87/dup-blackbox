@@ -1,0 +1,12 @@
+{
+  "schema": "dup.blackbox.policy/1",
+  "profile": "default",
+  "rate": {
+    "max_calls": 60,
+    "window_sec": 60
+  },
+  "deny_tools": [
+    "lab.explode",
+    "unsafe.*"
+  ]
+}

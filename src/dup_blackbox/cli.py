@@ -236,6 +236,56 @@ def cmd_tools(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_policy(args: argparse.Namespace) -> int:
+    """Validate / resolve structured soft-policy file or named profile."""
+    from dup_blackbox.policy import POLICY_PROFILES, resolve_runtime_policy
+
+    try:
+        limiter, deny, spec = resolve_runtime_policy(
+            profile=str(args.profile or "default"),
+            policy_file=Path(args.file) if args.file else None,
+            rate_limit=int(args.rate_limit),
+            rate_window=float(args.rate_window),
+            deny_tools=args.deny_tool or [],
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        err = {"ok": False, "ready": False, "error": str(exc), "honesty": "policy validate failed (≠ PASS)"}
+        if args.json:
+            print(json.dumps(err, ensure_ascii=False, indent=2))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+    data = {
+        "ok": True,
+        "ready": False,
+        **spec.to_public(),
+        "limiter": None
+        if limiter is None
+        else {"max_calls": limiter.max_calls, "window_sec": limiter.window_sec},
+        "deny_patterns": list(deny.patterns),
+        "known_profiles": sorted(POLICY_PROFILES.keys()),
+        "honesty": (
+            "Resolved soft policy for inspection only — policy.refuse, never hard ban / never PASS."
+        ),
+    }
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: true  ready=false  schema={data['schema']}")
+        print(f"source: {spec.source}")
+        print(f"profile: {spec.profile}")
+        if limiter is None:
+            print("limiter: off")
+        else:
+            print(f"limiter: {limiter.max_calls}/{limiter.window_sec}s")
+        print(f"deny_tools: {len(deny.patterns)}")
+        for pat in deny.patterns:
+            print(f"  - {pat}")
+        print(data["honesty"])
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     from dup_blackbox.doctor import run_doctor
 
@@ -509,6 +559,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("tools", help="List stable MCP stub tool names (≠ PASS)")
     s.set_defaults(func=cmd_tools)
+
+    s = sub.add_parser("policy", help="Validate/resolve soft policy file or profile (≠ PASS)")
+    s.add_argument("--file", default="", help="YAML/JSON policy path (dup.blackbox.policy/1)")
+    s.add_argument(
+        "--profile",
+        default="default",
+        choices=["default", "strict", "off"],
+        help="Base named profile when file omits profile / no --file",
+    )
+    s.add_argument("--rate-limit", type=int, default=-1, dest="rate_limit")
+    s.add_argument("--rate-window", type=float, default=60.0, dest="rate_window")
+    s.add_argument("--deny-tool", action="append", default=[], dest="deny_tool")
+    s.set_defaults(func=cmd_policy)
 
     s = sub.add_parser("watch", help="Tail session events.jsonl (inspection only)")
     s.add_argument("--session", required=True)

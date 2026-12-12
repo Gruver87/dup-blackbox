@@ -6,5 +6,6 @@
       "env": {}
     }
   },
+  "_comment_policy_file": "Optional: args [\"--policy-file\", \"/abs/path/policy.strict.yaml\"] — soft refuse only.",
   "_honesty": "Example Cursor MCP entry only. Inventory/recording ≠ PASS / ≠ soak. Do not merge sibling MCP catalogs into this server."
 }
