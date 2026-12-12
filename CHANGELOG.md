@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.70] - 2026-12-12
+
+Target release: v0.2.70
+
+- PyPI metadata: author email → valid noreply (reject `*.local`); Trusted Publisher OIDC live.
+- First PyPI upload path via `publish.yml` + `PYPI_TRUSTED_PUBLISHER=true`.
+
 ## [0.2.69] - 2026-12-12
 
 Target release: v0.2.69

@@ -93,14 +93,10 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 - Optional later: RU MP4 render + attach to same/sibling media tag.
 - Do **not** borrow `dup_09_*` / Roomba plates.
 
-### 2) PyPI Trusted Publisher first publish
+### 2) PyPI Trusted Publisher — CLOSED at tip once `pip index` shows version
 
-- Workflow OIDC-ready (`.github/workflows/publish.yml`); package **not** on PyPI yet (`pip index` → no match).
-- Repo Actions variables empty; `PYPI_TRUSTED_PUBLISHER` unset (correct — do not flip without PyPI.org row).
-- Exit (org owner):
-  1. Create PyPI project `dup-blackbox` Trusted Publisher → `Gruver87/dup-blackbox` / workflow `publish.yml` / environment (if any).
-  2. Set GitHub Actions variable `PYPI_TRUSTED_PUBLISHER=true`.
-  3. Tag/release → watch Publish upload (not PASS theatre).
+- OIDC configured; `PYPI_TRUSTED_PUBLISHER=true`; author email fixed for Core Metadata.
+- Verify: `pip index versions dup-blackbox` lists tip (not PASS theatre).
 
 ## Explicit non-goals
 

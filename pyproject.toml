@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-blackbox"
-version = "0.2.69"
+version = "0.2.70"
 description = "Local flight recorder for multi-MCP agent runs — hash-chained events, seal, hole map, replay."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-authors = [{ name = "Uladzimir Dabranski", email = "dup@dup-labs.local" }]
+authors = [{ name = "Uladzimir Dabranski", email = "dabranski@users.noreply.github.com" }]
 keywords = ["mcp", "agent", "flight-recorder", "evidence", "fail-closed", "dup-labs"]
 classifiers = [
   "Programming Language :: Python :: 3",
