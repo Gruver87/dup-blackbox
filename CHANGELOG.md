@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.23] - 2026-12-12
+
+Target release: v0.2.23
+
+- `doctor --html` / `--out` — inventory JSON/HTML (`dup.blackbox.doctor/1`).
+- MCP `blackbox_doctor` write path. Inventory only — not PASS.
+
 ## [0.2.22] - 2026-12-12
 
 Target release: v0.2.22

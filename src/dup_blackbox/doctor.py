@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ from dup_blackbox.seal import SEAL_NAME
 def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
     root = sessions_root.resolve()
     data: dict[str, Any] = {
+        "schema": "dup.blackbox.doctor/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": True,
         "version": __version__,
         "default_sessions": str(root),
@@ -68,4 +71,85 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
         "Deep doctor inventories local sessions/index. "
         "ok=true means no broken chains found in scan — not product PASS / not soak."
     )
+    return data
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_html(data: dict[str, Any]) -> str:
+    """Minimal HTML doctor inventory — honesty banner first; never paints PASS."""
+    deep = data.get("deep") or {}
+    broken = deep.get("broken_chains") or []
+    broken_rows = "".join(
+        "<tr>"
+        f"<td><code>{_esc(b.get('path'))}</code></td>"
+        f"<td>{_esc(b.get('error'))}</td>"
+        "</tr>"
+        for b in broken
+    )
+    deep_block = ""
+    if deep:
+        deep_block = f"""
+<p>deep · sessions={_esc(deep.get("sessions"))} · sealed={_esc(deep.get("sealed"))} ·
+recording={_esc(deep.get("recording"))} · broken={_esc(len(broken))} ·
+index_present={_esc(deep.get("index_present"))}</p>
+<p class="muted"><code>{_esc(deep.get("index_path"))}</code></p>
+<h2>broken_chains</h2>
+<table>
+<thead><tr><th>path</th><th>error</th></tr></thead>
+<tbody>
+{broken_rows or "<tr><td colspan='2' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+"""
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox doctor — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+</style></head><body>
+<h1>DUP BlackBox doctor</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">ok={_esc(data.get("ok"))}</span>
+<span class="pill">v{_esc(data.get("version"))}</span></p>
+<p>sessions root exists={_esc(data.get("sessions_root_exists"))}<br/>
+<code class="muted">{_esc(data.get("default_sessions"))}</code></p>
+{deep_block or "<p class='muted'>shallow inventory — pass --deep for session scan</p>"}
+</body></html>
+"""
+
+
+def write_doctor(
+    sessions_root: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+    deep: bool = False,
+) -> dict[str, Any]:
+    """Build doctor inventory and write JSON or HTML."""
+    data = run_doctor(sessions_root=sessions_root, deep=deep)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
     return data

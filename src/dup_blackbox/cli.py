@@ -423,10 +423,29 @@ def cmd_policy(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    from dup_blackbox.doctor import run_doctor
+    from dup_blackbox.doctor import run_doctor, write_doctor
 
     root = Path(args.dir) if getattr(args, "dir", "") else DEFAULT_SESSIONS
-    data = run_doctor(sessions_root=root, deep=bool(getattr(args, "deep", False)))
+    deep = bool(getattr(args, "deep", False))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("doctor.html" if fmt == "html" else "doctor.json")
+        )
+        data = write_doctor(root, dest, fmt=fmt, deep=deep)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
+                f"ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
+    data = run_doctor(sessions_root=root, deep=deep)
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0 if data.get("ok") else 1
@@ -773,9 +792,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="JSON output")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("doctor", help="Inventory / version")
+    s = sub.add_parser("doctor", help="Inventory / version (optional --html/--out)")
     s.add_argument("--dir", default="", help="Sessions root for --deep scan")
     s.add_argument("--deep", action="store_true", help="Scan sessions + index (≠ PASS)")
+    s.add_argument("--html", action="store_true", help="Write doctor.html under sessions root")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_doctor)
 
     s = sub.add_parser("tools", help="List stable MCP stub tool names (≠ PASS)")

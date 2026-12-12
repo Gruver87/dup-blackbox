@@ -43,10 +43,14 @@ def _stub_tools() -> list[dict[str, Any]]:
     return [
         {
             "name": "blackbox_doctor",
-            "description": "BlackBox inventory. Not PASS. Optional deep=true scans sessions root.",
+            "description": "BlackBox inventory. Not PASS. Optional deep/html/out write.",
             "inputSchema": {
                 "type": "object",
-                "properties": {"deep": {"type": "boolean"}},
+                "properties": {
+                    "deep": {"type": "boolean"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
                 "additionalProperties": False,
             },
         },
@@ -285,10 +289,20 @@ def _stub_tools() -> list[dict[str, Any]]:
 def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
     args = arguments or {}
     if name == "blackbox_doctor":
-        from dup_blackbox.doctor import run_doctor
+        from pathlib import Path as _Path
+
+        from dup_blackbox.doctor import run_doctor, write_doctor
 
         deep = bool(args.get("deep"))
-        data = run_doctor(sessions_root=recorder.journal.root.parent, deep=deep)
+        root = recorder.journal.root.parent
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("doctor.html" if fmt == "html" else "doctor.json")
+            data = write_doctor(root, dest, fmt=fmt, deep=deep)
+        else:
+            data = run_doctor(sessions_root=root, deep=deep)
         data["session"] = str(recorder.journal.root)
         return data
     if name == "blackbox_holes":
