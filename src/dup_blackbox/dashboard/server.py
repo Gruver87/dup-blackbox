@@ -12,6 +12,7 @@ from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness
 from dup_blackbox.errors import BlackBoxError, ClaimError
+from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
@@ -167,6 +168,18 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     result = assert_claim(journal, text)
                 except ClaimError as exc:
+                    self._json(422, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                self._json(200, result)
+                return
+            if parsed.path == "/api/note":
+                try:
+                    result = append_note(
+                        journal,
+                        str(body.get("text") or ""),
+                        tag=str(body.get("tag") or ""),
+                    )
+                except NoteError as exc:
                     self._json(422, {"ok": False, "error": str(exc), "ready": False})
                     return
                 self._json(200, result)

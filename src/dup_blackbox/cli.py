@@ -458,6 +458,13 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_note(args: argparse.Namespace) -> int:
+    from dup_blackbox.notes import append_note
+
+    journal = SessionJournal.open(Path(args.session))
+    return _out(append_note(journal, args.text or "", tag=args.tag or ""), as_json=args.json)
+
+
 def cmd_gap(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     reason = (args.reason or "").strip()
@@ -705,6 +712,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.add_argument("--text", required=True)
     s.set_defaults(func=cmd_claim)
+
+    s = sub.add_parser("note", help="Record operator.note (bans PASS/soak vocabulary)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--text", required=True)
+    s.add_argument("--tag", default="", help="Optional short tag (also bans PASS vocab)")
+    s.set_defaults(func=cmd_note)
 
     s = sub.add_parser("readiness", help="Always ready=false; list human-review gaps")
     s.add_argument("--session", required=True)

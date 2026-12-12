@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.9] - 2026-12-12
+
+Target release: v0.2.9
+
+- `note` — `operator.note` annotations (same PASS/soak vocabulary refuse as claims).
+- MCP `blackbox_note`; console Note field.
+
 ## [0.2.8] - 2026-12-12
 
 Target release: v0.2.8

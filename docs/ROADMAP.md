@@ -20,6 +20,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP `blackbox_policy`; publish workflow OIDC-ready + clean token skip
 - `manifest` inventory (`dup.blackbox.manifest/1`); MCP + console surfaces
 - `pack-verify` offline zip digest check; MCP `blackbox_pack_verify`
+- `operator.note` annotations (`blackbox note` / MCP / console)
 
 ## Next (optional, not scheduled)
 

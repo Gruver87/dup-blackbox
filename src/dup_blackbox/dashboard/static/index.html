@@ -96,6 +96,10 @@
         <button type="button" id="btnClaim" disabled onclick="doClaim()">Claim</button>
       </div>
       <div class="row">
+        <input id="noteText" type="text" placeholder="operator.note text (annotation only — banned PASS vocab)" disabled />
+        <button type="button" id="btnNote" disabled onclick="doNote()">Note</button>
+      </div>
+      <div class="row">
         <input id="gapReason" type="text" placeholder="capture.gap reason (unobserved interval)" disabled />
         <button type="button" id="btnGap" disabled onclick="doGap()">Gap</button>
       </div>
@@ -116,7 +120,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap","btnReport","btnPack","btnManifest"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnPack","btnManifest"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -131,6 +135,7 @@
       b.disabled = !!on;
     });
     document.getElementById("claimText").disabled = !current || !!on;
+    document.getElementById("noteText").disabled = !current || !!on;
     document.getElementById("gapReason").disabled = !current || !!on;
   }
   async function refreshHealth() {
@@ -247,6 +252,12 @@
     const text = document.getElementById("claimText").value || "";
     return post("/api/claim", { text: text }).then(() => {
       document.getElementById("claimText").value = "";
+    });
+  }
+  function doNote() {
+    const text = document.getElementById("noteText").value || "";
+    return post("/api/note", { text: text }).then(() => {
+      document.getElementById("noteText").value = "";
     });
   }
   function doGap() {

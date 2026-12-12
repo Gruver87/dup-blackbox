@@ -195,6 +195,22 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_note",
+            "description": (
+                "Append operator.note to the active session. "
+                "Refuses PASS/soak/authentic vocabulary — annotation ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "tag": {"type": "string"},
+                },
+                "required": ["text"],
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -383,6 +399,17 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         try:
             return verify_pack(_Path(pack))
         except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_note":
+        from dup_blackbox.notes import NoteError, append_note
+
+        try:
+            return append_note(
+                recorder.journal,
+                str(args.get("text") or ""),
+                tag=str(args.get("tag") or ""),
+            )
+        except NoteError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
