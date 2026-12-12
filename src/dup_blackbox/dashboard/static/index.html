@@ -315,8 +315,31 @@
       await refreshSessions();
     } finally { setBusy(false); }
   }
-  function doSeal() { return post("/api/seal"); }
-  function doSealPack() { return post("/api/seal", { pack: true }); }
+  async function doSeal(extra) {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/seal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ path: current }, extra || {}))
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        toast(d.error || "seal failed");
+        return;
+      }
+      const ex = (d.seal && d.seal.exports) || {};
+      const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
+      toast(
+        "seal ok · verify_ok=" + !!ex.verify_ok +
+        " · cassette · exports · ready=false" + packBit
+      );
+      await loadSession(current);
+      await refreshSessions();
+    } finally { setBusy(false); }
+  }
+  function doSealPack() { return doSeal({ pack: true }); }
   function doVerify() { return post("/api/verify", { format: "html" }); }
   function doClose() { return post("/api/close"); }
   function doCloseSeal() { return post("/api/close", { seal: true }); }

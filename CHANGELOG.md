@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.50] - 2026-12-12
+
+Target release: v0.2.50
+
+- Seal also writes `cassette.json`/`html` (JSON importable; HTML inspection-only).
+- Console Seal/Seal+Pack toast shows `verify_ok` + pack path.
+
 ## [0.2.49] - 2026-12-12
 
 Target release: v0.2.49

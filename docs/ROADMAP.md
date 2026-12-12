@@ -61,6 +61,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Seal post-exports holes/readiness HTML; console Init label/agent + Prune days
 - Seal also exports manifest.html + report.html/json (inspection only)
 - Seal also exports verify.html/json; CLI/MCP seal returns `exports`
+- Seal also exports cassette.json/html; console Seal toast shows verify_ok
 
 ## Next (optional, not scheduled)
 
