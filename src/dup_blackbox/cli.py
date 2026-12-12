@@ -185,14 +185,27 @@ def cmd_timeline(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    data = {
-        "ok": True,
-        "version": __version__,
-        "default_sessions": str(DEFAULT_SESSIONS),
-        "honesty": "Doctor is inventory only — not PASS / not soak.",
-        "ready": False,
-    }
-    return _out(data, as_json=args.json)
+    from dup_blackbox.doctor import run_doctor
+
+    root = Path(args.dir) if getattr(args, "dir", "") else DEFAULT_SESSIONS
+    data = run_doctor(sessions_root=root, deep=bool(getattr(args, "deep", False)))
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0 if data.get("ok") else 1
+    print(f"version: {data.get('version')}")
+    print(f"default_sessions: {data.get('default_sessions')}")
+    print(f"ready: false")
+    if data.get("deep"):
+        d = data["deep"]
+        print(
+            f"deep: sessions={d.get('sessions')} sealed={d.get('sealed')} "
+            f"recording={d.get('recording')} broken={len(d.get('broken_chains') or [])} "
+            f"index_present={d.get('index_present')}"
+        )
+        for row in (d.get("broken_chains") or [])[:20]:
+            print(f"  broken: {row.get('path')}: {row.get('error')}")
+    print(data.get("honesty"))
+    return 0 if data.get("ok") else 1
 
 
 def cmd_ui(args: argparse.Namespace) -> int:
@@ -434,6 +447,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("doctor", help="Inventory / version")
+    s.add_argument("--dir", default="", help="Sessions root for --deep scan")
+    s.add_argument("--deep", action="store_true", help="Scan sessions + index (≠ PASS)")
     s.set_defaults(func=cmd_doctor)
 
     s = sub.add_parser("init", help="Create a new recording session")

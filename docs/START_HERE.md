@@ -7,6 +7,7 @@ Local flight recorder for agent / MCP runs. **No cloud keys required.**
 ```bash
 pip install -e ".[dev]"
 blackbox doctor
+blackbox doctor --deep
 blackbox init --label demo
 # copy the printed session path, then:
 blackbox tool --session <path> --phase call --name demo --call-id c1

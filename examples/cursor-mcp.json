@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "dup-blackbox": {
+      "command": "dup-blackbox-mcp",
+      "args": ["--rate-limit", "120", "--rate-window", "60"],
+      "env": {}
+    }
+  },
+  "_honesty": "Example Cursor MCP entry only. Inventory/recording ≠ PASS / ≠ soak. Do not merge sibling MCP catalogs into this server."
+}

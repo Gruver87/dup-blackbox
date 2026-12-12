@@ -15,6 +15,7 @@ from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
+from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -209,6 +210,10 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 dest = journal.root / "report.json"
                 self._json(200, write_report(journal, dest, fmt="json"))
+                return
+            if parsed.path == "/api/pack":
+                dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
+                self._json(200, pack_session(journal, dest))
                 return
         except Exception as exc:  # noqa: BLE001
             self._json(400, {"ok": False, "error": str(exc), "ready": False})

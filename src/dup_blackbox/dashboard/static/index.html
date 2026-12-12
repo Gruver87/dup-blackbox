@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DUP BlackBox — console 0.1.8</title>
+  <title>DUP BlackBox — console 0.1.9</title>
   <style>
     :root {
       --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
@@ -56,7 +56,7 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.8</span></h1>
+      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.9</span></h1>
       <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
@@ -68,6 +68,7 @@
       <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
       <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
+      <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
     </div>
   </header>
   <main>
@@ -114,7 +115,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap","btnReport"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap","btnReport","btnPack"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -230,6 +231,7 @@
   function doClose() { return post("/api/close"); }
   function doCassette() { return post("/api/cassette"); }
   function doReport() { return post("/api/report", { format: "html" }); }
+  function doPack() { return post("/api/pack"); }
   function doClaim() {
     const text = document.getElementById("claimText").value || "";
     return post("/api/claim", { text: text }).then(() => {

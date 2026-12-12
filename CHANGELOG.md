@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.9] - 2026-12-12
+
+Target release: v0.1.9
+
+- `doctor --deep` — local sessions/index inventory (broken chains listed; ≠ PASS).
+- `examples/cursor-mcp.json` — Cursor MCP entry sample.
+- MCP `blackbox_pack`; console Pack button.
+
 ## [0.1.8] - 2026-12-12
 
 Target release: v0.1.8

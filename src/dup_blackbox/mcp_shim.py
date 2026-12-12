@@ -42,8 +42,12 @@ def _stub_tools() -> list[dict[str, Any]]:
     return [
         {
             "name": "blackbox_doctor",
-            "description": "BlackBox inventory. Not PASS. Returns version + session path.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "BlackBox inventory. Not PASS. Optional deep=true scans sessions root.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"deep": {"type": "boolean"}},
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_holes",
@@ -123,19 +127,27 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_pack",
+            "description": "Zip sealed active session for offline inspection. Requires seal+verify.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"out": {"type": "string"}},
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
 def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
     args = arguments or {}
     if name == "blackbox_doctor":
-        return {
-            "ok": True,
-            "version": __version__,
-            "session": str(recorder.journal.root),
-            "ready": False,
-            "honesty": "Doctor only — not PASS / not soak.",
-        }
+        from dup_blackbox.doctor import run_doctor
+
+        deep = bool(args.get("deep"))
+        data = run_doctor(sessions_root=recorder.journal.root.parent, deep=deep)
+        data["session"] = str(recorder.journal.root)
+        return data
     if name == "blackbox_holes":
         from dup_blackbox.holes import build_hole_map
 
@@ -227,6 +239,22 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "ready": False}
         return diff_sessions(recorder.journal, right)
+    if name == "blackbox_pack":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.pack import pack_session
+
+        out = str(args.get("out") or "").strip()
+        dest = (
+            _Path(out)
+            if out
+            else recorder.journal.root.parent / f"{recorder.journal.root.name}.bbpack.zip"
+        )
+        try:
+            return pack_session(recorder.journal, dest)
+        except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 
