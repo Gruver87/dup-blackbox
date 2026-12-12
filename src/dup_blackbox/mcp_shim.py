@@ -74,6 +74,39 @@ def _stub_tools() -> list[dict[str, Any]]:
             "description": "Verify seal + chain. ok=true means digests matched — not readiness.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         },
+        {
+            "name": "blackbox_gap",
+            "description": "Record capture.gap for an unobserved interval. Contradicts continuity — never PASS.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "reason": {"type": "string"},
+                    "note": {"type": "string"},
+                },
+                "required": ["reason"],
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_index",
+            "description": "Rebuild SQLite query index over sessions root. Index ≠ seal authenticity.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+        {
+            "name": "blackbox_query",
+            "description": "Query indexed events by kind/tool/call_id. Re-verify JSONL for integrity.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string"},
+                    "tool": {"type": "string"},
+                    "call_id": {"type": "string"},
+                    "session_id": {"type": "string"},
+                    "limit": {"type": "integer"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -123,6 +156,43 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return verify_session(recorder.journal)
         except SealError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_gap":
+        reason = str(args.get("reason") or "").strip()
+        if not reason:
+            return {"ok": False, "error": "refuse: capture.gap requires reason", "ready": False}
+        ev = recorder.journal.append(
+            "capture.gap",
+            {
+                "reason": reason,
+                "note": str(args.get("note") or ""),
+                "ready": False,
+                "honesty": "capture.gap marks unobserved interval — never PASS.",
+            },
+        )
+        return {
+            "ok": True,
+            "seq": ev.seq,
+            "event_hash": ev.event_hash,
+            "kind": "capture.gap",
+            "ready": False,
+            "honesty": "capture.gap recorded — continuity contradicted, not a grade.",
+        }
+    if name == "blackbox_index":
+        from dup_blackbox.index import rebuild_index
+
+        return rebuild_index(recorder.journal.root.parent)
+    if name == "blackbox_query":
+        from dup_blackbox.index import default_index_path, query_index
+
+        root = recorder.journal.root.parent
+        return query_index(
+            default_index_path(root),
+            kind=str(args.get("kind") or ""),
+            tool=str(args.get("tool") or ""),
+            call_id=str(args.get("call_id") or ""),
+            session_id=str(args.get("session_id") or ""),
+            limit=int(args.get("limit") or 100),
+        )
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

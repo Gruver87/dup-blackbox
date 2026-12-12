@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5] - 2026-12-12
+
+Target release: v0.1.5
+
+- `gap` — record `capture.gap` (unobserved interval; continuity contradicted).
+- Readiness reports `capture_gaps`; console + MCP: gap / index / query.
+- Index ≠ seal authenticity; ready always false.
+
 ## [0.1.4] - 2026-12-12
 
 Target release: v0.1.4

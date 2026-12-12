@@ -11,8 +11,9 @@ from urllib.parse import parse_qs, urlparse
 from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness
-from dup_blackbox.errors import ClaimError
+from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.holes import build_hole_map
+from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -118,11 +119,29 @@ class Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             self._json(400, {"ok": False, "error": "invalid JSON"})
             return
-        sp = str(body.get("path") or "")
-        if not sp:
-            self._json(400, {"ok": False, "error": "path required"})
-            return
         try:
+            if parsed.path == "/api/index":
+                self._json(200, rebuild_index(self.sessions_root))
+                return
+            if parsed.path == "/api/query":
+                db = default_index_path(self.sessions_root)
+                self._json(
+                    200,
+                    query_index(
+                        db,
+                        kind=str(body.get("kind") or ""),
+                        tool=str(body.get("tool") or ""),
+                        call_id=str(body.get("call_id") or ""),
+                        session_id=str(body.get("session_id") or ""),
+                        limit=int(body.get("limit") or 100),
+                    ),
+                )
+                return
+
+            sp = str(body.get("path") or "")
+            if not sp:
+                self._json(400, {"ok": False, "error": "path required", "ready": False})
+                return
             journal = SessionJournal.open(Path(sp))
             if parsed.path == "/api/seal":
                 seal = seal_session(journal)
@@ -148,6 +167,30 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(422, {"ok": False, "error": str(exc), "ready": False})
                     return
                 self._json(200, result)
+                return
+            if parsed.path == "/api/gap":
+                reason = str(body.get("reason") or "").strip()
+                if not reason:
+                    raise BlackBoxError("refuse: capture.gap requires reason")
+                ev = journal.append(
+                    "capture.gap",
+                    {
+                        "reason": reason,
+                        "note": str(body.get("note") or ""),
+                        "ready": False,
+                        "honesty": "capture.gap marks unobserved interval — never PASS.",
+                    },
+                )
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "seq": ev.seq,
+                        "event_hash": ev.event_hash,
+                        "ready": False,
+                        "honesty": "capture.gap recorded — continuity contradicted.",
+                    },
+                )
                 return
             if parsed.path == "/api/cassette":
                 dest = journal.root / "cassette.json"

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DUP BlackBox — console 0.1.4</title>
+  <title>DUP BlackBox — console 0.1.5</title>
   <style>
     :root {
       --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
@@ -56,12 +56,13 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.4</span></h1>
+      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.5</span></h1>
       <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
       <button type="button" onclick="refreshSessions()">Refresh</button>
+      <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
       <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
@@ -72,6 +73,15 @@
     <section class="panel">
       <div class="sub" style="margin-bottom:0.5rem;">Sessions</div>
       <ul class="sessions" id="sessionList"></ul>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Index query</h3>
+      <div class="row">
+        <input id="qTool" type="text" placeholder="tool" />
+        <input id="qKind" type="text" placeholder="kind" />
+      </div>
+      <div class="row">
+        <button type="button" onclick="doQuery()">Query</button>
+      </div>
+      <pre id="queryOut" class="sub" style="white-space:pre-wrap;max-height:28vh;overflow:auto;">—</pre>
     </section>
     <section class="panel">
       <div class="banner" id="banner">Pick a session. checked = integrity observed — never a quality grade.</div>
@@ -81,6 +91,10 @@
       <div class="row">
         <input id="claimText" type="text" placeholder="claim.assert text (banned: PASS / soak / authentic)" disabled />
         <button type="button" id="btnClaim" disabled onclick="doClaim()">Claim</button>
+      </div>
+      <div class="row">
+        <input id="gapReason" type="text" placeholder="capture.gap reason (unobserved interval)" disabled />
+        <button type="button" id="btnGap" disabled onclick="doGap()">Gap</button>
       </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Hole map</h3>
       <div id="holeCounts" class="sub">—</div>
@@ -99,7 +113,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -113,6 +127,7 @@
       b.disabled = !!on;
     });
     document.getElementById("claimText").disabled = !current || !!on;
+    document.getElementById("gapReason").disabled = !current || !!on;
   }
   async function refreshHealth() {
     try {
@@ -159,9 +174,9 @@
     const rd = d.readiness || {};
     document.getElementById("readiness").textContent =
       "ready=false · sealed=" + !!rd.sealed + " · verify_ok=" + !!rd.verify_ok +
-      " · claims=" + (rd.claims||0) +
+      " · claims=" + (rd.claims||0) + " · capture_gaps=" + (rd.capture_gaps||0) +
       (rd.missing_for_human_review && rd.missing_for_human_review.length
-        ? " · gaps: " + rd.missing_for_human_review.join("; ")
+        ? " · review: " + rd.missing_for_human_review.join("; ")
         : "");
     const counts = d.holes.rail_counts || {};
     document.getElementById("holeCounts").textContent =
@@ -218,6 +233,40 @@
     return post("/api/claim", { text: text }).then(() => {
       document.getElementById("claimText").value = "";
     });
+  }
+  function doGap() {
+    const reason = document.getElementById("gapReason").value || "";
+    return post("/api/gap", { reason: reason }).then(() => {
+      document.getElementById("gapReason").value = "";
+    });
+  }
+  async function doIndex() {
+    const r = await fetch("/api/index", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    });
+    const d = await r.json();
+    toast(d.ok ? ("index ok · sessions=" + d.sessions + " · ready=false") : (d.error || "index failed"));
+  }
+  async function doQuery() {
+    const r = await fetch("/api/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tool: document.getElementById("qTool").value || "",
+        kind: document.getElementById("qKind").value || "",
+        limit: 50
+      })
+    });
+    const d = await r.json();
+    const lines = (d.rows || []).map(row =>
+      (row.session_id || "") + " #" + row.seq + " " + row.kind +
+      " tool=" + (row.tool_name || "-")
+    );
+    document.getElementById("queryOut").textContent =
+      (d.ok ? ("count=" + (d.count||0) + " · ready=false\n") : ("ERROR: " + (d.error||"") + "\n")) +
+      (lines.join("\n") || "(empty)") + "\n" + (d.honesty || "");
   }
   refreshHealth();
   refreshSessions();

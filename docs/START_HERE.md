@@ -54,6 +54,13 @@ blackbox diff --left <sessionA> --right <sessionB>
 blackbox lint README.md docs   # ok=true means no banned vocabulary — not product PASS
 ```
 
+## Capture gaps
+
+```bash
+blackbox gap --session <path> --reason "upstream MCP restart"
+blackbox holes --session <path>   # capture_continuity → contradicted
+```
+
 ## SQLite query index (optional)
 
 ```bash

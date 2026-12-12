@@ -54,7 +54,9 @@ def evaluate_readiness(journal: SessionJournal) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             verify_detail = str(exc)
 
-    claims = [e for e in journal.iter_events() if e.kind == "claim.assert"]
+    events = list(journal.iter_events())
+    claims = [e for e in events if e.kind == "claim.assert"]
+    gaps = [e for e in events if e.kind == "capture.gap"]
     missing: list[str] = []
     if not sealed:
         missing.append("blackbox seal")
@@ -62,6 +64,8 @@ def evaluate_readiness(journal: SessionJournal) -> dict[str, Any]:
         missing.append("blackbox verify ok")
     if not claims:
         missing.append("at least one claim.assert (optional for humans; still ≠ ready)")
+    if gaps:
+        missing.append(f"resolve or explain {len(gaps)} capture.gap event(s)")
 
     return {
         "ok": True,
@@ -70,9 +74,11 @@ def evaluate_readiness(journal: SessionJournal) -> dict[str, Any]:
         "verify_ok": verify_ok,
         "verify_detail": verify_detail,
         "claims": len(claims),
+        "capture_gaps": len(gaps),
         "missing_for_human_review": missing,
         "honesty": (
             "evaluate_readiness always returns ready=false. "
-            "Seal+verify only bind observed bytes — never mission PASS."
+            "Seal+verify only bind observed bytes — never mission PASS. "
+            "capture.gap marks unobserved intervals — never paints green."
         ),
     }

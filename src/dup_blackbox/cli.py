@@ -287,6 +287,31 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_gap(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    reason = (args.reason or "").strip()
+    if not reason:
+        raise BlackBoxError("refuse: capture.gap requires --reason")
+    payload = {
+        "reason": reason,
+        "note": args.note or "",
+        "ready": False,
+        "honesty": "capture.gap records an unobserved interval — contradicts continuity, never PASS.",
+    }
+    ev = journal.append("capture.gap", payload)
+    return _out(
+        {
+            "ok": True,
+            "seq": ev.seq,
+            "event_hash": ev.event_hash,
+            "kind": "capture.gap",
+            "ready": False,
+            "honesty": payload["honesty"],
+        },
+        as_json=args.json,
+    )
+
+
 def cmd_index(args: argparse.Namespace) -> int:
     from dup_blackbox.index import default_index_path, rebuild_index
 
@@ -422,6 +447,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("paths", nargs="*", help="Files or dirs (default: .)")
     s.add_argument("--text", default="", help="Lint a single string instead of files")
     s.set_defaults(func=cmd_lint)
+
+    s = sub.add_parser("gap", help="Record capture.gap (unobserved interval — ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--reason", required=True)
+    s.add_argument("--note", default="")
+    s.set_defaults(func=cmd_gap)
 
     s = sub.add_parser("index", help="Rebuild SQLite query index from JSONL (≠ seal)")
     s.add_argument("--dir", default="", help="Sessions root")
