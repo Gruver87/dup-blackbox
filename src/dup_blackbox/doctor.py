@@ -13,7 +13,10 @@ from dup_blackbox.seal import SEAL_NAME
 
 
 def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
+    from dup_blackbox.mcp_shim import _stub_tools
+
     root = sessions_root.resolve()
+    tools = _stub_tools()
     data: dict[str, Any] = {
         "schema": "dup.blackbox.doctor/1",
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -21,6 +24,7 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
         "version": __version__,
         "default_sessions": str(root),
         "sessions_root_exists": root.is_dir(),
+        "tools": len(tools),
         "ready": False,
         "honesty": "Doctor is inventory only — not PASS / not soak.",
     }
@@ -146,7 +150,8 @@ code{{color:#67e8f9;}}
 <p class="muted">generated {_esc(data.get("generated_utc"))} ·
 <span class="pill">ready=false</span>
 <span class="pill">ok={_esc(data.get("ok"))}</span>
-<span class="pill">v{_esc(data.get("version"))}</span></p>
+<span class="pill">v{_esc(data.get("version"))}</span>
+<span class="pill">tools={_esc(data.get("tools"))}</span></p>
 <p>sessions root exists={_esc(data.get("sessions_root_exists"))}<br/>
 <code class="muted">{_esc(data.get("default_sessions"))}</code></p>
 {deep_block or "<p class='muted'>shallow inventory — pass --deep for session scan</p>"}

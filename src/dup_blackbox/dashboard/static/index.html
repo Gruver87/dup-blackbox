@@ -86,6 +86,7 @@
       <button type="button" id="btnClaims" disabled onclick="doClaims()">Claims</button>
       <button type="button" id="btnSummary" disabled onclick="doSummary()">Summary</button>
       <button type="button" id="btnKinds" disabled onclick="doKinds()">Kinds</button>
+      <button type="button" id="btnRecent" disabled onclick="doRecent()">Recent</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -112,6 +113,10 @@
         <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
           <input id="skipProofpack" type="checkbox" checked />
           skip ProofPack dry-run on Seal
+        </label>
+        <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
+          <input id="doctorDeep" type="checkbox" checked />
+          doctor --deep
         </label>
       </div>
       <ul class="sessions" id="sessionList"></ul>
@@ -200,7 +205,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -470,6 +475,16 @@
   function doClaims() { return post("/api/claims", { format: "html" }); }
   function doSummary() { return post("/api/summary", { format: "html" }); }
   function doKinds() { return post("/api/kinds", { format: "html" }); }
+  function doRecent() {
+    const kind = document.getElementById("tlKind").value || "";
+    const limitRaw = document.getElementById("tlLimit").value || "";
+    const limit = parseInt(limitRaw || "20", 10);
+    return post("/api/recent", {
+      format: "html",
+      kind: kind,
+      limit: Number.isFinite(limit) && limit > 0 ? limit : 20
+    });
+  }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";
@@ -549,14 +564,18 @@
       : (d.error || "prune plan failed"));
   }
   async function doDoctor() {
+    const deepEl = document.getElementById("doctorDeep");
+    const deep = !!(deepEl && deepEl.checked);
     const r = await fetch("/api/doctor", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deep: true, format: "html" })
+      body: JSON.stringify({ deep: deep, format: "html" })
     });
     const d = await r.json();
+    const deepBit = deep ? " · deep" : " · shallow";
     toast(d.ok
-      ? ("doctor ok · written=" + (d.written || "?") + " · ready=false")
+      ? ("doctor ok" + deepBit + " · tools=" + (d.tools != null ? d.tools : "?") +
+         " · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "doctor failed"));
   }
   async function doPolicy() {

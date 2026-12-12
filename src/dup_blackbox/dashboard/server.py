@@ -19,6 +19,7 @@ from dup_blackbox.claims import (
 )
 from dup_blackbox.exports_index import write_session_exports_index
 from dup_blackbox.kinds import build_kinds, write_kinds
+from dup_blackbox.recent import build_recent, write_recent
 from dup_blackbox.summary import build_summary, write_summary
 from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
@@ -595,6 +596,21 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_kinds(journal, dest, fmt=fmt, limit=limit))
                     return
                 self._json(200, build_kinds(journal, limit=limit))
+                return
+            if parsed.path == "/api/recent":
+                try:
+                    limit = int(body.get("limit") or 20)
+                except (TypeError, ValueError):
+                    limit = 20
+                kind = str(body.get("kind") or "")
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("recent.html" if fmt == "html" else "recent.json")
+                    self._json(
+                        200, write_recent(journal, dest, fmt=fmt, limit=limit, kind=kind)
+                    )
+                    return
+                self._json(200, build_recent(journal, limit=limit, kind=kind))
                 return
             if parsed.path == "/api/exports":
                 fmt = str(body.get("format") or "html").lower()

@@ -530,6 +530,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         return 0 if data.get("ok") else 1
     print(f"version: {data.get('version')}")
     print(f"default_sessions: {data.get('default_sessions')}")
+    print(f"tools: {data.get('tools')}")
     print(f"ready: false")
     if data.get("deep"):
         d = data["deep"]
@@ -616,6 +617,38 @@ def cmd_claims(args: argparse.Namespace) -> int:
     print(f"claims: returned={data.get('returned')} matched={data.get('matched')}")
     for c in data.get("claims") or []:
         print(f"  #{c.get('seq')}  {c.get('text')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
+def cmd_recent(args: argparse.Namespace) -> int:
+    from dup_blackbox.recent import build_recent, write_recent
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 20)
+    kind = str(getattr(args, "kind", "") or "")
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("recent.html" if fmt == "html" else "recent.json")
+        )
+        data = write_recent(journal, dest, fmt=fmt, limit=limit, kind=kind)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_recent(journal, limit=limit, kind=kind)
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"recent: returned={data.get('returned')} matched={data.get('matched')} "
+        f"total={data.get('total_events')} limit={limit}"
+    )
+    for r in data.get("events") or []:
+        print(f"  #{r.get('seq')}  {r.get('kind')}  {str(r.get('event_hash') or '')[:16]}")
     print(data.get("honesty") or "")
     return 0 if data.get("ok") else 1
 
@@ -1416,6 +1449,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write claims.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_claims)
+
+    s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=20, help="Max recent events (default 20)")
+    s.add_argument("--kind", default="", help="Optional kind filter (exact or fnmatch)")
+    s.add_argument("--html", action="store_true", help="Write recent.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_recent)
 
     s = sub.add_parser("kinds", help="Event-kind histogram (inventory ≠ PASS)")
     s.add_argument("--session", required=True)

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.58] - 2026-12-12
+
+Target release: v0.2.58
+
+Batch (single ship):
+
+- `recent` / MCP `blackbox_recent` / console Recent — last N events; seal exports recent (limit 50).
+- Doctor shallow reports stub `tools` count; console Doctor respects deep checkbox.
+
 ## [0.2.57] - 2026-12-12
 
 Target release: v0.2.57

@@ -36,6 +36,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("summary.html", "summary_html"),
     ("kinds.json", "kinds_json"),
     ("kinds.html", "kinds_html"),
+    ("recent.json", "recent_json"),
+    ("recent.html", "recent_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
