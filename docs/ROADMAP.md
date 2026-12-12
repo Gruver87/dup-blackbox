@@ -16,10 +16,11 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP policy profiles (`default|strict|off`); optional PyPI publish workflow (token-gated)
 - Per-tool soft deny (`--deny-tool`); `watch` tail; seal auto-upserts index
 - Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
+- Presenter cinema decks (sibling JSON EN/RU; HD plates / media tag pending)
 
 ## Next (optional, not scheduled)
 
-- Presenter cinema deck for BlackBox (sibling, not MCP merge)
+- Presenter BlackBox HD emblem plates + media release (after Media QA `hard_fails=0`)
 - Trusted Publisher / OIDC PyPI (when org enables it)
 
 ## Explicit non-goals

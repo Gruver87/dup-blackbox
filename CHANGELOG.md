@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5] - 2026-12-12
+
+Target release: v0.2.5
+
+- Presenter sibling cinema decks linked (`dup-blackbox-cinema-{en,ru}` JSON).
+- HD emblem plates / media release still pending — not claimed. Deck ≠ PASS.
+
 ## [0.2.4] - 2026-12-12
 
 Target release: v0.2.4
