@@ -23,6 +23,7 @@ INCLUDE_NAMES = (
     "hole_map.json",
     "hole_map.html",
     "cassette.json",
+    "cassette.html",
     "report.json",
     "report.html",
     "manifest.json",

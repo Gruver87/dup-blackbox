@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.29] - 2026-12-12
+
+Target release: v0.2.29
+
+- Console `/api/doctor` + **Doctor** button (deep HTML inventory).
+- `cassette-export --html` — inspection HTML (JSON remains importable); packs may include `cassette.html`.
+
 ## [0.2.28] - 2026-12-12
 
 Target release: v0.2.28

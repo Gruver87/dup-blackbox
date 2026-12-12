@@ -62,6 +62,7 @@
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
       <button type="button" onclick="refreshSessions()">Refresh</button>
+      <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
@@ -242,7 +243,7 @@
   function doSeal() { return post("/api/seal"); }
   function doVerify() { return post("/api/verify", { format: "html" }); }
   function doClose() { return post("/api/close"); }
-  function doCassette() { return post("/api/cassette"); }
+  function doCassette() { return post("/api/cassette", { format: "html" }); }
   function doReport() { return post("/api/report", { format: "html" }); }
   function doTimeline() { return post("/api/timeline", { format: "html" }); }
   function doHoles() { return post("/api/holes", { format: "html" }); }
@@ -266,6 +267,17 @@
     return post("/api/gap", { reason: reason }).then(() => {
       document.getElementById("gapReason").value = "";
     });
+  }
+  async function doDoctor() {
+    const r = await fetch("/api/doctor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deep: true, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("doctor ok · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "doctor failed"));
   }
   async function doIndex() {
     const r = await fetch("/api/index", {

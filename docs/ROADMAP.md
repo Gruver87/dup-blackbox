@@ -40,6 +40,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `prune --html` / `--out` dry-run plan export
 - `policy` / `lint --html` / `--out` inspection reports
 - `tools` / `query --html` / `--out` catalog + index reports
+- Console Doctor; `cassette-export --html` (inspection-only)
 
 ## Next (optional, not scheduled)
 

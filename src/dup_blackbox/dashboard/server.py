@@ -11,10 +11,11 @@ from urllib.parse import parse_qs, urlparse
 from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
+from dup_blackbox.doctor import run_doctor, write_doctor
 from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map, write_holes
-from dup_blackbox.index import default_index_path, query_index, rebuild_index
+from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session
@@ -122,17 +123,51 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/index":
                 self._json(200, rebuild_index(self.sessions_root))
                 return
+            if parsed.path == "/api/doctor":
+                deep = bool(body.get("deep", True))
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("doctor.html" if fmt == "html" else "doctor.json")
+                    self._json(200, write_doctor(self.sessions_root, dest, fmt=fmt, deep=deep))
+                    return
+                self._json(200, run_doctor(sessions_root=self.sessions_root, deep=deep))
+                return
             if parsed.path == "/api/query":
                 db = default_index_path(self.sessions_root)
+                kind = str(body.get("kind") or "")
+                tool = str(body.get("tool") or "")
+                call_id = str(body.get("call_id") or "")
+                session_id = str(body.get("session_id") or "")
+                try:
+                    limit = int(body.get("limit") or 100)
+                except (TypeError, ValueError):
+                    limit = 100
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("query.html" if fmt == "html" else "query.json")
+                    self._json(
+                        200,
+                        write_query(
+                            db,
+                            dest,
+                            fmt=fmt,
+                            kind=kind,
+                            tool=tool,
+                            call_id=call_id,
+                            session_id=session_id,
+                            limit=limit,
+                        ),
+                    )
+                    return
                 self._json(
                     200,
                     query_index(
                         db,
-                        kind=str(body.get("kind") or ""),
-                        tool=str(body.get("tool") or ""),
-                        call_id=str(body.get("call_id") or ""),
-                        session_id=str(body.get("session_id") or ""),
-                        limit=int(body.get("limit") or 100),
+                        kind=kind,
+                        tool=tool,
+                        call_id=call_id,
+                        session_id=session_id,
+                        limit=limit,
                     ),
                 )
                 return
@@ -210,9 +245,13 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return
             if parsed.path == "/api/cassette":
+                fmt = str(body.get("format") or "json").lower()
+                if fmt == "html":
+                    dest = journal.root / "cassette.html"
+                    self._json(200, export_cassette(journal, dest, fmt="html"))
+                    return
                 dest = journal.root / "cassette.json"
-                result = export_cassette(journal, dest)
-                self._json(200, result)
+                self._json(200, export_cassette(journal, dest, fmt="json"))
                 return
             if parsed.path == "/api/readiness":
                 fmt = str(body.get("format") or "").lower()

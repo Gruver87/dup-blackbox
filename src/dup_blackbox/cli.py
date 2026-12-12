@@ -604,8 +604,13 @@ def cmd_cassette_export(args: argparse.Namespace) -> int:
     from dup_blackbox.cassette import export_cassette
 
     journal = SessionJournal.open(Path(args.session))
-    dest = Path(args.out) if args.out else Path(args.session) / "cassette.json"
-    return _out(export_cassette(journal, dest), as_json=args.json)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", ""):
+        dest = Path(args.out)
+    else:
+        dest = Path(args.session) / ("cassette.html" if fmt == "html" else "cassette.json")
+    data = export_cassette(journal, dest, fmt=fmt)
+    return _out(data, as_json=args.json)
 
 
 def cmd_cassette_import(args: argparse.Namespace) -> int:
@@ -1093,9 +1098,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_sessions)
 
-    s = sub.add_parser("cassette-export", help="Export inspection cassette JSON")
+    s = sub.add_parser("cassette-export", help="Export inspection cassette (JSON importable / HTML view)")
     s.add_argument("--session", required=True)
-    s.add_argument("--out", default="")
+    s.add_argument("--html", action="store_true", help="Write cassette.html (inspection only)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_cassette_export)
 
     s = sub.add_parser("cassette-import", help="Import cassette into a new session dir")

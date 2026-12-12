@@ -62,6 +62,18 @@ class TestClaimsCassette(unittest.TestCase):
             exp = export_cassette(j, cass)
             self.assertTrue(exp["ok"])
             self.assertFalse(exp["ready"])
+            self.assertEqual(exp.get("format"), "json")
+            html_path = base / "cassette.html"
+            html = export_cassette(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(html.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "cassette-export", "--session", str(j.root), "--html"]),
+                0,
+            )
             imported = import_cassette(cass, base / "imported")
             chain = imported.verify_chain()
             self.assertTrue(chain["ok"])
