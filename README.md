@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.0**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.1**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -49,6 +49,9 @@ blackbox close --session <path>
 blackbox holes --session <path>
 blackbox seal --session <path>
 blackbox verify --session <path>
+blackbox claim --session <path> --text "recorded demo.echo pair"
+blackbox readiness --session <path>   # always ready=false
+blackbox cassette-export --session <path>
 blackbox ui   # http://127.0.0.1:8765/
 ```
 

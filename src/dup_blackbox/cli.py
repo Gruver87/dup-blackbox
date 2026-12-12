@@ -170,6 +170,68 @@ def cmd_proofpack(args: argparse.Namespace) -> int:
     return _out(note, as_json=args.json)
 
 
+def cmd_claim(args: argparse.Namespace) -> int:
+    from dup_blackbox.claims import assert_claim
+
+    journal = SessionJournal.open(Path(args.session))
+    return _out(assert_claim(journal, args.text), as_json=args.json)
+
+
+def cmd_readiness(args: argparse.Namespace) -> int:
+    from dup_blackbox.claims import evaluate_readiness
+
+    journal = SessionJournal.open(Path(args.session))
+    return _out(evaluate_readiness(journal), as_json=args.json)
+
+
+def cmd_sessions(args: argparse.Namespace) -> int:
+    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    items = []
+    if root.is_dir():
+        for child in sorted(root.iterdir(), reverse=True):
+            meta_path = child / "session.json"
+            if not meta_path.is_file():
+                continue
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                meta = {}
+            items.append(
+                {
+                    "path": str(child),
+                    "session_id": meta.get("session_id") or child.name,
+                    "status": meta.get("status"),
+                    "label": meta.get("label"),
+                }
+            )
+    return _out({"ok": True, "sessions": items, "ready": False, "root": str(root)}, as_json=args.json)
+
+
+def cmd_cassette_export(args: argparse.Namespace) -> int:
+    from dup_blackbox.cassette import export_cassette
+
+    journal = SessionJournal.open(Path(args.session))
+    dest = Path(args.out) if args.out else Path(args.session) / "cassette.json"
+    return _out(export_cassette(journal, dest), as_json=args.json)
+
+
+def cmd_cassette_import(args: argparse.Namespace) -> int:
+    from dup_blackbox.cassette import import_cassette
+
+    dest_root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    journal = import_cassette(Path(args.cassette), dest_root)
+    return _out(
+        {
+            "ok": True,
+            "session": str(journal.root),
+            "session_id": journal.read_meta().get("session_id"),
+            "ready": False,
+            "honesty": "Imported for inspection — not live MCP replay / not PASS.",
+        },
+        as_json=args.json,
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dup-blackbox", description="DUP BlackBox — local MCP flight recorder")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -236,6 +298,29 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.add_argument("--dry-run", action="store_true", dest="dry_run")
     s.set_defaults(func=cmd_proofpack)
+
+    s = sub.add_parser("claim", help="Record claim.assert (bans PASS/soak vocabulary)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--text", required=True)
+    s.set_defaults(func=cmd_claim)
+
+    s = sub.add_parser("readiness", help="Always ready=false; list human-review gaps")
+    s.add_argument("--session", required=True)
+    s.set_defaults(func=cmd_readiness)
+
+    s = sub.add_parser("sessions", help="List local sessions")
+    s.add_argument("--dir", default="")
+    s.set_defaults(func=cmd_sessions)
+
+    s = sub.add_parser("cassette-export", help="Export inspection cassette JSON")
+    s.add_argument("--session", required=True)
+    s.add_argument("--out", default="")
+    s.set_defaults(func=cmd_cassette_export)
+
+    s = sub.add_parser("cassette-import", help="Import cassette into a new session dir")
+    s.add_argument("--cassette", required=True)
+    s.add_argument("--dir", default="")
+    s.set_defaults(func=cmd_cassette_import)
 
     return p
 

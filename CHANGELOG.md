@@ -1,9 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1] - 2026-12-12
 
-- Optional ProofPack sibling bridge (`blackbox proofpack`) — soft refuse if CLI missing; requires prior `blackbox seal`.
-- MCP stub shim tests; START_HERE / README bridge notes.
+Target release: v0.1.1
+
+- `claim` / `readiness` — banned PASS/soak vocabulary; readiness always `ready=false`.
+- `sessions`, `cassette-export` / `cassette-import` (inspection only, not live MCP replay).
+- Optional ProofPack sibling bridge (`blackbox proofpack`); MCP stub shim tests.
 
 ## [0.1.0] - 2026-12-12
 

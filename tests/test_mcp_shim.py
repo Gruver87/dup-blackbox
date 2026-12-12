@@ -10,6 +10,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from dup_blackbox import __version__
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.mcp_shim import Recorder, _handle_stub, serve_stub
 
@@ -49,7 +50,7 @@ class TestMcpShim(unittest.TestCase):
             self.assertIn("mcp.tools.result", kinds)
             out = buf.getvalue()
             self.assertIn('"isError": false', out)
-            self.assertIn("0.1.0", out)
+            self.assertIn(__version__, out)
 
 
 if __name__ == "__main__":
