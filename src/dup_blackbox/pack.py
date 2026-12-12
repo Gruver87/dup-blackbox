@@ -24,7 +24,10 @@ INCLUDE_NAMES = (
     "cassette.json",
     "report.json",
     "report.html",
+    "manifest.json",
 )
+
+PACK_SCHEMA = "dup.blackbox.pack/1"
 
 
 def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
@@ -52,7 +55,7 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
             zf.writestr(name, data)
             included.append({"name": name, "bytes": len(data), "sha256": sha256_hex(data)})
         manifest = {
-            "schema": "dup.blackbox.pack/1",
+            "schema": PACK_SCHEMA,
             "packed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "session_id": journal.read_meta().get("session_id"),
             "tip_hash": chain.get("tip_hash"),
@@ -96,7 +99,7 @@ def unpack_session(zip_path: Path, dest_root: Path) -> SessionJournal:
                 man = json.loads(zf.read("pack_manifest.json").decode("utf-8"))
             except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 raise BlackBoxError(f"unreadable pack_manifest.json: {exc}") from exc
-            if man.get("schema") != "dup.blackbox.pack/1":
+            if man.get("schema") != PACK_SCHEMA:
                 raise BlackBoxError("refuse: unknown pack schema")
             sid = str(man.get("session_id") or zip_path.stem)
         else:
@@ -125,3 +128,78 @@ def unpack_session(zip_path: Path, dest_root: Path) -> SessionJournal:
         if not v.get("ok"):
             raise BlackBoxError("refuse: unpacked seal verify failed")
     return journal
+
+
+def verify_pack(zip_path: Path) -> dict[str, Any]:
+    """
+    Offline integrity check of a .bbpack.zip without unpacking to disk.
+
+    Compares each pack_manifest file entry to the zip member digest.
+    ok=true means digests matched — not PASS / not authentic / not readiness.
+    """
+    zip_path = Path(zip_path).resolve()
+    if not zip_path.is_file():
+        raise BlackBoxError(f"pack zip missing: {zip_path}")
+
+    mismatches: list[dict[str, Any]] = []
+    missing: list[str] = []
+    checked = 0
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = set(zf.namelist())
+        if "pack_manifest.json" not in names:
+            raise BlackBoxError("refuse: pack missing pack_manifest.json")
+        try:
+            man = json.loads(zf.read("pack_manifest.json").decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise BlackBoxError(f"unreadable pack_manifest.json: {exc}") from exc
+        if man.get("schema") != PACK_SCHEMA:
+            raise BlackBoxError(f"refuse: unknown pack schema: {man.get('schema')!r}")
+        files = man.get("files")
+        if not isinstance(files, list) or not files:
+            raise BlackBoxError("refuse: pack_manifest.files empty or invalid")
+
+        for entry in files:
+            if not isinstance(entry, dict):
+                mismatches.append({"name": "?", "error": "non-object file entry"})
+                continue
+            name = str(entry.get("name") or "")
+            if not name or "/" in name or "\\" in name or name.startswith(".."):
+                mismatches.append({"name": name or "?", "error": "unsafe or empty name"})
+                continue
+            if name not in names:
+                missing.append(name)
+                continue
+            data = zf.read(name)
+            got = sha256_hex(data)
+            expect = str(entry.get("sha256") or "")
+            checked += 1
+            if got != expect or int(entry.get("bytes") or -1) != len(data):
+                mismatches.append(
+                    {
+                        "name": name,
+                        "expected_sha256": expect,
+                        "got_sha256": got,
+                        "expected_bytes": entry.get("bytes"),
+                        "got_bytes": len(data),
+                    }
+                )
+
+    ok = not mismatches and not missing
+    return {
+        "ok": ok,
+        "ready": False,
+        "schema": PACK_SCHEMA,
+        "path": str(zip_path),
+        "sha256": sha256_hex(zip_path.read_bytes()),
+        "session_id": man.get("session_id"),
+        "tip_hash": man.get("tip_hash"),
+        "seal_sha256": man.get("seal_sha256"),
+        "checked": checked,
+        "missing": missing,
+        "mismatches": mismatches,
+        "honesty": (
+            "Pack verify checks zip member digests against pack_manifest.json only. "
+            "ok=true means listed digests matched — not PASS / not soak / not authentic. "
+            "Does not prove authorship or mission readiness."
+        ),
+    }

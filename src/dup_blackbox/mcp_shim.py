@@ -182,6 +182,19 @@ def _stub_tools() -> list[dict[str, Any]]:
             ),
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         },
+        {
+            "name": "blackbox_pack_verify",
+            "description": (
+                "Verify a .bbpack.zip against pack_manifest digests (no unpack). "
+                "ok=true means digests matched — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {"pack": {"type": "string", "description": "Path to .bbpack.zip"}},
+                "required": ["pack"],
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -358,6 +371,19 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         from dup_blackbox.manifest import build_manifest
 
         return build_manifest(recorder.journal)
+    if name == "blackbox_pack_verify":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.pack import verify_pack
+
+        pack = str(args.get("pack") or "").strip()
+        if not pack:
+            return {"ok": False, "error": "refuse: pack path required", "ready": False}
+        try:
+            return verify_pack(_Path(pack))
+        except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

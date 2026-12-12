@@ -1,14 +1,18 @@
-"""pack/unpack + prune dry-run."""
+"""pack/unpack/pack-verify + prune dry-run."""
 
 from __future__ import annotations
 
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
+from dup_blackbox.cli import main as cli_main
 from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.journal import SessionJournal, digest_payload
-from dup_blackbox.pack import pack_session, unpack_session
+from dup_blackbox.manifest import write_manifest
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
+from dup_blackbox.pack import pack_session, unpack_session, verify_pack
 from dup_blackbox.prune import apply_prune, plan_prune
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -33,17 +37,57 @@ class TestPackPrune(unittest.TestCase):
             )
             j.append("session.close", {"reason": "t"})
             seal_session(j)
+            write_manifest(j, j.root / "manifest.json")
             zpath = base / "sess.bbpack.zip"
             packed = pack_session(j, zpath)
             self.assertTrue(packed["ok"])
             self.assertFalse(packed["ready"])
             self.assertTrue(zpath.is_file())
 
+            checked = verify_pack(zpath)
+            self.assertTrue(checked["ok"])
+            self.assertFalse(checked["ready"])
+            self.assertGreaterEqual(checked["checked"], 3)
+
             imported = unpack_session(zpath, base / "out")
             v = verify_session(imported)
             self.assertTrue(v["ok"])
             self.assertFalse(v["ready"])
             self.assertEqual(imported.read_meta().get("status"), "unpacked")
+            self.assertTrue((imported.root / "manifest.json").is_file())
+
+    def test_pack_verify_detects_tamper(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            j = SessionJournal.create(base, label="tamper")
+            j.append("session.close", {"reason": "t"})
+            seal_session(j)
+            zpath = base / "t.bbpack.zip"
+            pack_session(j, zpath)
+            with zipfile.ZipFile(zpath, "r") as zin:
+                members = {n: zin.read(n) for n in zin.namelist() if n != "events.jsonl"}
+            bad = base / "t-bad.bbpack.zip"
+            with zipfile.ZipFile(bad, "w") as zout:
+                for n, data in members.items():
+                    zout.writestr(n, data)
+                zout.writestr("events.jsonl", b"TAMPERED\n")
+            out = verify_pack(bad)
+            self.assertFalse(out["ok"])
+            self.assertTrue(out["mismatches"] or out["missing"])
+            self.assertFalse(out["ready"])
+
+    def test_cli_mcp_pack_verify(self) -> None:
+        self.assertIn("blackbox_pack_verify", [t["name"] for t in _stub_tools()])
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="cli-pv")
+            j.append("session.close", {"reason": "t"})
+            seal_session(j)
+            zpath = Path(tmp) / "p.bbpack.zip"
+            pack_session(j, zpath)
+            self.assertEqual(cli_main(["--json", "pack-verify", "--pack", str(zpath)]), 0)
+            mcp = _handle_stub(Recorder(j), "blackbox_pack_verify", {"pack": str(zpath)})
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
 
     def test_pack_refuses_unsealed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

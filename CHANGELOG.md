@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8] - 2026-12-12
+
+Target release: v0.2.8
+
+- `pack-verify` — offline `.bbpack.zip` digest check (no unpack).
+- MCP `blackbox_pack_verify`; packs may include `manifest.json`.
+
 ## [0.2.7] - 2026-12-12
 
 Target release: v0.2.7

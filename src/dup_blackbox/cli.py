@@ -508,6 +508,26 @@ def cmd_unpack(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_pack_verify(args: argparse.Namespace) -> int:
+    from dup_blackbox.pack import verify_pack
+
+    data = verify_pack(Path(args.pack))
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: {data.get('ok')}  ready=false  checked: {data.get('checked')}")
+        print(f"path: {data.get('path')}")
+        print(f"session_id: {data.get('session_id')}  tip: {str(data.get('tip_hash') or '')[:16]}…")
+        if data.get("missing"):
+            print(f"missing: {data['missing']}")
+        if data.get("mismatches"):
+            print(f"mismatches: {len(data['mismatches'])}")
+            for row in data["mismatches"]:
+                print(f"  - {row}")
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_prune(args: argparse.Namespace) -> int:
     from dup_blackbox.prune import apply_prune, plan_prune
 
@@ -745,6 +765,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
     s.add_argument("--dir", default="")
     s.set_defaults(func=cmd_unpack)
+
+    s = sub.add_parser("pack-verify", help="Verify pack zip digests without unpack (≠ PASS)")
+    s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
+    s.set_defaults(func=cmd_pack_verify)
 
     s = sub.add_parser("prune", help="List/delete old sessions (dry-run default)")
     s.add_argument("--dir", default="")
