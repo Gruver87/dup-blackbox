@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-12-12
+
+Target release: v0.2.0
+
+- Stable MCP stub tool surface (`blackbox tools`); see `docs/ROADMAP.md`.
+- Secret-like key redaction before argument/result digests (MCP + CLI `tool`).
+- Minor: version bump marks the recorder feature set for local ops — still not PASS.
+
 ## [0.1.9] - 2026-12-12
 
 Target release: v0.1.9

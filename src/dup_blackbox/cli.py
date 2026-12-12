@@ -11,6 +11,7 @@ from dup_blackbox import __version__
 from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.redact import digest_safe_payload
 from dup_blackbox.seal import seal_session, verify_session
 
 DEFAULT_SESSIONS = Path.home() / ".dup-blackbox" / "sessions"
@@ -71,7 +72,7 @@ def cmd_tool(args: argparse.Namespace) -> int:
             {
                 "call_id": call_id,
                 "name": args.name,
-                "arguments_digest": digest_payload(json.loads(args.arguments or "{}")),
+                "arguments_digest": digest_safe_payload(json.loads(args.arguments or "{}")),
             },
         )
     else:
@@ -81,7 +82,7 @@ def cmd_tool(args: argparse.Namespace) -> int:
                 "call_id": call_id,
                 "name": args.name,
                 "is_error": bool(args.is_error),
-                "result_digest": digest_payload(json.loads(args.result or "{}")),
+                "result_digest": digest_safe_payload(json.loads(args.result or "{}")),
             },
         )
     return _out({"ok": True, "seq": ev.seq, "call_id": call_id, "event_hash": ev.event_hash}, as_json=args.json)
@@ -181,6 +182,31 @@ def cmd_timeline(args: argparse.Namespace) -> int:
     else:
         for r in rows:
             print(f"{r['seq']:4d}  {r['kind']:<22}  {r['event_hash']}…")
+    return 0
+
+
+def cmd_tools(args: argparse.Namespace) -> int:
+    from dup_blackbox.mcp_shim import _stub_tools
+
+    tools = _stub_tools()
+    data = {
+        "ok": True,
+        "ready": False,
+        "version": __version__,
+        "count": len(tools),
+        "tools": [{"name": t["name"], "description": t.get("description")} for t in tools],
+        "honesty": (
+            "Stable MCP stub tool surface for v0.2.x. "
+            "Listing tools ≠ PASS / ≠ soak. Sibling MCP catalogs stay separate."
+        ),
+    }
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"version: {__version__}  tools: {len(tools)}  ready=false")
+        for t in tools:
+            print(f"  - {t['name']}")
+        print(data["honesty"])
     return 0
 
 
@@ -450,6 +476,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dir", default="", help="Sessions root for --deep scan")
     s.add_argument("--deep", action="store_true", help="Scan sessions + index (≠ PASS)")
     s.set_defaults(func=cmd_doctor)
+
+    s = sub.add_parser("tools", help="List stable MCP stub tool names (≠ PASS)")
+    s.set_defaults(func=cmd_tools)
 
     s = sub.add_parser("init", help="Create a new recording session")
     s.add_argument("--dir", default="", help="Sessions root (default ~/.dup-blackbox/sessions)")

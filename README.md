@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.9**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.0**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -44,6 +44,7 @@ pip install -e ".[dev]"
 ```bash
 blackbox doctor
 blackbox doctor --deep
+blackbox tools
 blackbox init --label demo
 # use printed session path:
 blackbox tool --session <path> --phase call --name demo --call-id c1
@@ -85,7 +86,10 @@ Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox
 `blackbox_report`, `blackbox_diff`, `blackbox_pack`
 (claim bans PASS/soak vocabulary; readiness always false; gap contradicts continuity).
 
-Cursor MCP sample: [`examples/cursor-mcp.json`](examples/cursor-mcp.json).
+Cursor MCP sample: [`examples/cursor-mcp.json`](examples/cursor-mcp.json).  
+Roadmap (honest, never PASS): [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+v0.2.x treats the MCP stub tool names from `blackbox tools` as the stable local surface.
 
 ## Optional ProofPack sibling
 

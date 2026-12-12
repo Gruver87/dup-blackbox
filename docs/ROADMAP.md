@@ -1,0 +1,28 @@
+# DUP BlackBox roadmap
+
+Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
+
+## Shipped (v0.2.0 surface)
+
+- Hash-chained JSONL journal, seal/verify, hole map
+- Claim gate + readiness always `ready=false`
+- Cassette export/import (inspection only)
+- ReplayDiff, honesty lint (CI), SQLite query index
+- `capture.gap`, report JSON/HTML, soft MCP rate-limit
+- pack/unpack, prune (dry-run default), doctor --deep
+- Cursor MCP example, secret-key redaction before digests
+- Stable MCP stub tool list via `blackbox tools`
+
+## Next (optional, not scheduled)
+
+- Presenter cinema deck for BlackBox (sibling, not MCP merge)
+- Optional PyPI publish workflow (still local-first)
+- Incremental SQLite index (today: full rebuild)
+- Richer upstream policy profiles (still soft-refuse, never hard ban)
+
+## Explicit non-goals
+
+- Unified MCP gateway / catalog merge with Presenter/ProofPack/Roomba
+- Certifying agent missions as ready
+- C2PA / media provenance theatre (out of scope)
+- L1 / audit-required chain work

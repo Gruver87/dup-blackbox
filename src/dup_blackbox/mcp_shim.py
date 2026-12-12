@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Any
 
 from dup_blackbox import __version__
-from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.journal import SessionJournal
 from dup_blackbox.policy import RateLimiter
+from dup_blackbox.redact import digest_safe_payload
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
 
@@ -370,7 +371,7 @@ def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
                 {
                     "call_id": call_id,
                     "name": name,
-                    "arguments_digest": digest_payload(arguments),
+                    "arguments_digest": digest_safe_payload(arguments),
                 },
             )
             if name == "blackbox_seal":
@@ -381,7 +382,7 @@ def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
                         "call_id": call_id,
                         "name": name,
                         "is_error": False,
-                        "result_digest": digest_payload({"action": "blackbox_seal"}),
+                        "result_digest": digest_safe_payload({"action": "blackbox_seal"}),
                     },
                 )
                 data = _handle_stub(recorder, name, arguments)
@@ -395,7 +396,7 @@ def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
                         "call_id": call_id,
                         "name": name,
                         "is_error": is_err,
-                        "result_digest": digest_payload(data),
+                        "result_digest": digest_safe_payload(data),
                     },
                 )
             _write(
@@ -456,7 +457,7 @@ def serve_upstream(
                         "call_id": meta["call_id"],
                         "name": meta["name"],
                         "is_error": bool((msg.get("result") or {}).get("isError")),
-                        "result_digest": digest_payload(msg.get("result")),
+                        "result_digest": digest_safe_payload(msg.get("result")),
                     },
                 )
             sys.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")
@@ -520,7 +521,7 @@ def serve_upstream(
                 {
                     "call_id": call_id,
                     "name": name,
-                    "arguments_digest": digest_payload(params.get("arguments") or {}),
+                    "arguments_digest": digest_safe_payload(params.get("arguments") or {}),
                 },
             )
             if "id" in req:
