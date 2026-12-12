@@ -227,6 +227,22 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_timeline",
+            "description": (
+                "List active-session events (optional kind fnmatch, limit, since_seq). "
+                "Timeline ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string"},
+                    "limit": {"type": "integer"},
+                    "since_seq": {"type": "integer"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -439,6 +455,21 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             status=str(args.get("status") or ""),
             limit=limit,
             deep=bool(args.get("deep")),
+        )
+    if name == "blackbox_timeline":
+        from dup_blackbox.timeline import build_timeline
+
+        try:
+            limit = int(args.get("limit") or 0)
+            since_seq = int(args.get("since_seq") or 0)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: limit/since_seq must be int", "ready": False}
+        return build_timeline(
+            recorder.journal,
+            kind=str(args.get("kind") or ""),
+            limit=limit,
+            since_seq=since_seq,
+            hash_chars=0,
         )
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 

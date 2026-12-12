@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.11] - 2026-12-12
+
+Target release: v0.2.11
+
+- `timeline --kind` / `--limit` / `--since-seq` — filtered event listing.
+- MCP `blackbox_timeline`.
+
 ## [0.2.10] - 2026-12-12
 
 Target release: v0.2.10

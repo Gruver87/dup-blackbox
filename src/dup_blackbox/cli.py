@@ -199,17 +199,27 @@ def cmd_manifest(args: argparse.Namespace) -> int:
 
 
 def cmd_timeline(args: argparse.Namespace) -> int:
+    from dup_blackbox.timeline import build_timeline
+
     journal = SessionJournal.open(Path(args.session))
-    rows = [
-        {"seq": e.seq, "ts": e.ts, "kind": e.kind, "payload": e.payload, "event_hash": e.event_hash[:16]}
-        for e in journal.iter_events()
-    ]
+    data = build_timeline(
+        journal,
+        kind=str(getattr(args, "kind", "") or ""),
+        limit=int(getattr(args, "limit", 0) or 0),
+        since_seq=int(getattr(args, "since_seq", 0) or 0),
+        hash_chars=0 if args.json else 16,
+    )
     if args.json:
-        print(json.dumps({"ok": True, "events": rows, "ready": False}, ensure_ascii=False, indent=2))
+        print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
-        for r in rows:
+        print(
+            f"events: {data.get('returned')}/{data.get('matched')} matched  "
+            f"total={data.get('total_events')}  ready=false"
+        )
+        for r in data.get("events") or []:
             print(f"{r['seq']:4d}  {r['kind']:<22}  {r['event_hash']}…")
-    return 0
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
@@ -697,8 +707,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="", help="Write manifest JSON to path")
     s.set_defaults(func=cmd_manifest)
 
-    s = sub.add_parser("timeline", help="List events")
+    s = sub.add_parser("timeline", help="List events (optional --kind/--limit)")
     s.add_argument("--session", required=True)
+    s.add_argument("--kind", default="", help="Exact or fnmatch kind filter")
+    s.add_argument("--limit", type=int, default=0, help="Max events returned (0=all matched)")
+    s.add_argument("--since-seq", type=int, default=0, dest="since_seq", help="Only seq > N")
     s.set_defaults(func=cmd_timeline)
 
     s = sub.add_parser("ui", help="Local console (loopback)")
