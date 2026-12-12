@@ -367,25 +367,32 @@ def cmd_watch(args: argparse.Namespace) -> int:
 
 
 def cmd_tools(args: argparse.Namespace) -> int:
-    from dup_blackbox.mcp_shim import _stub_tools
+    from dup_blackbox.tools_catalog import build_tools_catalog, write_tools_catalog
 
-    tools = _stub_tools()
-    data = {
-        "ok": True,
-        "ready": False,
-        "version": __version__,
-        "count": len(tools),
-        "tools": [{"name": t["name"], "description": t.get("description")} for t in tools],
-        "honesty": (
-            "Stable MCP stub tool surface for v0.2.x. "
-            "Listing tools ≠ PASS / ≠ soak. Sibling MCP catalogs stay separate."
-        ),
-    }
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path.cwd() / ("tools.html" if fmt == "html" else "tools.json")
+        )
+        data = write_tools_catalog(dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"count: {data.get('count')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0
+
+    data = build_tools_catalog()
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
-        print(f"version: {__version__}  tools: {len(tools)}  ready=false")
-        for t in tools:
+        print(f"version: {data.get('version')}  tools: {data.get('count')}  ready=false")
+        for t in data.get("tools") or []:
             print(f"  - {t['name']}")
         print(data["honesty"])
     return 0
@@ -863,17 +870,51 @@ def cmd_index(args: argparse.Namespace) -> int:
 
 
 def cmd_query(args: argparse.Namespace) -> int:
-    from dup_blackbox.index import default_index_path, query_index
+    from dup_blackbox.index import default_index_path, query_index, write_query
 
     root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
     db = Path(args.db) if args.db else default_index_path(root)
+    kind = args.kind or ""
+    tool = args.tool or ""
+    call_id = args.call_id or ""
+    session_id = args.session_id or ""
+    limit = int(args.limit)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("query.html" if fmt == "html" else "query.json")
+        )
+        data = write_query(
+            db,
+            dest,
+            fmt=fmt,
+            kind=kind,
+            tool=tool,
+            call_id=call_id,
+            session_id=session_id,
+            limit=limit,
+        )
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
+                f"count: {data.get('count', 0)}  ready=false"
+            )
+            if data.get("error"):
+                print(f"ERROR: {data['error']}")
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
     data = query_index(
         db,
-        kind=args.kind or "",
-        tool=args.tool or "",
-        call_id=args.call_id or "",
-        session_id=args.session_id or "",
-        limit=int(args.limit),
+        kind=kind,
+        tool=tool,
+        call_id=call_id,
+        session_id=session_id,
+        limit=limit,
     )
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -903,7 +944,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_doctor)
 
-    s = sub.add_parser("tools", help="List stable MCP stub tool names (≠ PASS)")
+    s = sub.add_parser("tools", help="List/export stable MCP stub tool names (≠ PASS)")
+    s.add_argument("--html", action="store_true", help="Write tools.html (cwd default)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_tools)
 
     s = sub.add_parser("policy", help="Validate/resolve soft policy file or profile (≠ PASS)")
@@ -1094,6 +1137,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--call-id", default="", dest="call_id")
     s.add_argument("--session-id", default="", dest="session_id")
     s.add_argument("--limit", type=int, default=100)
+    s.add_argument("--html", action="store_true", help="Write query.html under sessions root")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_query)
 
     s = sub.add_parser("pack", help="Zip sealed session for offline inspection")

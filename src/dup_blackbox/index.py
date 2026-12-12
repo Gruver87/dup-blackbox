@@ -6,6 +6,7 @@ never authoritative for seal/verify, and never implies ready/PASS.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import time
 from pathlib import Path
@@ -205,13 +206,114 @@ def query_index(
     finally:
         conn.close()
     return {
+        "schema": "dup.blackbox.query/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": True,
         "ready": False,
         "index": str(path),
+        "filter": {
+            "kind": kind or None,
+            "tool": tool or None,
+            "call_id": call_id or None,
+            "session_id": session_id or None,
+            "limit": lim,
+        },
         "count": len(rows),
         "rows": rows,
         "honesty": "Query results are index projections — re-verify JSONL for integrity claims. Not PASS.",
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_query_html(data: dict[str, Any]) -> str:
+    """Minimal HTML index query report — honesty banner first; never paints PASS."""
+    filt = data.get("filter") or {}
+    rows = data.get("rows") or []
+    body = "".join(
+        "<tr>"
+        f"<td>{_esc(r.get('session_id'))}</td>"
+        f"<td>{_esc(r.get('seq'))}</td>"
+        f"<td>{_esc(r.get('kind'))}</td>"
+        f"<td>{_esc(r.get('tool_name') or '-')}</td>"
+        f"<td>{_esc(r.get('call_id') or '-')}</td>"
+        f"<td><code>{_esc(str(r.get('event_hash') or '')[:16])}…</code></td>"
+        "</tr>"
+        for r in rows
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox query — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+</style></head><body>
+<h1>DUP BlackBox query</h1>
+<div class="banner">{_esc(data.get("honesty") or data.get("error"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">ok={_esc(data.get("ok"))}</span>
+<span class="pill">count={_esc(data.get("count", 0))}</span></p>
+<p class="muted">index <code>{_esc(data.get("index"))}</code><br/>
+kind={_esc(filt.get("kind"))} tool={_esc(filt.get("tool"))}
+call_id={_esc(filt.get("call_id"))} session_id={_esc(filt.get("session_id"))}
+limit={_esc(filt.get("limit"))}</p>
+<table>
+<thead><tr><th>session</th><th>#</th><th>kind</th><th>tool</th><th>call</th><th>hash</th></tr></thead>
+<tbody>
+{body or "<tr><td colspan='6' class='muted'>(no rows)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_query(
+    db_path: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+    kind: str = "",
+    tool: str = "",
+    call_id: str = "",
+    session_id: str = "",
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Run index query and write JSON or HTML. Index ≠ seal / ≠ PASS."""
+    data = query_index(
+        db_path,
+        kind=kind,
+        tool=tool,
+        call_id=call_id,
+        session_id=session_id,
+        limit=limit,
+    )
+    if "generated_utc" not in data:
+        data["generated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    if "schema" not in data:
+        data["schema"] = "dup.blackbox.query/1"
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_query_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data
 
 
 def list_indexed_sessions(db_path: Path) -> dict[str, Any]:

@@ -6,8 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dup_blackbox.index import default_index_path, query_index, rebuild_index
+from dup_blackbox.cli import main as cli_main
+from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
 from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.seal import seal_session
 
 
@@ -49,6 +51,22 @@ class TestIndexQuery(unittest.TestCase):
 
             by_kind = query_index(db, kind="session.close")
             self.assertEqual(by_kind["count"], 1)
+            self.assertEqual(by_kind.get("schema"), "dup.blackbox.query/1")
+            html_path = root / "query.html"
+            written = write_query(db, html_path, fmt="html", tool="demo.echo")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("Not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "query", "--dir", str(root), "--tool", "demo.echo", "--html"]),
+                0,
+            )
+            mcp = _handle_stub(Recorder(j), "blackbox_query", {"tool": "demo.echo", "html": True})
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
     def test_query_missing_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

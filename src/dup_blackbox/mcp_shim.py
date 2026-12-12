@@ -138,7 +138,10 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_query",
-            "description": "Query indexed events by kind/tool/call_id. Re-verify JSONL for integrity.",
+            "description": (
+                "Query indexed events by kind/tool/call_id. Re-verify JSONL for integrity. "
+                "Optional html/out write."
+            ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -147,6 +150,8 @@ def _stub_tools() -> list[dict[str, Any]]:
                     "call_id": {"type": "string"},
                     "session_id": {"type": "string"},
                     "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -445,16 +450,39 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return rebuild_index(recorder.journal.root.parent)
         return upsert_session(recorder.journal)
     if name == "blackbox_query":
-        from dup_blackbox.index import default_index_path, query_index
+        from pathlib import Path as _Path
+
+        from dup_blackbox.index import default_index_path, query_index, write_query
 
         root = recorder.journal.root.parent
+        kind = str(args.get("kind") or "")
+        tool = str(args.get("tool") or "")
+        call_id = str(args.get("call_id") or "")
+        session_id = str(args.get("session_id") or "")
+        limit = int(args.get("limit") or 100)
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        db = default_index_path(root)
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("query.html" if fmt == "html" else "query.json")
+            return write_query(
+                db,
+                dest,
+                fmt=fmt,
+                kind=kind,
+                tool=tool,
+                call_id=call_id,
+                session_id=session_id,
+                limit=limit,
+            )
         return query_index(
-            default_index_path(root),
-            kind=str(args.get("kind") or ""),
-            tool=str(args.get("tool") or ""),
-            call_id=str(args.get("call_id") or ""),
-            session_id=str(args.get("session_id") or ""),
-            limit=int(args.get("limit") or 100),
+            db,
+            kind=kind,
+            tool=tool,
+            call_id=call_id,
+            session_id=session_id,
+            limit=limit,
         )
     if name == "blackbox_report":
         from dup_blackbox.report import build_report

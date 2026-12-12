@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.28] - 2026-12-12
+
+Target release: v0.2.28
+
+- `tools --html` / `--out` — MCP stub catalog (`dup.blackbox.tools/1`).
+- `query --html` / `--out` — index query report (`dup.blackbox.query/1`); MCP write path.
+
 ## [0.2.27] - 2026-12-12
 
 Target release: v0.2.27

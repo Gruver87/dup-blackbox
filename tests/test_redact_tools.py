@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from dup_blackbox.cli import main as cli_main
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.mcp_shim import _stub_tools
 from dup_blackbox.redact import REDACTED, digest_safe_payload, redact_for_digest
+from dup_blackbox.tools_catalog import build_tools_catalog, write_tools_catalog
 
 
 class TestRedactTools(unittest.TestCase):
@@ -45,6 +47,21 @@ class TestRedactTools(unittest.TestCase):
         self.assertIn("blackbox_doctor", names)
         self.assertIn("blackbox_pack", names)
         self.assertGreaterEqual(len(tools), 10)
+        catalog = build_tools_catalog()
+        self.assertEqual(catalog.get("schema"), "dup.blackbox.tools/1")
+        self.assertFalse(catalog["ready"])
+        with tempfile.TemporaryDirectory() as tmp:
+            html_path = Path(tmp) / "tools.html"
+            written = write_tools_catalog(html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("≠ PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "tools", "--html", "--out", str(html_path)]),
+                0,
+            )
 
 
 if __name__ == "__main__":
