@@ -32,12 +32,6 @@
       transform:translateY(-1px);
     }
     button:disabled { opacity:0.45; cursor:not-allowed; }
-    #lastAction {
-      display:inline-flex; align-items:center; gap:0.4rem; margin-top:0.55rem;
-      padding:0.4rem 0.75rem; border-radius:999px; font-size:0.85rem; font-weight:600;
-      background:#143024; border:1px solid #2a6b4a; color:#c6f0d8;
-    }
-    #lastAction.empty { background:#3a3218; border-color:#6b5a22; color:#f5e6b8; }
     .lang-toggle button.active-lang { background:var(--accent); color:#041018; font-weight:600; }
     .toolbar { width:100%; display:flex; flex-direction:column; gap:0.45rem; margin-top:0.6rem; }
     .tb-group {
@@ -219,7 +213,6 @@
     </section>
     <section class="panel">
       <div class="banner" id="banner" data-i18n="banner_pick">Pick a session on the left. checked = integrity observed — never a quality grade.</div>
-      <div id="lastAction" class="empty" aria-live="polite">—</div>
       <div id="meta" class="sub" style="margin:0.75rem 0;"></div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);" data-i18n="readiness">Readiness</h3>
       <div id="readiness" class="sub">—</div>
@@ -316,9 +309,7 @@
       btn_cassette_import: "Cassette-import",
       redact_title: "Redact preview", query_title: "Index query", btn_query: "Query",
       banner_pick: "Pick a session on the left. checked = integrity observed — never a quality grade.",
-      banner_selected: "Session selected. ready=false is normal. Last button turns teal+yellow; line below names it. Toast = result.",
-      last_action_empty: "Last button: (none yet — click any)",
-      last_action_prefix: "Last button:",
+      banner_selected: "Session selected. ready=false is normal. Toast (bottom-right) shows the result.",
       banner_empty: "No sessions yet. Press Init (Session group) to create one — then click it on the left.",
       readiness: "Readiness", btn_claim: "Claim", btn_note: "Note", btn_gap: "Gap",
       btn_event: "Event", btn_tool: "Tool",
@@ -373,9 +364,7 @@
       btn_cassette_import: "Импорт кассеты",
       redact_title: "Превью редакции", query_title: "Запрос индекса", btn_query: "Запрос",
       banner_pick: "Выбери сессию слева. «проверено» = целостность байтов — не оценка качества.",
-      banner_selected: "Сессия выбрана. ready=false — нормально. Последняя кнопка — бирюзовая с жёлтой рамкой; ниже написано какая. Тост = ответ.",
-      last_action_empty: "Последняя кнопка: (ещё не жали — кликни любую)",
-      last_action_prefix: "Последняя кнопка:",
+      banner_selected: "Сессия выбрана. ready=false — нормально. Ответ — тост справа внизу.",
       banner_empty: "Сессий пока нет. Нажми Инициация (группа Сессия), потом кликни новую слева.",
       readiness: "Готовность", btn_claim: "Утверждение", btn_note: "Заметка", btn_gap: "Разрыв",
       btn_event: "Событие", btn_tool: "Инструмент",
@@ -425,15 +414,6 @@
     } else {
       setBanner("banner_selected", false);
     }
-    const chip = document.getElementById("lastAction");
-    const sel = document.querySelector("button.selected");
-    if (chip && !sel) {
-      chip.className = "empty";
-      chip.textContent = t("last_action_empty");
-    } else if (chip && sel) {
-      chip.className = "";
-      chip.textContent = t("last_action_prefix") + " " + ((sel.textContent || "").trim() || sel.id || "?");
-    }
   }
   function setLang(next) {
     lang = next === "ru" ? "ru" : "en";
@@ -455,11 +435,6 @@
     if (b.id === "langEn" || b.id === "langRu") return;
     document.querySelectorAll("button.selected").forEach(x => x.classList.remove("selected"));
     b.classList.add("selected");
-    const chip = document.getElementById("lastAction");
-    if (!chip) return;
-    const label = (b.textContent || "").trim() || b.id || "?";
-    chip.className = "";
-    chip.textContent = t("last_action_prefix") + " " + label;
   }
   // mousedown: mark before disabled/async handlers run
   document.addEventListener("mousedown", (e) => {
