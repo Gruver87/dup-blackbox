@@ -66,6 +66,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `notes` / MCP `blackbox_notes` / console Notes list-export (annotation ≠ PASS)
 - Seal also exports notes.json/html + notes_count; console toast shows count
 - `gaps` / MCP `blackbox_gaps` / console Gaps; seal exports gaps + gaps_count
+- Batch: claims list/export; seal claims + soft ProofPack dry-run; exports_index
 
 ## Next (optional, not scheduled)
 

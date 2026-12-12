@@ -43,6 +43,107 @@ def assert_claim(journal: SessionJournal, text: str) -> dict[str, Any]:
     }
 
 
+def list_claims(
+    journal: SessionJournal,
+    *,
+    limit: int = 0,
+) -> dict[str, Any]:
+    """List claim.assert events. Operator speech inventory — not verification / not PASS."""
+    rows: list[dict[str, Any]] = []
+    matched = 0
+    for e in journal.iter_events():
+        if e.kind != "claim.assert":
+            continue
+        payload = e.payload if isinstance(e.payload, dict) else {}
+        matched += 1
+        if limit and len(rows) >= int(limit):
+            continue
+        rows.append(
+            {
+                "seq": e.seq,
+                "ts": e.ts,
+                "text": payload.get("text"),
+                "text_digest": payload.get("text_digest"),
+                "event_hash": e.event_hash,
+            }
+        )
+    return {
+        "schema": "dup.blackbox.claims/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "ok": True,
+        "ready": False,
+        "session_id": journal.read_meta().get("session_id"),
+        "path": str(journal.root),
+        "matched": matched,
+        "returned": len(rows),
+        "filter": {"limit": limit or None},
+        "claims": rows,
+        "honesty": (
+            "Claims listing is operator-speech inventory only. "
+            "Not PASS / not soak / not authentic / not verification."
+        ),
+    }
+
+
+def render_claims_html(data: dict[str, Any]) -> str:
+    """Minimal HTML claims list — honesty banner first; never paints PASS."""
+    filt = data.get("filter") or {}
+    rows = data.get("claims") or []
+    body_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(r.get('seq'))}</td>"
+        f"<td>{_esc(r.get('text'))}</td>"
+        f"<td><code>{_esc(str(r.get('event_hash') or '')[:16])}…</code></td>"
+        "</tr>"
+        for r in rows
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox claims — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+</style></head><body>
+<h1>DUP BlackBox claims</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span>ready=false</span> · session {_esc(data.get("session_id"))} ·
+returned {_esc(data.get("returned"))}/{_esc(data.get("matched"))} ·
+limit={_esc(filt.get("limit"))}</p>
+<table>
+<thead><tr><th>#</th><th>Text</th><th>Hash</th></tr></thead>
+<tbody>
+{body_rows or "<tr><td colspan='3' class='muted'>(no claims)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_claims(
+    journal: SessionJournal,
+    dest: Path,
+    *,
+    fmt: str = "json",
+    limit: int = 0,
+) -> dict[str, Any]:
+    """Build claims listing and write JSON or HTML beside the session."""
+    data = list_claims(journal, limit=limit)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_claims_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data
+
+
 def evaluate_readiness(journal: SessionJournal) -> dict[str, Any]:
     """Always ready=false. Reports what would still be required for a human review."""
     seal_path = journal.root / SEAL_NAME

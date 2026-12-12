@@ -10,7 +10,13 @@ from urllib.parse import parse_qs, urlparse
 
 from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette, import_cassette
-from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
+from dup_blackbox.claims import (
+    assert_claim,
+    evaluate_readiness,
+    list_claims,
+    write_claims,
+    write_readiness,
+)
 from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
 from dup_blackbox.gaps import list_gaps, write_gaps
@@ -546,6 +552,18 @@ class Handler(BaseHTTPRequestHandler):
                     dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
                     data["pack"] = pack_session(journal, dest)
                 self._json(200, data)
+                return
+            if parsed.path == "/api/claims":
+                try:
+                    limit = int(body.get("limit") or 0)
+                except (TypeError, ValueError):
+                    limit = 0
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("claims.html" if fmt == "html" else "claims.json")
+                    self._json(200, write_claims(journal, dest, fmt=fmt, limit=limit))
+                    return
+                self._json(200, list_claims(journal, limit=limit))
                 return
             if parsed.path == "/api/claim":
                 text = str(body.get("text") or "")

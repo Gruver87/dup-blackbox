@@ -20,12 +20,14 @@ blackbox seal --session <path>
 #   verify.html/json, cassette.json/html (JSON importable; HTML not),
 #   timeline.json/html (observation order — not readiness),
 #   notes.json/html (annotation inventory only),
-#   gaps.json/html (capture.gap inventory — continuity contradicted)
+#   gaps.json/html (capture.gap inventory — continuity contradicted),
+#   claims.json/html, exports_index.json/html, proofpack_bridge.* (soft dry-run)
 blackbox verify --session <path>
 blackbox manifest --session <path>   # inventory only — ≠ PASS
 blackbox health                      # liveness + shallow counts — ≠ doctor --deep
 blackbox notes --session <path>      # list operator.note — annotation ≠ PASS
 blackbox gaps --session <path>       # list capture.gap — continuity contradicted ≠ PASS
+blackbox claims --session <path>     # list claim.assert — speech ≠ verification / ≠ PASS
 ```
 
 Console (loopback only):

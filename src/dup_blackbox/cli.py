@@ -585,6 +585,34 @@ def cmd_claim(args: argparse.Namespace) -> int:
     return _out(assert_claim(journal, args.text), as_json=args.json)
 
 
+def cmd_claims(args: argparse.Namespace) -> int:
+    from dup_blackbox.claims import list_claims, write_claims
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("claims.html" if fmt == "html" else "claims.json")
+        )
+        data = write_claims(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = list_claims(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(f"claims: returned={data.get('returned')} matched={data.get('matched')}")
+    for c in data.get("claims") or []:
+        print(f"  #{c.get('seq')}  {c.get('text')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_readiness(args: argparse.Namespace) -> int:
     from dup_blackbox.claims import evaluate_readiness, write_readiness
 
@@ -1283,6 +1311,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.add_argument("--text", required=True)
     s.set_defaults(func=cmd_claim)
+
+    s = sub.add_parser("claims", help="List/export claim.assert events (speech ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max claims returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write claims.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_claims)
 
     s = sub.add_parser("note", help="Record operator.note (bans PASS/soak vocabulary)")
     s.add_argument("--session", required=True)

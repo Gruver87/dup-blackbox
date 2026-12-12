@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.55] - 2026-12-12
+
+Target release: v0.2.55
+
+Batch (single ship):
+
+- `claims` / MCP `blackbox_claims` / console Claims — list/export `claim.assert` (speech ≠ PASS).
+- Seal exports claims + soft ProofPack dry-run bridge note (missing sibling ≠ seal fail).
+- `exports_index.json`/`html` maps post-seal inspection files; pack may include claims/index.
+
 ## [0.2.54] - 2026-12-12
 
 Target release: v0.2.54

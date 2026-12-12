@@ -69,11 +69,17 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     journal.write_meta(meta)
     # Inspection exports beside the seal (not seal assets) — write after status=sealed.
     from dup_blackbox.cassette import export_cassette
-    from dup_blackbox.claims import write_readiness
+    from dup_blackbox.claims import write_claims, write_readiness
+    from dup_blackbox.exports_index import write_exports_index
+    from dup_blackbox.gaps import write_gaps
     from dup_blackbox.holes import render_html as render_holes_html
     from dup_blackbox.manifest import write_manifest
-    from dup_blackbox.gaps import write_gaps
     from dup_blackbox.notes import write_notes
+    from dup_blackbox.proofpack_bridge import (
+        ProofPackBridgeError,
+        seal_session_with_proofpack,
+        write_proofpack_report,
+    )
     from dup_blackbox.report import write_report
     from dup_blackbox.timeline import write_timeline
 
@@ -102,7 +108,50 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     notes_html = write_notes(journal, journal.root / "notes.html", fmt="html")
     gaps_json = write_gaps(journal, journal.root / "gaps.json", fmt="json")
     gaps_html = write_gaps(journal, journal.root / "gaps.html", fmt="html")
-    seal["exports"] = {
+    claims_json = write_claims(journal, journal.root / "claims.json", fmt="json")
+    claims_html = write_claims(journal, journal.root / "claims.html", fmt="html")
+
+    # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
+    proofpack_meta: dict[str, Any]
+    try:
+        pp_note = seal_session_with_proofpack(journal, dry_run=True)
+        pp_html = write_proofpack_report(
+            pp_note, journal.root / "proofpack_bridge.html", fmt="html"
+        )
+        proofpack_meta = {
+            "ok": bool(pp_note.get("ok")),
+            "dry_run": True,
+            "json": pp_note.get("written_json"),
+            "html": pp_html.get("written"),
+            "ready": False,
+        }
+    except ProofPackBridgeError as exc:
+        refuse = {
+            "ok": False,
+            "ready": False,
+            "dry_run": True,
+            "error": str(exc),
+            "honesty": (
+                "ProofPack soft bridge refused — BlackBox seal still valid. "
+                "Sibling ≠ PASS / ≠ merged MCP."
+            ),
+        }
+        pp_json = write_proofpack_report(
+            refuse, journal.root / "proofpack_bridge.json", fmt="json"
+        )
+        pp_html = write_proofpack_report(
+            refuse, journal.root / "proofpack_bridge.html", fmt="html"
+        )
+        proofpack_meta = {
+            "ok": False,
+            "dry_run": True,
+            "error": str(exc),
+            "json": pp_json.get("written"),
+            "html": pp_html.get("written"),
+            "ready": False,
+        }
+
+    exports: dict[str, Any] = {
         "hole_map_html": str(holes_html),
         "manifest_html": man_html.get("written"),
         "readiness_html": ready_html.get("written"),
@@ -122,16 +171,42 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "gaps_json": gaps_json.get("written"),
         "gaps_html": gaps_html.get("written"),
         "gaps_count": int(gaps_json.get("matched") or 0),
+        "claims_json": claims_json.get("written"),
+        "claims_html": claims_html.get("written"),
+        "claims_count": int(claims_json.get("matched") or 0),
+        "proofpack_bridge_json": proofpack_meta.get("json"),
+        "proofpack_bridge_html": proofpack_meta.get("html"),
+        "proofpack_ok": bool(proofpack_meta.get("ok")),
         "ready": False,
         "honesty": (
             "Post-seal HTML/JSON exports are inspection only — not seal assets. "
             "ready remains false. Seal ≠ PASS. verify_ok ≠ PASS. "
             "cassette.json is importable; cassette.html is not. "
             "timeline is observation order — not a readiness grade. "
-            "notes are annotation inventory only. "
-            "gaps inventory capture.gap — continuity contradicted."
+            "notes/claims are annotation/speech inventory only. "
+            "gaps inventory capture.gap — continuity contradicted. "
+            "ProofPack bridge is soft sibling dry-run — missing sibling ≠ seal failure."
         ),
     }
+    idx_json = write_exports_index(
+        exports,
+        journal.root / "exports_index.json",
+        fmt="json",
+        session_id=str(meta.get("session_id") or ""),
+        path=str(journal.root),
+    )
+    idx_html = write_exports_index(
+        exports,
+        journal.root / "exports_index.html",
+        fmt="html",
+        session_id=str(meta.get("session_id") or ""),
+        path=str(journal.root),
+    )
+    exports["exports_index_json"] = idx_json.get("written")
+    exports["exports_index_html"] = idx_html.get("written")
+    exports["exports_file_count"] = int(idx_json.get("file_count") or 0)
+    seal["exports"] = exports
+    seal["proofpack"] = proofpack_meta
     return seal
 
 

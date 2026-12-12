@@ -83,6 +83,7 @@
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
       <button type="button" id="btnNotes" disabled onclick="doNotes()">Notes</button>
       <button type="button" id="btnGaps" disabled onclick="doGaps()">Gaps</button>
+      <button type="button" id="btnClaims" disabled onclick="doClaims()">Claims</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
@@ -190,7 +191,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -337,7 +338,9 @@
         "seal ok · verify_ok=" + !!ex.verify_ok +
         " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
         " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
-        " · exports · ready=false" + packBit
+        " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
+        " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
+        " · ready=false" + packBit
       );
       await loadSession(current);
       await refreshSessions();
@@ -366,7 +369,8 @@
         ? (" · sealed · verify_ok=" + !!ex.verify_ok +
            " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
            " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
-           " · exports")
+           " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
+           " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?"))
         : (" · status=" + (d.status || "closed"));
       toast("close ok" + sealBit + " · ready=false" + packBit);
       await loadSession(current);
@@ -435,6 +439,7 @@
     return post("/api/notes", { tag: tag, format: "html" });
   }
   function doGaps() { return post("/api/gaps", { format: "html" }); }
+  function doClaims() { return post("/api/claims", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";
     return post("/api/gap", { reason: reason }).then(() => {

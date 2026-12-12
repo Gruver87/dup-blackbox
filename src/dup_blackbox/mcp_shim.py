@@ -104,6 +104,22 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_claims",
+            "description": (
+                "List/export claim.assert events (optional limit/html/out). "
+                "Operator-speech inventory — not PASS / not verification."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_init",
             "description": (
                 "Create a sibling recording session under the sessions root. "
@@ -691,6 +707,26 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return assert_claim(recorder.journal, str(args.get("text") or ""))
         except ClaimError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_claims":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.claims import list_claims, write_claims
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("claims.html" if fmt == "html" else "claims.json")
+            )
+            return write_claims(recorder.journal, dest, fmt=fmt, limit=limit)
+        return list_claims(recorder.journal, limit=limit)
     if name == "blackbox_init":
         from dup_blackbox.journal import SessionJournal as _SJ
 
