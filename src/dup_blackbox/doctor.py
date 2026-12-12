@@ -38,6 +38,7 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
     gaps = 0
     claims = 0
     failures = 0
+    tool_names: set[str] = set()
     events = 0
     broken: list[dict[str, str]] = []
     if root.is_dir():
@@ -76,6 +77,10 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
                         failures += 1
                     elif e.kind.endswith(".error") or e.kind == "mcp.tools.error":
                         failures += 1
+                    if e.kind in ("mcp.tools.call", "mcp.tools.result"):
+                        name = str(payload.get("name") or "").strip()
+                        if name:
+                            tool_names.add(name)
             except Exception as exc:  # noqa: BLE001
                 broken.append({"path": str(child), "error": str(exc)})
 
@@ -89,6 +94,7 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
         "gaps": gaps,
         "claims": claims,
         "failures": failures,
+        "distinct_tools": len(tool_names),
         "broken_chains": broken,
         "index_present": idx.is_file(),
         "index_path": str(idx),
@@ -130,7 +136,7 @@ def render_html(data: dict[str, Any]) -> str:
 recording={_esc(deep.get("recording"))} · events={_esc(deep.get("events"))} ·
 notes={_esc(deep.get("notes"))} · gaps={_esc(deep.get("gaps"))} ·
 claims={_esc(deep.get("claims"))} · failures={_esc(deep.get("failures"))} ·
-broken={_esc(len(broken))} ·
+tools={_esc(deep.get("distinct_tools"))} · broken={_esc(len(broken))} ·
 index_present={_esc(deep.get("index_present"))}</p>
 <p class="muted"><code>{_esc(deep.get("index_path"))}</code></p>
 <h2>broken_chains</h2>

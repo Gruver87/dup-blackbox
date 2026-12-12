@@ -42,6 +42,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("pairs.html", "pairs_html"),
     ("failures.json", "failures_json"),
     ("failures.html", "failures_html"),
+    ("invoked.json", "invoked_json"),
+    ("invoked.html", "invoked_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
@@ -61,6 +63,7 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
         ("gaps.json", "gaps_count", "matched"),
         ("claims.json", "claims_count", "matched"),
         ("failures.json", "failures_count", "matched"),
+        ("invoked.json", "distinct_tools", "distinct_tools"),
         ("verify.json", "verify_ok", "ok"),
     ):
         p = root / count_file
@@ -99,12 +102,23 @@ def build_exports_index(
 ) -> dict[str, Any]:
     """Normalize seal exports into a stable inspection index."""
     skip = {"honesty", "ready"}
+    # Numeric / boolean inventory fields (not filesystem paths).
+    count_keys = {
+        "verify_ok",
+        "proofpack_ok",
+        "distinct_kinds",
+        "distinct_tools",
+        "recent_returned",
+        "pairs_unmatched",
+        "pairs_orphans",
+        "exports_file_count",
+    }
     files: list[dict[str, Any]] = []
     counts: dict[str, Any] = {}
     for key, value in (exports or {}).items():
         if key in skip:
             continue
-        if key.endswith("_count") or key in {"verify_ok"}:
+        if key.endswith("_count") or key in count_keys or isinstance(value, (int, float, bool)):
             counts[key] = value
             continue
         if value is None or value == "":

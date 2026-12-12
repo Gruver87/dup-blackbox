@@ -50,6 +50,8 @@ INCLUDE_NAMES = (
     "pairs.html",
     "failures.json",
     "failures.html",
+    "invoked.json",
+    "invoked.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

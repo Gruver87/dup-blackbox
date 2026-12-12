@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.61] - 2026-12-12
+
+Target release: v0.2.61
+
+Batch (single ship):
+
+- `invoked` / MCP `blackbox_invoked` / console Invoked — mcp.tools.* name histogram (≠ stub `tools`).
+- Seal exports invoked + distinct_tools; doctor --deep; exports_index keeps numeric fields in counts.
+
 ## [0.2.60] - 2026-12-12
 
 Target release: v0.2.60

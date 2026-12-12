@@ -688,6 +688,41 @@ def cmd_failures(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_invoked(args: argparse.Namespace) -> int:
+    from dup_blackbox.invoked import build_invoked, write_invoked
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("invoked.html" if fmt == "html" else "invoked.json")
+        )
+        data = write_invoked(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_invoked(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"invoked: distinct={data.get('distinct_tools')} "
+        f"tool_events={data.get('total_tool_events')} "
+        f"unnamed_calls={data.get('unnamed_calls')} returned={data.get('returned')}"
+    )
+    for row in (data.get("invoked") or [])[:20]:
+        print(
+            f"  {row.get('name')}  calls={row.get('calls')} results={row.get('results')} "
+            f"errors={row.get('errors')}"
+        )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1535,6 +1570,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write failures.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_failures)
+
+    s = sub.add_parser(
+        "invoked",
+        help="mcp.tools.* name histogram (≠ stub catalog tools; ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max tool names returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write invoked.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_invoked)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

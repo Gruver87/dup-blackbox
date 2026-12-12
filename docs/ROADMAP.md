@@ -72,6 +72,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: recent window; doctor tools count; console doctor deep checkbox
 - Batch: tool call/result pairs inventory (unmatched/orphan capture gaps)
 - Batch: failures inventory (tool is_error + *.error); doctor deep failures
+- Batch: invoked tool-name histogram; exports_index numeric counts fix
 
 ## Next (optional, not scheduled)
 
