@@ -58,6 +58,8 @@ INCLUDE_NAMES = (
     "span.html",
     "find.json",
     "find.html",
+    "dupes.json",
+    "dupes.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

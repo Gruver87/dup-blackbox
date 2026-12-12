@@ -312,6 +312,22 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_dupes",
+            "description": (
+                "List reused call_ids (optional limit/html/out). "
+                "Capture anomaly inventory — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -1034,6 +1050,26 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return build_find(recorder.journal, call_id)
         except FindError as exc:
             return {"ok": False, "ready": False, "error": str(exc)}
+    if name == "blackbox_dupes":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.dupes import build_dupes, write_dupes
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("dupes.html" if fmt == "html" else "dupes.json")
+            )
+            return write_dupes(recorder.journal, dest, fmt=fmt, limit=limit)
+        return build_dupes(recorder.journal, limit=limit)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

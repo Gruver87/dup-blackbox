@@ -50,6 +50,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("span.html", "span_html"),
     ("find.json", "find_json"),
     ("find.html", "find_html"),
+    ("dupes.json", "dupes_json"),
+    ("dupes.html", "dupes_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
@@ -73,6 +75,7 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
         ("tags.json", "distinct_tags", "distinct_tags"),
         ("span.json", "span_events", "events"),
         ("span.json", "span_duration_sec", "duration_sec"),
+        ("dupes.json", "dupes_count", "matched"),
         ("verify.json", "verify_ok", "ok"),
     ):
         p = root / count_file

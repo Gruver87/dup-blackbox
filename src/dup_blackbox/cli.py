@@ -830,6 +830,37 @@ def cmd_find(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_dupes(args: argparse.Namespace) -> int:
+    from dup_blackbox.dupes import build_dupes, write_dupes
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("dupes.html" if fmt == "html" else "dupes.json")
+        )
+        data = write_dupes(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_dupes(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(f"dupes: matched={data.get('matched')} returned={data.get('returned')}")
+    for row in (data.get("dupes") or [])[:20]:
+        print(
+            f"  {row.get('call_id')}  {row.get('name')}  "
+            f"calls={row.get('call_count')} results={row.get('result_count')}"
+        )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1716,6 +1747,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write find.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_find)
+
+    s = sub.add_parser(
+        "dupes",
+        help="reused call_id inventory (capture anomaly ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max dupes returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write dupes.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_dupes)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

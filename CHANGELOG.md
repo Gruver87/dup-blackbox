@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.65] - 2026-12-12
+
+Target release: v0.2.65
+
+Batch (single ship):
+
+- `dupes` / MCP `blackbox_dupes` / console Dupes — reused call_id inventory (complements pairs counts).
+- Seal exports dupes + dupes_count; toast shows dupes.
+
 ## [0.2.64] - 2026-12-12
 
 Target release: v0.2.64
