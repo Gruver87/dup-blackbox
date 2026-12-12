@@ -51,7 +51,13 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_json = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/timeline",
                     data=json.dumps(
-                        {"path": str(j.root), "format": "json", "kind": "operator.note"}
+                        {
+                            "path": str(j.root),
+                            "format": "json",
+                            "kind": "operator.note",
+                            "since_seq": 0,
+                            "limit": 5,
+                        }
                     ).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
                     method="POST",
@@ -61,6 +67,11 @@ class TestConsoleTimeline(unittest.TestCase):
                 self.assertTrue(body_json.get("ok"))
                 self.assertFalse(body_json.get("ready"))
                 self.assertTrue(Path(body_json["written"]).is_file())
+                events = body_json.get("events") or []
+                self.assertTrue(any(e.get("kind") == "operator.note" for e in events))
+                filt = body_json.get("filter") or {}
+                self.assertEqual(filt.get("kind"), "operator.note")
+                self.assertEqual(filt.get("limit"), 5)
             except urllib.error.URLError as exc:
                 self.fail(f"console timeline request failed: {exc}")
             finally:

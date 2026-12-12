@@ -552,10 +552,19 @@ def cmd_ui(args: argparse.Namespace) -> int:
 
 
 def cmd_proofpack(args: argparse.Namespace) -> int:
-    from dup_blackbox.proofpack_bridge import seal_session_with_proofpack
+    from dup_blackbox.proofpack_bridge import seal_session_with_proofpack, write_proofpack_report
 
     journal = SessionJournal.open(Path(args.session))
     note = seal_session_with_proofpack(journal, dry_run=bool(args.dry_run))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session)
+            / ("proofpack_bridge.html" if fmt == "html" else "proofpack_bridge.json")
+        )
+        note = write_proofpack_report(note, dest, fmt=fmt)
     return _out(note, as_json=args.json)
 
 
@@ -1124,6 +1133,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     s.add_argument("--session", required=True)
     s.add_argument("--dry-run", action="store_true", dest="dry_run")
+    s.add_argument("--html", action="store_true", help="Write proofpack_bridge.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_proofpack)
 
     s = sub.add_parser("claim", help="Record claim.assert (bans PASS/soak vocabulary)")

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.42] - 2026-12-12
+
+Target release: v0.2.42
+
+- ProofPack bridge `--html/--out` (CLI/MCP/console); packs may include `proofpack_bridge.html`.
+- Console Timeline/Watch filter inputs (kind / since_seq / limit).
+
 ## [0.2.41] - 2026-12-12
 
 Target release: v0.2.41

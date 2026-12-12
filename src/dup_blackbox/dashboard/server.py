@@ -27,7 +27,11 @@ from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.honesty_lint import lint_paths, write_lint_report
 from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
 from dup_blackbox.policy import resolve_runtime_policy, write_policy_report
-from dup_blackbox.proofpack_bridge import ProofPackBridgeError, seal_session_with_proofpack
+from dup_blackbox.proofpack_bridge import (
+    ProofPackBridgeError,
+    seal_session_with_proofpack,
+    write_proofpack_report,
+)
 from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.replay_diff import write_diff
 from dup_blackbox.report import write_report
@@ -652,6 +656,13 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 except ProofPackBridgeError as exc:
                     self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / (
+                        "proofpack_bridge.html" if fmt == "html" else "proofpack_bridge.json"
+                    )
+                    self._json(200, write_proofpack_report(note, dest, fmt=fmt))
                     return
                 self._json(200, note)
                 return

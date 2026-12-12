@@ -39,6 +39,7 @@ INCLUDE_NAMES = (
     "watch.json",
     "watch.html",
     "proofpack_bridge.json",
+    "proofpack_bridge.html",
 )
 
 PACK_SCHEMA = "dup.blackbox.pack/1"

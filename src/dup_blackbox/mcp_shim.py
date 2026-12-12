@@ -480,12 +480,14 @@ def _stub_tools() -> list[dict[str, Any]]:
             "name": "blackbox_proofpack",
             "description": (
                 "Optional sibling ProofPack seal of events.jsonl (requires blackbox seal + proofpack on PATH). "
-                "Soft refuse if missing. Sibling ≠ PASS / ≠ merged MCP. Optional dry_run."
+                "Soft refuse if missing. Sibling ≠ PASS / ≠ merged MCP. Optional dry_run; optional html/out."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "dry_run": {"type": "boolean"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -1127,14 +1129,32 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             recorder.journal, kind=kind, since_seq=since_seq, max_events=max_events
         )
     if name == "blackbox_proofpack":
-        from dup_blackbox.proofpack_bridge import ProofPackBridgeError, seal_session_with_proofpack
+        from pathlib import Path as _Path
+
+        from dup_blackbox.proofpack_bridge import (
+            ProofPackBridgeError,
+            seal_session_with_proofpack,
+            write_proofpack_report,
+        )
 
         try:
-            return seal_session_with_proofpack(
+            note = seal_session_with_proofpack(
                 recorder.journal, dry_run=bool(args.get("dry_run"))
             )
         except ProofPackBridgeError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root
+                / ("proofpack_bridge.html" if fmt == "html" else "proofpack_bridge.json")
+            )
+            return write_proofpack_report(note, dest, fmt=fmt)
+        return note
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 
