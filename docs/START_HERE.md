@@ -87,6 +87,7 @@ Pack/unpack are inspection artifacts — not live MCP replay.
 
 ```bash
 blackbox index                 # rebuild ~/.dup-blackbox/sessions/index.sqlite3
+blackbox index --session <path>  # incremental upsert
 blackbox query --tool demo.echo
 blackbox query --kind claim.assert --limit 20
 ```

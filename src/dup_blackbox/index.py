@@ -53,6 +53,71 @@ def _connect(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _upsert_journal(conn: sqlite3.Connection, journal: SessionJournal) -> tuple[str, int]:
+    """Replace one session's rows. Returns (session_id, event_count)."""
+    meta = journal.read_meta()
+    chain = journal.verify_chain()
+    sid = str(meta.get("session_id") or journal.root.name)
+    conn.execute("DELETE FROM events WHERE session_id = ?", (sid,))
+    conn.execute("DELETE FROM sessions WHERE session_id = ?", (sid,))
+    conn.execute(
+        "INSERT INTO sessions(session_id, path, status, label, agent, events, tip_hash, indexed_utc) "
+        "VALUES (?,?,?,?,?,?,?,?)",
+        (
+            sid,
+            str(journal.root),
+            meta.get("status"),
+            meta.get("label"),
+            meta.get("agent"),
+            int(chain["events"]),
+            chain.get("tip_hash"),
+            time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        ),
+    )
+    event_rows = 0
+    for ev in journal.iter_events():
+        payload = ev.payload or {}
+        conn.execute(
+            "INSERT INTO events(session_id, seq, ts, kind, call_id, tool_name, event_hash) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (
+                sid,
+                ev.seq,
+                ev.ts,
+                ev.kind,
+                str(payload.get("call_id") or "") or None,
+                str(payload.get("name") or "") or None,
+                ev.event_hash,
+            ),
+        )
+        event_rows += 1
+    return sid, event_rows
+
+
+def upsert_session(journal: SessionJournal, *, db_path: Path | None = None) -> dict[str, Any]:
+    """Incrementally index one session into the parent sessions-root DB."""
+    root = journal.root.parent
+    path = (db_path or default_index_path(root)).resolve()
+    conn = _connect(path)
+    try:
+        sid, event_rows = _upsert_journal(conn, journal)
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "ok": True,
+        "ready": False,
+        "mode": "upsert",
+        "index": str(path),
+        "session_id": sid,
+        "events": event_rows,
+        "honesty": (
+            "Incremental SQLite upsert for one session. "
+            "Cache only — seal/verify still bind events.jsonl. Never PASS."
+        ),
+    }
+
+
 def rebuild_index(sessions_root: Path, *, db_path: Path | None = None) -> dict[str, Any]:
     """Scan session dirs and rebuild the SQLite index from JSONL."""
     root = sessions_root.resolve()
@@ -72,39 +137,8 @@ def rebuild_index(sessions_root: Path, *, db_path: Path | None = None) -> dict[s
                     continue
                 try:
                     journal = SessionJournal.open(child)
-                    meta = journal.read_meta()
-                    chain = journal.verify_chain()
-                    sid = str(meta.get("session_id") or child.name)
-                    conn.execute(
-                        "INSERT INTO sessions(session_id, path, status, label, agent, events, tip_hash, indexed_utc) "
-                        "VALUES (?,?,?,?,?,?,?,?)",
-                        (
-                            sid,
-                            str(child),
-                            meta.get("status"),
-                            meta.get("label"),
-                            meta.get("agent"),
-                            int(chain["events"]),
-                            chain.get("tip_hash"),
-                            time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                        ),
-                    )
-                    for ev in journal.iter_events():
-                        payload = ev.payload or {}
-                        conn.execute(
-                            "INSERT INTO events(session_id, seq, ts, kind, call_id, tool_name, event_hash) "
-                            "VALUES (?,?,?,?,?,?,?)",
-                            (
-                                sid,
-                                ev.seq,
-                                ev.ts,
-                                ev.kind,
-                                str(payload.get("call_id") or "") or None,
-                                str(payload.get("name") or "") or None,
-                                ev.event_hash,
-                            ),
-                        )
-                        event_rows += 1
+                    _, n = _upsert_journal(conn, journal)
+                    event_rows += n
                     indexed += 1
                 except Exception as exc:  # noqa: BLE001 — continue scan; surface errors
                     errors.append({"path": str(child), "error": str(exc)})
@@ -114,13 +148,14 @@ def rebuild_index(sessions_root: Path, *, db_path: Path | None = None) -> dict[s
     return {
         "ok": True,
         "ready": False,
+        "mode": "rebuild",
         "index": str(path),
         "sessions": indexed,
         "events": event_rows,
         "errors": errors,
         "honesty": (
             "SQLite index is a rebuildable query cache over JSONL. "
-            "Seal/verify still bind events.jsonl — index ≠ PASS / ≠ authentic."
+            "Seal/verify still bind events.jsonl — index ≠ PASS."
         ),
     }
 

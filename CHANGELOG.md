@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1] - 2026-12-12
+
+Target release: v0.2.1
+
+- `index --session` — incremental SQLite upsert (seal `--reindex` uses upsert).
+- CI package build check; `examples/demo_session.ps1`.
+
 ## [0.2.0] - 2026-12-12
 
 Target release: v0.2.0

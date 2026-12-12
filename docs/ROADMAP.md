@@ -2,7 +2,7 @@
 
 Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 
-## Shipped (v0.2.0 surface)
+## Shipped (v0.2.x surface)
 
 - Hash-chained JSONL journal, seal/verify, hole map
 - Claim gate + readiness always `ready=false`
@@ -12,12 +12,12 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - pack/unpack, prune (dry-run default), doctor --deep
 - Cursor MCP example, secret-key redaction before digests
 - Stable MCP stub tool list via `blackbox tools`
+- Incremental SQLite upsert (`index --session`); CI sdist/wheel build check
 
 ## Next (optional, not scheduled)
 
 - Presenter cinema deck for BlackBox (sibling, not MCP merge)
-- Optional PyPI publish workflow (still local-first)
-- Incremental SQLite index (today: full rebuild)
+- Optional PyPI publish on release (CI already builds artifacts locally)
 - Richer upstream policy profiles (still soft-refuse, never hard ban)
 
 ## Explicit non-goals

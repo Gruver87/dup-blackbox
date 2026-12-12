@@ -132,9 +132,9 @@ def cmd_seal(args: argparse.Namespace) -> int:
         "path": str(journal.root / "seal.json"),
     }
     if args.reindex:
-        from dup_blackbox.index import rebuild_index
+        from dup_blackbox.index import upsert_session
 
-        data["index"] = rebuild_index(journal.root.parent)
+        data["index"] = upsert_session(journal)
     return _out(data, as_json=args.json)
 
 
@@ -431,8 +431,12 @@ def cmd_prune(args: argparse.Namespace) -> int:
 
 
 def cmd_index(args: argparse.Namespace) -> int:
-    from dup_blackbox.index import default_index_path, rebuild_index
+    from dup_blackbox.index import default_index_path, rebuild_index, upsert_session
 
+    if args.session:
+        journal = SessionJournal.open(Path(args.session))
+        db = Path(args.db) if args.db else default_index_path(journal.root.parent)
+        return _out(upsert_session(journal, db_path=db), as_json=args.json)
     root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
     db = Path(args.db) if args.db else default_index_path(root)
     return _out(rebuild_index(root, db_path=db), as_json=args.json)
@@ -588,8 +592,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--note", default="")
     s.set_defaults(func=cmd_gap)
 
-    s = sub.add_parser("index", help="Rebuild SQLite query index from JSONL (≠ seal)")
-    s.add_argument("--dir", default="", help="Sessions root")
+    s = sub.add_parser("index", help="Rebuild or upsert SQLite query index (≠ seal)")
+    s.add_argument("--dir", default="", help="Sessions root (full rebuild)")
+    s.add_argument("--session", default="", help="Upsert one session only (incremental)")
     s.add_argument("--db", default="", help="Index path (default: <dir>/index.sqlite3)")
     s.set_defaults(func=cmd_index)
 
