@@ -85,6 +85,7 @@
       <button type="button" id="btnGaps" disabled onclick="doGaps()">Gaps</button>
       <button type="button" id="btnClaims" disabled onclick="doClaims()">Claims</button>
       <button type="button" id="btnSummary" disabled onclick="doSummary()">Summary</button>
+      <button type="button" id="btnKinds" disabled onclick="doKinds()">Kinds</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -106,6 +107,12 @@
         <input id="initLabel" type="text" placeholder="init label" value="console" />
         <input id="initAgent" type="text" placeholder="init agent" value="console" />
         <input id="pruneDays" type="text" placeholder="prune older_than_days" value="30" />
+      </div>
+      <div class="row">
+        <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
+          <input id="skipProofpack" type="checkbox" checked />
+          skip ProofPack dry-run on Seal
+        </label>
       </div>
       <ul class="sessions" id="sessionList"></ul>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Pack / cassette (offline)</h3>
@@ -193,7 +200,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -320,29 +327,40 @@
       await refreshSessions();
     } finally { setBusy(false); }
   }
+  function _skipProofpack() {
+    const el = document.getElementById("skipProofpack");
+    return !!(el && el.checked);
+  }
   async function doSeal(extra) {
     if (!current) return;
     setBusy(true);
     try {
+      const body = Object.assign(
+        { path: current, skip_proofpack: _skipProofpack() },
+        extra || {}
+      );
       const r = await fetch("/api/seal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.assign({ path: current }, extra || {}))
+        body: JSON.stringify(body)
       });
       const d = await r.json();
       if (!d.ok) {
         toast(d.error || "seal failed");
         return;
       }
-      const ex = (d.seal && d.seal.exports) || {};
+      const ex = (d.seal && d.seal.exports) || d.exports || {};
+      const pp = (d.seal && d.seal.proofpack) || d.proofpack || {};
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
+      const ppBit = pp.skipped ? " · pp=skip" : (pp.ok ? " · pp=ok" : " · pp=refuse");
       toast(
         "seal ok · verify_ok=" + !!ex.verify_ok +
         " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
         " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
         " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
+        " · kinds=" + (ex.distinct_kinds != null ? ex.distinct_kinds : "?") +
         " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
-        " · ready=false" + packBit
+        ppBit + " · ready=false" + packBit
       );
       await loadSession(current);
       await refreshSessions();
@@ -354,10 +372,12 @@
     if (!current) return;
     setBusy(true);
     try {
+      const body = Object.assign({ path: current }, extra || {});
+      if (body.seal) body.skip_proofpack = _skipProofpack();
       const r = await fetch("/api/close", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.assign({ path: current }, extra || {}))
+        body: JSON.stringify(body)
       });
       const d = await r.json();
       if (!d.ok) {
@@ -365,14 +385,20 @@
         return;
       }
       const sealed = d.status === "sealed";
-      const ex = (d.seal && d.seal.exports) || {};
+      const ex = (d.seal && d.seal.exports) || d.exports || {};
+      const pp = (d.seal && d.seal.proofpack) || d.proofpack || {};
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
+      const ppBit = sealed
+        ? (pp.skipped ? " · pp=skip" : (pp.ok ? " · pp=ok" : " · pp=refuse"))
+        : "";
       const sealBit = sealed
         ? (" · sealed · verify_ok=" + !!ex.verify_ok +
            " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
            " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
            " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
-           " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?"))
+           " · kinds=" + (ex.distinct_kinds != null ? ex.distinct_kinds : "?") +
+           " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
+           ppBit)
         : (" · status=" + (d.status || "closed"));
       toast("close ok" + sealBit + " · ready=false" + packBit);
       await loadSession(current);
@@ -443,6 +469,7 @@
   function doGaps() { return post("/api/gaps", { format: "html" }); }
   function doClaims() { return post("/api/claims", { format: "html" }); }
   function doSummary() { return post("/api/summary", { format: "html" }); }
+  function doKinds() { return post("/api/kinds", { format: "html" }); }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

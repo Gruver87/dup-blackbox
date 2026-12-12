@@ -84,6 +84,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         write_proofpack_report,
     )
     from dup_blackbox.report import write_report
+    from dup_blackbox.kinds import write_kinds
     from dup_blackbox.summary import write_summary
     from dup_blackbox.timeline import write_timeline
 
@@ -116,6 +117,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     claims_html = write_claims(journal, journal.root / "claims.html", fmt="html")
     summary_json = write_summary(journal, journal.root / "summary.json", fmt="json")
     summary_html = write_summary(journal, journal.root / "summary.html", fmt="html")
+    kinds_json = write_kinds(journal, journal.root / "kinds.json", fmt="json")
+    kinds_html = write_kinds(journal, journal.root / "kinds.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -209,6 +212,9 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "claims_count": int(claims_json.get("matched") or 0),
         "summary_json": summary_json.get("written"),
         "summary_html": summary_html.get("written"),
+        "kinds_json": kinds_json.get("written"),
+        "kinds_html": kinds_html.get("written"),
+        "distinct_kinds": int(kinds_json.get("distinct_kinds") or 0),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),

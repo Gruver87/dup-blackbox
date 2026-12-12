@@ -535,7 +535,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         d = data["deep"]
         print(
             f"deep: sessions={d.get('sessions')} sealed={d.get('sealed')} "
-            f"recording={d.get('recording')} broken={len(d.get('broken_chains') or [])} "
+            f"recording={d.get('recording')} events={d.get('events')} "
+            f"notes={d.get('notes')} gaps={d.get('gaps')} claims={d.get('claims')} "
+            f"broken={len(d.get('broken_chains') or [])} "
             f"index_present={d.get('index_present')}"
         )
         for row in (d.get("broken_chains") or [])[:20]:
@@ -614,6 +616,37 @@ def cmd_claims(args: argparse.Namespace) -> int:
     print(f"claims: returned={data.get('returned')} matched={data.get('matched')}")
     for c in data.get("claims") or []:
         print(f"  #{c.get('seq')}  {c.get('text')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
+def cmd_kinds(args: argparse.Namespace) -> int:
+    from dup_blackbox.kinds import build_kinds, write_kinds
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("kinds.html" if fmt == "html" else "kinds.json")
+        )
+        data = write_kinds(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_kinds(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"kinds: total={data.get('total_events')} distinct={data.get('distinct_kinds')} "
+        f"returned={data.get('returned')}"
+    )
+    for row in data.get("kinds") or []:
+        print(f"  {row.get('count'):>5}  {row.get('kind')}")
     print(data.get("honesty") or "")
     return 0 if data.get("ok") else 1
 
@@ -1383,6 +1416,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write claims.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_claims)
+
+    s = sub.add_parser("kinds", help="Event-kind histogram (inventory ≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max kinds returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write kinds.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_kinds)
 
     s = sub.add_parser("summary", help="Shallow session inventory counts (≠ PASS)")
     s.add_argument("--session", required=True)

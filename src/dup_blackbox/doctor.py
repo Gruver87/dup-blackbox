@@ -30,6 +30,10 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
     sessions = 0
     sealed = 0
     recording = 0
+    notes = 0
+    gaps = 0
+    claims = 0
+    events = 0
     broken: list[dict[str, str]] = []
     if root.is_dir():
         for child in sorted(root.iterdir()):
@@ -52,7 +56,16 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
             try:
                 from dup_blackbox.journal import SessionJournal
 
-                SessionJournal.open(child).verify_chain()
+                journal = SessionJournal.open(child)
+                journal.verify_chain()
+                for e in journal.iter_events():
+                    events += 1
+                    if e.kind == "operator.note":
+                        notes += 1
+                    elif e.kind == "capture.gap":
+                        gaps += 1
+                    elif e.kind == "claim.assert":
+                        claims += 1
             except Exception as exc:  # noqa: BLE001
                 broken.append({"path": str(child), "error": str(exc)})
 
@@ -61,6 +74,10 @@ def run_doctor(*, sessions_root: Path, deep: bool = False) -> dict[str, Any]:
         "sessions": sessions,
         "sealed": sealed,
         "recording": recording,
+        "events": events,
+        "notes": notes,
+        "gaps": gaps,
+        "claims": claims,
         "broken_chains": broken,
         "index_present": idx.is_file(),
         "index_path": str(idx),
@@ -99,7 +116,9 @@ def render_html(data: dict[str, Any]) -> str:
     if deep:
         deep_block = f"""
 <p>deep · sessions={_esc(deep.get("sessions"))} · sealed={_esc(deep.get("sealed"))} ·
-recording={_esc(deep.get("recording"))} · broken={_esc(len(broken))} ·
+recording={_esc(deep.get("recording"))} · events={_esc(deep.get("events"))} ·
+notes={_esc(deep.get("notes"))} · gaps={_esc(deep.get("gaps"))} ·
+claims={_esc(deep.get("claims"))} · broken={_esc(len(broken))} ·
 index_present={_esc(deep.get("index_present"))}</p>
 <p class="muted"><code>{_esc(deep.get("index_path"))}</code></p>
 <h2>broken_chains</h2>

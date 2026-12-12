@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.57] - 2026-12-12
+
+Target release: v0.2.57
+
+Batch (single ship):
+
+- `kinds` / MCP `blackbox_kinds` / console Kinds — event-kind histogram; seal exports kinds.
+- Console checkbox skips ProofPack dry-run on Seal/Close+Seal; toast shows pp=skip|ok|refuse.
+- `doctor --deep` aggregates events/notes/gaps/claims across sessions.
+
 ## [0.2.56] - 2026-12-12
 
 Target release: v0.2.56

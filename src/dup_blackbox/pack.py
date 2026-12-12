@@ -42,6 +42,8 @@ INCLUDE_NAMES = (
     "claims.html",
     "summary.json",
     "summary.html",
+    "kinds.json",
+    "kinds.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

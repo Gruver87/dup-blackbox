@@ -29,8 +29,10 @@ blackbox notes --session <path>      # list operator.note — annotation ≠ PAS
 blackbox gaps --session <path>       # list capture.gap — continuity contradicted ≠ PASS
 blackbox claims --session <path>     # list claim.assert — speech ≠ verification / ≠ PASS
 blackbox summary --session <path>    # shallow counts — ≠ PASS
+blackbox kinds --session <path>      # event-kind histogram — ≠ PASS
 blackbox exports --session <path>    # scan inspection files → exports_index (no reseal)
 blackbox seal --session <path> --skip-proofpack   # skip soft ProofPack dry-run
+blackbox doctor --deep               # inventory + notes/gaps/claims aggregates — ≠ PASS
 ```
 
 Console (loopback only):

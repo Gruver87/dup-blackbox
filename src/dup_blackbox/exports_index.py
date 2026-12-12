@@ -34,6 +34,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("proofpack_bridge.html", "proofpack_bridge_html"),
     ("summary.json", "summary_json"),
     ("summary.html", "summary_html"),
+    ("kinds.json", "kinds_json"),
+    ("kinds.html", "kinds_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
