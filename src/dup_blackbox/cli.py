@@ -339,9 +339,45 @@ def cmd_timeline(args: argparse.Namespace) -> int:
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
-    from dup_blackbox.watch import watch_session
+    from dup_blackbox.errors import BlackBoxError
+    from dup_blackbox.watch import require_finite_watch_write, watch_session, write_watch_snapshot
 
     journal = SessionJournal.open(Path(args.session))
+    want_write = bool(getattr(args, "out", "") or getattr(args, "html", False))
+    if want_write:
+        try:
+            require_finite_watch_write(
+                once=bool(args.once),
+                max_events=int(args.max_events or 0),
+            )
+        except BlackBoxError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        fmt = "html" if bool(getattr(args, "html", False)) else "json"
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("watch.html" if fmt == "html" else "watch.json")
+        )
+        # Finite export always uses once semantics (max_events still caps).
+        data = write_watch_snapshot(
+            journal,
+            dest,
+            fmt=fmt,
+            kind=str(getattr(args, "kind", "") or ""),
+            since_seq=int(getattr(args, "since_seq", 0) or 0),
+            max_events=int(args.max_events or 0),
+        )
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"emitted: {data.get('emitted')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
     count = 0
     try:
         for ev in watch_session(
@@ -976,6 +1012,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--once", action="store_true", help="Emit current backlog then exit")
     s.add_argument("--kind", default="", help="Exact or fnmatch kind filter")
     s.add_argument("--since-seq", type=int, default=0, dest="since_seq", help="Only seq > N")
+    s.add_argument("--html", action="store_true", help="Write watch.html snapshot (requires --once or --max-events)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML; finite only)")
     s.set_defaults(func=cmd_watch)
 
     s = sub.add_parser("init", help="Create a new recording session")

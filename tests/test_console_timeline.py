@@ -67,6 +67,42 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_watch_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-watch")
+            append_note(j, "watch snap")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/watch",
+                    data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+            except urllib.error.URLError as exc:
+                self.fail(f"console watch html failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_query_html(self) -> None:
         from dup_blackbox.index import rebuild_index
         from dup_blackbox.journal import digest_payload

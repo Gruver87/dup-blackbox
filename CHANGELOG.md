@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.38] - 2026-12-12
+
+Target release: v0.2.38
+
+- `watch --html` / `--out` — finite snapshot (`--once` or `--max-events` required).
+- MCP `blackbox_watch` + console **Watch** button (once backlog HTML).
+
 ## [0.2.37] - 2026-12-12
 
 Target release: v0.2.37

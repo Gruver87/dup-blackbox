@@ -453,6 +453,24 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_watch",
+            "description": (
+                "Finite watch snapshot of the active session (--once backlog). "
+                "Optional kind/since_seq/max_events; optional html/out. Live infinite tail not supported. Watch ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string"},
+                    "since_seq": {"type": "integer"},
+                    "max_events": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -1047,6 +1065,37 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         plan = plan_prune(root, older_than_days=older, include_sealed=include_sealed)
         plan["dry_run"] = True
         return plan
+    if name == "blackbox_watch":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.watch import build_watch_snapshot, write_watch_snapshot
+
+        kind = str(args.get("kind") or "")
+        try:
+            since_seq = int(args.get("since_seq") or 0)
+            max_events = int(args.get("max_events") or 0)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: since_seq/max_events must be int", "ready": False}
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("watch.html" if fmt == "html" else "watch.json")
+            )
+            return write_watch_snapshot(
+                recorder.journal,
+                dest,
+                fmt=fmt,
+                kind=kind,
+                since_seq=since_seq,
+                max_events=max_events,
+            )
+        return build_watch_snapshot(
+            recorder.journal, kind=kind, since_seq=since_seq, max_events=max_events
+        )
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

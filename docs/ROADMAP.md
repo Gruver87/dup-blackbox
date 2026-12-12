@@ -49,6 +49,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP `blackbox_cassette_import` + console Cassette-import (HTML refused)
 - Console Init + Diff (ReplayDiff HTML vs other session)
 - MCP `blackbox_init` (sibling; recorder unchanged); console Query → HTML
+- `watch --html/--out` finite snapshot; MCP `blackbox_watch`; console Watch
 
 ## Next (optional, not scheduled)
 

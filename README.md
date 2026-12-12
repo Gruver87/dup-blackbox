@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.37**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.38**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -113,6 +113,7 @@ blackbox policy --file examples/policy.strict.yaml
 blackbox policy --profile strict --html
 blackbox watch --session <path> --once
 blackbox watch --session <path> --once --kind 'operator.*' --since-seq 2
+blackbox watch --session <path> --once --html
 ```
 
 Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox_claim`,
@@ -121,7 +122,7 @@ Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox
 `blackbox_cassette_import`, `blackbox_diff`,
 `blackbox_pack`, `blackbox_policy`, `blackbox_manifest`, `blackbox_pack_verify`,
 `blackbox_unpack`, `blackbox_note`, `blackbox_sessions`, `blackbox_timeline`,
-`blackbox_lint`, `blackbox_tools`, `blackbox_prune`
+`blackbox_lint`, `blackbox_tools`, `blackbox_prune`, `blackbox_watch`
 (claim bans PASS/soak vocabulary; readiness always false; gap contradicts continuity).
 
 Cursor MCP sample: [`examples/cursor-mcp.json`](examples/cursor-mcp.json).  

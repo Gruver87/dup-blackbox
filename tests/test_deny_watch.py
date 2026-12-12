@@ -10,10 +10,17 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from dup_blackbox.cli import main as cli_main
+from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.mcp_shim import Recorder, serve_stub
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools, serve_stub
 from dup_blackbox.policy import ToolDenyList
-from dup_blackbox.watch import iter_new_lines, watch_session
+from dup_blackbox.watch import (
+    iter_new_lines,
+    require_finite_watch_write,
+    watch_session,
+    write_watch_snapshot,
+)
 
 
 class TestDenyWatch(unittest.TestCase):
@@ -72,6 +79,35 @@ class TestDenyWatch(unittest.TestCase):
             self.assertTrue(all(int(r["seq"]) > 2 for r in late))
             capped = list(watch_session(j, once=True, kind="operator.note", max_events=1))
             self.assertEqual(len(capped), 1)
+
+    def test_watch_html_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="watch-html")
+            j.append("note", {"text": "snap"})
+            with self.assertRaises(BlackBoxError):
+                require_finite_watch_write(once=False, max_events=0)
+            html_path = j.root / "watch.html"
+            written = write_watch_snapshot(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(
+                    ["--json", "watch", "--session", str(j.root), "--once", "--html"]
+                ),
+                0,
+            )
+            self.assertEqual(
+                cli_main(["--json", "watch", "--session", str(j.root), "--html"]),
+                1,
+            )
+            self.assertIn("blackbox_watch", [t["name"] for t in _stub_tools()])
+            mcp = _handle_stub(Recorder(j), "blackbox_watch", {"html": True})
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
 
 if __name__ == "__main__":

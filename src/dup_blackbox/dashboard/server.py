@@ -25,6 +25,7 @@ from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
 from dup_blackbox.sessions import list_sessions, write_sessions
 from dup_blackbox.timeline import write_timeline
+from dup_blackbox.watch import write_watch_snapshot
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -539,6 +540,33 @@ class Handler(BaseHTTPRequestHandler):
                     fmt = "html"
                 dest = journal.root / ("replay_diff.html" if fmt == "html" else "replay_diff.json")
                 self._json(200, write_diff(journal, right, dest, fmt=fmt))
+                return
+            if parsed.path == "/api/watch":
+                kind = str(body.get("kind") or "")
+                try:
+                    since_seq = int(body.get("since_seq") or 0)
+                    max_events = int(body.get("max_events") or 0)
+                except (TypeError, ValueError):
+                    self._json(
+                        400,
+                        {"ok": False, "error": "since_seq/max_events must be int", "ready": False},
+                    )
+                    return
+                fmt = str(body.get("format") or "html").lower()
+                if fmt not in ("html", "json"):
+                    fmt = "html"
+                dest = journal.root / ("watch.html" if fmt == "html" else "watch.json")
+                self._json(
+                    200,
+                    write_watch_snapshot(
+                        journal,
+                        dest,
+                        fmt=fmt,
+                        kind=kind,
+                        since_seq=since_seq,
+                        max_events=max_events,
+                    ),
+                )
                 return
             if parsed.path == "/api/manifest":
                 fmt = str(body.get("format") or "").lower()
