@@ -67,12 +67,14 @@
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
       <button type="button" id="btnPolicy" onclick="doPolicy()">Policy</button>
       <button type="button" id="btnLint" onclick="doLint()">Lint</button>
+      <button type="button" id="btnTools" onclick="doTools()">Tools</button>
       <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
       <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
       <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()">Close+Seal</button>
+      <button type="button" id="btnCloseSealPack" disabled onclick="doCloseSealPack()">Close+Seal+Pack</button>
       <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
@@ -150,7 +152,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -271,6 +273,7 @@
   function doVerify() { return post("/api/verify", { format: "html" }); }
   function doClose() { return post("/api/close"); }
   function doCloseSeal() { return post("/api/close", { seal: true }); }
+  function doCloseSealPack() { return post("/api/close", { seal: true, pack: true }); }
   function doCassette() { return post("/api/cassette", { format: "html" }); }
   function doReport() { return post("/api/report", { format: "html" }); }
   function doTimeline() { return post("/api/timeline", { format: "html" }); }
@@ -371,6 +374,17 @@
     toast(d.ok
       ? ("lint ok · findings=" + ((d.findings||[]).length) + " · written=" + (d.written || "?") + " · ready=false")
       : ("lint findings · written=" + (d.written || "?") + " · " + (d.error || ("n=" + ((d.findings||[]).length)))));
+  }
+  async function doTools() {
+    const r = await fetch("/api/tools", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("tools ok · n=" + ((d.tools||[]).length) + " · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "tools failed"));
   }
   function doProofpack() { return post("/api/proofpack", { dry_run: true }); }
   async function doIndex() {

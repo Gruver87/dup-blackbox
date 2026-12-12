@@ -67,6 +67,77 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_tools_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/tools",
+                    data=json.dumps({"format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+                self.assertIn("blackbox_proofpack", text)
+                names = [t.get("name") for t in (body.get("tools") or [])]
+                self.assertIn("blackbox_tools", names)
+            except urllib.error.URLError as exc:
+                self.fail(f"console tools html failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+    def test_api_seal_pack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-seal-pack")
+            append_note(j, "seal pack")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/seal",
+                    data=json.dumps({"path": str(j.root), "pack": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("status"), "sealed")
+                pack = body.get("pack") or {}
+                self.assertTrue(pack.get("ok"))
+                self.assertTrue(Path(pack["path"]).is_file())
+            except urllib.error.URLError as exc:
+                self.fail(f"console seal+pack failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_policy_lint_proofpack(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

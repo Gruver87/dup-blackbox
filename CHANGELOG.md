@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.40] - 2026-12-12
+
+Target release: v0.2.40
+
+- Console **Tools** HTML catalog (`/api/tools`); **Close+Seal+Pack** button.
+- `/api/seal` optional `pack` (MCP/CLI parity).
+
 ## [0.2.39] - 2026-12-12
 
 Target release: v0.2.39

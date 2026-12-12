@@ -28,6 +28,7 @@ from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
 from dup_blackbox.sessions import list_sessions, write_sessions
 from dup_blackbox.timeline import write_timeline
+from dup_blackbox.tools_catalog import write_tools_catalog
 from dup_blackbox.watch import write_watch_snapshot
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -225,6 +226,13 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self._json(200, data)
                 return
+            if parsed.path == "/api/tools":
+                fmt = str(body.get("format") or "html").lower()
+                if fmt not in ("html", "json"):
+                    fmt = "html"
+                dest = self.sessions_root / ("tools.html" if fmt == "html" else "tools.json")
+                self._json(200, write_tools_catalog(dest, fmt=fmt))
+                return
             if parsed.path == "/api/pack-verify":
                 pack = str(body.get("pack") or "").strip()
                 if not pack:
@@ -385,7 +393,19 @@ class Handler(BaseHTTPRequestHandler):
             journal = SessionJournal.open(Path(sp))
             if parsed.path == "/api/seal":
                 seal = seal_session(journal)
-                self._json(200, {"ok": True, "seal": seal, "ready": False})
+                data = {
+                    "ok": True,
+                    "seal": seal,
+                    "ready": False,
+                    "status": "sealed",
+                    "seal_sha256": seal.get("seal_sha256"),
+                    "manifest": seal.get("manifest"),
+                    "honesty": "seal — seal ≠ PASS / ≠ authentic.",
+                }
+                if bool(body.get("pack")):
+                    dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
+                    data["pack"] = pack_session(journal, dest)
+                self._json(200, data)
                 return
             if parsed.path == "/api/verify":
                 fmt = str(body.get("format") or "").lower()
