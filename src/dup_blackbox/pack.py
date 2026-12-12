@@ -75,6 +75,8 @@ INCLUDE_NAMES = (
 )
 
 PACK_SCHEMA = "dup.blackbox.pack/1"
+# Extra zip members written by pack (not always present on the live session dir).
+UNPACK_EXTRA_NAMES = ("verify_offline.html",)
 
 
 def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
@@ -101,13 +103,16 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
             data = path.read_bytes()
             zf.writestr(name, data)
             included.append({"name": name, "bytes": len(data), "sha256": sha256_hex(data)})
-        manifest = {
+        # Browser recipient page (Web Crypto SHA-256 only — not full verify / never PASS).
+        from dup_blackbox.pack_html import HTML_NAME, recipient_html_bytes_for_pack
+
+        draft_manifest = {
             "schema": PACK_SCHEMA,
             "packed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "session_id": journal.read_meta().get("session_id"),
             "tip_hash": chain.get("tip_hash"),
             "seal_sha256": verify.get("seal_sha256"),
-            "files": included,
+            "files": list(included),
             "ready": False,
             "honesty": (
                 "Pack is a frozen inspection zip of observed session files. "
@@ -115,16 +120,44 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
                 "Not PASS / not soak / not authentic."
             ),
         }
+        html_bytes = recipient_html_bytes_for_pack(
+            draft_manifest,
+            pack_label=dest.name,
+        )
+        zf.writestr(HTML_NAME, html_bytes)
+        included.append(
+            {"name": HTML_NAME, "bytes": len(html_bytes), "sha256": sha256_hex(html_bytes)}
+        )
+        manifest = {
+            **draft_manifest,
+            "files": included,
+            "recipient_html": HTML_NAME,
+        }
         zf.writestr("pack_manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
     raw = dest.read_bytes()
+    zip_digest = sha256_hex(raw)
+    # Sibling HTML includes zip SHA-256 (in-zip copy cannot, zip not closed yet).
+    sibling_html: str | None = None
+    try:
+        from dup_blackbox.pack_html import write_recipient_html
+
+        sibling = dest.with_suffix(dest.suffix + ".verify_offline.html")
+        if not sibling.exists():
+            write_recipient_html(dest, sibling)
+            sibling_html = str(sibling)
+    except BlackBoxError:
+        sibling_html = None
+
     return {
         "ok": True,
         "ready": False,
         "path": str(dest),
-        "sha256": sha256_hex(raw),
+        "sha256": zip_digest,
         "files": len(included),
         "session_id": manifest["session_id"],
+        "recipient_html": HTML_NAME,
+        "recipient_html_sibling": sibling_html,
         "honesty": manifest["honesty"],
     }
 
@@ -155,7 +188,7 @@ def unpack_session(zip_path: Path, dest_root: Path) -> SessionJournal:
         if root.exists():
             raise SessionError(f"unpack target exists: {root}")
         root.mkdir(parents=False)
-        for name in INCLUDE_NAMES:
+        for name in (*INCLUDE_NAMES, *UNPACK_EXTRA_NAMES):
             if name not in names:
                 continue
             # Zip-slip guard: only basename members we allow.

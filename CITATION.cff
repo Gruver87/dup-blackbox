@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "DUP BlackBox"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Dabranski
+    given-names: Uladzimir
+    alias: Gruver87
+    website: "https://github.com/Gruver87"
+repository-code: "https://github.com/Gruver87/dup-blackbox"
+url: "https://github.com/Gruver87/dup-blackbox"
+abstract: >-
+  Local flight recorder for multi-MCP agent runs from DUP Labs. Hash-chained
+  events, seal, hole map, pack/export, and soft-refuse MCP shim. ready is always
+  false. Not PASS. Not soak. Not C2PA.
+keywords:
+  - mcp
+  - agent
+  - flight-recorder
+  - evidence
+  - fail-closed
+  - hole-map
+  - dup-labs
+  - blackbox
+license: MIT
+version: "0.2.74"
+date-released: "2026-12-13"

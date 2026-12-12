@@ -1,15 +1,9 @@
-name: Publish
+name: Publish (manual fallback)
 
-# Optional PyPI upload on GitHub Release / workflow_dispatch.
-# Paths (pick one when org is ready):
-#   1) Trusted Publisher / OIDC — set repo variable PYPI_TRUSTED_PUBLISHER=true
-#      and configure the PyPI project trusted publisher for this workflow.
-#   2) API token — set secret PYPI_API_TOKEN (used only when OIDC var is not true).
-# Build always runs. Missing credentials → skip upload (exit 0), never paint PASS.
+# Primary path: tag push `v*` → `.github/workflows/release.yml` (OIDC + Release Honesty).
+# This workflow is a manual fallback only. Prefer tags.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 jobs:
@@ -28,17 +22,7 @@ jobs:
           python -m pip install --upgrade pip build
           python -m build
       - name: Upload to PyPI (Trusted Publisher / OIDC)
-        if: ${{ vars.PYPI_TRUSTED_PUBLISHER == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
-      - name: Upload to PyPI (API token)
-        if: ${{ vars.PYPI_TRUSTED_PUBLISHER != 'true' }}
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          if [ -z "${TWINE_PASSWORD}" ]; then
-            echo "PYPI_API_TOKEN unset and PYPI_TRUSTED_PUBLISHER!=true — build only. Not PASS."
-            exit 0
-          fi
-          python -m pip install twine
-          python -m twine upload dist/*
+        with:
+          packages-dir: dist/
+          print-hash: true

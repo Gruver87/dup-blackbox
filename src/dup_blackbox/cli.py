@@ -1396,6 +1396,52 @@ def cmd_pack(args: argparse.Namespace) -> int:
     return _out(pack_session(journal, dest), as_json=args.json)
 
 
+def cmd_pack_html(args: argparse.Namespace) -> int:
+    from dup_blackbox.pack_html import write_recipient_html
+
+    pack = Path(args.pack)
+    dest = (
+        Path(args.out)
+        if getattr(args, "out", "")
+        else pack.parent / (pack.name + ".verify_offline.html")
+    )
+    data = write_recipient_html(pack, dest)
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"ok: {data.get('ok')}  written: {data.get('written')}  "
+            f"files: {data.get('files')}  ready=false"
+        )
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
+def cmd_release_honesty(args: argparse.Namespace) -> int:
+    from dup_blackbox.release_honesty import write_release_honesty_bundle
+
+    dist = Path(args.dist)
+    out = Path(args.out) if args.out else Path("release_honesty")
+    pred, stmt = write_release_honesty_bundle(dist, out)
+    data = {
+        "ok": True,
+        "ready": False,
+        "predicate": str(pred),
+        "statement": str(stmt),
+        "digests": str(out / "release_artifact_digests.json"),
+        "honesty": (
+            "Release Honesty binds wheel/sdist digests via GitHub OIDC — "
+            "not session seal / not PASS / not readiness."
+        ),
+    }
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: true  predicate: {pred}  statement: {stmt}  ready=false")
+        print(data["honesty"])
+    return 0
+
+
 def cmd_unpack(args: argparse.Namespace) -> int:
     from dup_blackbox.pack import unpack_session
 
@@ -2044,6 +2090,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="", help="Destination .bbpack.zip")
     s.set_defaults(func=cmd_pack)
 
+    s = sub.add_parser(
+        "pack-html",
+        help="Write recipient browser SHA-256 HTML for a .bbpack.zip (≠ full verify / never PASS)",
+    )
+    s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
+    s.add_argument("--out", default="", help="Destination .verify_offline.html")
+    s.set_defaults(func=cmd_pack_html)
+
     s = sub.add_parser("unpack", help="Extract pack zip into a new session dir")
     s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
     s.add_argument("--dir", default="")
@@ -2054,6 +2108,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write sibling .pack-verify.html")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_pack_verify)
+
+    s = sub.add_parser(
+        "release-honesty",
+        help="Write Release Honesty predicate for dist/ wheel+sdist (≠ SLSA / ≠ PASS)",
+    )
+    s.add_argument("dist", help="Directory with .whl / .tar.gz")
+    s.add_argument("-o", "--out", default="release_honesty", help="Output directory")
+    s.set_defaults(func=cmd_release_honesty)
 
     s = sub.add_parser(
         "pack-list",

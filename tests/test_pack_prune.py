@@ -50,6 +50,15 @@ class TestPackPrune(unittest.TestCase):
             self.assertTrue(packed["ok"])
             self.assertFalse(packed["ready"])
             self.assertTrue(zpath.is_file())
+            self.assertEqual(packed.get("recipient_html"), "verify_offline.html")
+            with zipfile.ZipFile(zpath, "r") as zf:
+                self.assertIn("verify_offline.html", zf.namelist())
+                html_inside = zf.read("verify_offline.html").decode("utf-8")
+            self.assertIn("Browser SHA-256 check only", html_inside)
+            self.assertIn("never PASS", html_inside)
+            sibling = Path(str(packed.get("recipient_html_sibling") or ""))
+            self.assertTrue(sibling.is_file())
+            self.assertIn("Web Crypto", sibling.read_text(encoding="utf-8"))
 
             checked = verify_pack(zpath)
             self.assertTrue(checked["ok"])

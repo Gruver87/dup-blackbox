@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Gruver87/dup-blackbox",
+  "title": "DUP BlackBox",
+  "description": "Local MCP flight recorder (hash chain, seal, hole map, pack). ready=false. Not PASS. DUP Labs.",
+  "version": "0.2.74",
+  "repository": {
+    "url": "https://github.com/Gruver87/dup-blackbox",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "dup-blackbox",
+      "version": "0.2.74",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "description": "Run the MCP stdio server (entry point dup-blackbox-mcp)",
+          "isRequired": false,
+          "format": "string",
+          "value": "dup-blackbox-mcp",
+          "default": "dup-blackbox-mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.74] - 2026-12-13
+
+Target release: v0.2.74
+
+Packaging / UX parity with ProofPack (distribution only — not PASS / not soak):
+
+- README: compact **Try it (3 commands)**, **What you get** table, badges (PyPI + Release).
+- Full CLI moved to [`docs/CLI_MAP.md`](docs/CLI_MAP.md); MCP/PyPI/Release Honesty docs.
+- Recipient browser HTML: `verify_offline.html` inside `.bbpack.zip` + sibling via
+  `blackbox pack-html` (Web Crypto SHA-256 only — never full seal verify / never PASS).
+- Container + registry: `Dockerfile`, `glama.json`, `server.json`.
+- Meta: `CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`.
+- Tag `v*` → `.github/workflows/release.yml` (build, Release Honesty OIDC attest, PyPI).
+- CLI: `blackbox release-honesty dist`. Examples: uvx Cursor MCP entry.
+- Tests: `test_pack_html.py`, `test_release_honesty.py`; pack embeds recipient HTML.
+
 ## [0.2.73] - 2026-12-12
 
 Target release: v0.2.73

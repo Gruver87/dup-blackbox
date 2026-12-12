@@ -1,0 +1,122 @@
+# DUP BlackBox — Release Honesty + PyPI (OIDC)
+#
+# Peers: SLSA Build provenance + marketing trust theatre.
+# Us: same Sigstore keyless / GitHub OIDC rail, opposite claim surface —
+#     dup.blackbox.release_honesty.v1 (proves / does_not_prove / still_attackable).
+#
+# Never claim: SLSA Build level, authentic, PASS, authorship, session readiness.
+
+name: Release Honesty
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: build + release-honesty attest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Install BlackBox (for release-honesty CLI)
+        run: pip install -e .
+
+      - name: Write Release Honesty predicate
+        run: |
+          blackbox release-honesty dist -o release_honesty
+          echo "---- digests ----"
+          cat release_honesty/release_artifact_digests.json
+
+      - name: Attest wheel (Release Honesty — not SLSA)
+        uses: actions/attest@v2
+        with:
+          subject-path: "dist/*.whl"
+          predicate-type: "https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1"
+          predicate-path: "release_honesty/release_honesty.predicate.json"
+
+      - name: Attest sdist (Release Honesty — not SLSA)
+        uses: actions/attest@v2
+        with:
+          subject-path: "dist/*.tar.gz"
+          predicate-type: "https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1"
+          predicate-path: "release_honesty/release_honesty.predicate.json"
+
+      - name: Publish to PyPI (Trusted Publishing — OIDC)
+        # One-time setup on pypi.org: Publishing → Trusted Publisher → this repo + release.yml
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          print-hash: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > /tmp/release_notes.md <<'MD'
+          ## DUP BlackBox release
+
+          ### Install
+          ```bash
+          pip install dup-blackbox
+          uvx --from dup-blackbox dup-blackbox-mcp
+          ```
+          PyPI is **distribution only**. After install, prefer verifying the
+          downloaded wheel with Release Honesty (below) — `pip` alone is not trust.
+
+          ### Release Honesty (not SLSA)
+          Artifacts are attested with predicate
+          `https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1`
+          via GitHub OIDC / Sigstore keyless.
+
+          ```bash
+          gh attestation verify <wheel-or-sdist> \
+            --repo Gruver87/dup-blackbox \
+            --signer-workflow Gruver87/dup-blackbox/.github/workflows/release.yml \
+            --predicate-type https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1
+          ```
+
+          ### Honesty limits
+          - ≠ session seal / hole map / readiness
+          - ≠ authorship / authentic / PASS / soak
+          - PyPI upload ≠ attestation verify (run `gh attestation verify` yourself)
+          - `ready` stays false by contract
+          MD
+          sed -i 's/^          //' /tmp/release_notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              dist/*.whl \
+              dist/*.tar.gz \
+              release_honesty/release_honesty.predicate.json \
+              release_honesty/release_honesty.intoto.json \
+              release_honesty/release_artifact_digests.json \
+              --clobber
+            gh release edit "$TAG" --notes-file /tmp/release_notes.md
+          else
+            gh release create "$TAG" \
+              dist/*.whl \
+              dist/*.tar.gz \
+              release_honesty/release_honesty.predicate.json \
+              release_honesty/release_honesty.intoto.json \
+              release_honesty/release_artifact_digests.json \
+              --title "$TAG" \
+              --notes-file /tmp/release_notes.md
+          fi
