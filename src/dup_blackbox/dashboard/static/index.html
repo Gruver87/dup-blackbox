@@ -100,6 +100,7 @@
         <button type="button" id="btnInit" onclick="doInit()" data-i18n="btn_init">Init</button>
         <button type="button" id="btnSessionsExp" onclick="doSessionsExport()" data-i18n="btn_sessions">Sessions</button>
         <button type="button" id="btnClose" disabled onclick="doClose()" data-i18n="btn_close">Close</button>
+        <button type="button" id="btnDelete" disabled onclick="doDelete()" data-i18n="btn_delete">Delete</button>
         <button type="button" id="btnSeal" disabled onclick="doSeal()" data-i18n="btn_seal">Seal</button>
         <button type="button" id="btnSealPack" disabled onclick="doSealPack()" data-i18n="btn_seal_pack">Seal+Pack</button>
         <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()" data-i18n="btn_close_seal">Close+Seal</button>
@@ -284,6 +285,8 @@
       subtitle: "Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false",
       btn_help: "Help", grp_session: "Session", grp_view: "Look", grp_service: "Service",
       btn_refresh: "Refresh", btn_init: "Init", btn_sessions: "Sessions", btn_close: "Close",
+      btn_delete: "Delete",
+      delete_confirm: "Delete this session from disk forever? This cannot be undone.",
       btn_seal: "Seal", btn_seal_pack: "Seal+Pack", btn_close_seal: "Close+Seal",
       btn_close_seal_pack: "Close+Seal+Pack", btn_verify: "Verify",
       btn_summary: "Summary", btn_recent: "Recent", btn_timeline: "Timeline", btn_pairs: "Pairs",
@@ -339,6 +342,8 @@
       subtitle: "Местный борт-самописец · карта дыр ≠ PASS · печать ≠ подлинность · ready всегда false",
       btn_help: "Справка", grp_session: "Сессия", grp_view: "Смотреть", grp_service: "Сервис",
       btn_refresh: "Обновить", btn_init: "Инициация", btn_sessions: "Сессии", btn_close: "Закрыть",
+      btn_delete: "Удалить",
+      delete_confirm: "Удалить эту сессию с диска навсегда? Отменить нельзя.",
       btn_seal: "Печать", btn_seal_pack: "Печать+Пакет", btn_close_seal: "Закрыть+Печать",
       btn_close_seal_pack: "Закрыть+Печать+Пакет", btn_verify: "Проверить",
       btn_summary: "Сводка", btn_recent: "Недавние", btn_timeline: "Хронология", btn_pairs: "Пары",
@@ -429,7 +434,7 @@
     el.textContent = t(key);
     el.className = warn ? "banner" : "banner ok";
   }
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnSearch","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnDelete","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnSearch","btnExports"];
   function markLastButton(b) {
     if (!b || b.disabled) return;
     if (b.id === "langEn" || b.id === "langRu") return;
@@ -551,6 +556,38 @@
         String(ev.event_hash||"").slice(0,16) + "…</td>";
       tl.appendChild(tr);
     });
+  }
+  async function doDelete() {
+    if (!current) return;
+    const ok = window.confirm(t("delete_confirm") + "\n\n" + current);
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/session-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: current, confirm: true })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        toast(d.error || "delete failed");
+        return;
+      }
+      toast("delete ok · removed=" + (d.deleted || current) + " · ready=false");
+      current = null;
+      document.getElementById("meta").textContent = "";
+      document.getElementById("readiness").textContent = "—";
+      document.getElementById("holeCounts").textContent = "—";
+      document.getElementById("rails").innerHTML = "";
+      document.getElementById("ras").innerHTML = "";
+      document.getElementById("timeline").innerHTML = "";
+      setBusy(false);
+      setBanner("banner_pick", true);
+      await refreshSessions();
+      await refreshHealth();
+    } finally {
+      setBusy(false);
+    }
   }
   async function post(path, extra) {
     if (!current) return;

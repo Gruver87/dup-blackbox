@@ -65,7 +65,7 @@ from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.replay_diff import write_diff
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
-from dup_blackbox.sessions import list_sessions, write_sessions
+from dup_blackbox.sessions import delete_session, list_sessions, write_sessions
 from dup_blackbox.timeline import write_timeline
 from dup_blackbox.tools_catalog import write_tools_catalog
 from dup_blackbox.watch import write_watch_snapshot
@@ -410,6 +410,33 @@ class Handler(BaseHTTPRequestHandler):
                         or "Imported for inspection — not live MCP replay / not PASS.",
                     },
                 )
+                return
+            if parsed.path == "/api/session-delete":
+                sp = str(body.get("path") or "").strip()
+                if not sp:
+                    self._json(400, {"ok": False, "error": "path required", "ready": False})
+                    return
+                if not bool(body.get("confirm")):
+                    self._json(
+                        400,
+                        {
+                            "ok": False,
+                            "error": "refuse: session delete requires confirm=true",
+                            "ready": False,
+                        },
+                    )
+                    return
+                try:
+                    self._json(
+                        200,
+                        delete_session(
+                            Path(sp),
+                            self.sessions_root,
+                            confirm=True,
+                        ),
+                    )
+                except (BlackBoxError, SessionError) as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
                 return
             if parsed.path == "/api/prune":
                 if bool(body.get("confirm")):

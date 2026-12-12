@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import time
 from pathlib import Path
 from typing import Any
 
+from dup_blackbox.errors import BlackBoxError, SessionError
 from dup_blackbox.journal import META_NAME, SessionJournal
 from dup_blackbox.seal import SEAL_NAME
 
@@ -178,3 +180,60 @@ def write_sessions(
     data["written"] = str(dest)
     data["format"] = fmt
     return data
+
+
+def delete_session(
+    session_path: Path,
+    sessions_root: Path,
+    *,
+    confirm: bool,
+) -> dict[str, Any]:
+    """
+    Explicit operator delete of one session directory under sessions_root.
+
+    Requires confirm=True. Path must resolve inside sessions_root (no escape).
+    Removes bytes from disk immediately. Not PASS / not soak.
+    """
+    if not confirm:
+        raise BlackBoxError(
+            "refuse: session delete requires confirm=true (no silent delete)"
+        )
+    root = sessions_root.resolve()
+    target = Path(session_path).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError as exc:
+        raise SessionError(
+            f"refuse: session path outside sessions_root: {target}"
+        ) from exc
+    if target == root:
+        raise SessionError("refuse: cannot delete sessions_root itself")
+    if not target.is_dir():
+        raise SessionError(f"refuse: session directory missing: {target}")
+    meta_path = target / META_NAME
+    if not meta_path.is_file():
+        raise SessionError(
+            f"refuse: not a BlackBox session (missing {META_NAME}): {target}"
+        )
+    session_id = ""
+    status = ""
+    sealed = (target / SEAL_NAME).is_file()
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        session_id = str(meta.get("session_id") or "")
+        status = str(meta.get("status") or "")
+    except (OSError, json.JSONDecodeError, TypeError):
+        pass
+    shutil.rmtree(target)
+    return {
+        "ok": True,
+        "ready": False,
+        "deleted": str(target),
+        "session_id": session_id,
+        "status": status,
+        "was_sealed": sealed,
+        "honesty": (
+            "Session directory removed from disk by explicit confirm. "
+            "Gone bytes ≠ PASS / ≠ soak."
+        ),
+    }
