@@ -206,6 +206,8 @@ def _stub_tools() -> list[dict[str, Any]]:
                         "items": {"type": "string"},
                         "description": "Extra soft-deny patterns (union with file)",
                     },
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -501,7 +503,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
     if name == "blackbox_policy":
         from pathlib import Path as _Path
 
-        from dup_blackbox.policy import resolve_runtime_policy
+        from dup_blackbox.policy import resolve_runtime_policy, write_policy_report
 
         profile = str(args.get("profile") or "default").strip() or "default"
         policy_file = str(args.get("policy_file") or "").strip()
@@ -528,7 +530,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             return {"ok": False, "error": str(exc), "ready": False}
-        return {
+        data = {
             "ok": True,
             "ready": False,
             **spec.to_public(),
@@ -541,6 +543,17 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 "never hard ban / never PASS."
             ),
         }
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root.parent / ("policy.html" if fmt == "html" else "policy.json")
+            )
+            return write_policy_report(data, dest, fmt=fmt)
+        return data
     if name == "blackbox_manifest":
         from pathlib import Path as _Path
 

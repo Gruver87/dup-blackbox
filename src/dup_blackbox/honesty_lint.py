@@ -5,7 +5,9 @@ Bans PASS/soak theatre patterns. Exit semantics: findings → ok=false (not a qu
 
 from __future__ import annotations
 
+import json
 import re
+import time
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -86,6 +88,8 @@ def lint_paths(paths: list[Path]) -> dict[str, Any]:
                             }
                         )
     return {
+        "schema": "dup.blackbox.lint/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": len(findings) == 0,
         "ready": False,
         "scanned": len(scanned),
@@ -95,3 +99,72 @@ def lint_paths(paths: list[Path]) -> dict[str, Any]:
             "ok=true means no banned phrases found — not product PASS / not soak."
         ),
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_lint_html(data: dict[str, Any]) -> str:
+    """Minimal HTML honesty-lint report — honesty banner first; never paints PASS."""
+    findings = data.get("findings") or []
+    rows = "".join(
+        "<tr>"
+        f"<td><code>{_esc(f.get('path'))}</code></td>"
+        f"<td>{_esc(f.get('line'))}</td>"
+        f"<td>{_esc(f.get('rule'))}</td>"
+        f"<td>{_esc(f.get('snippet'))}</td>"
+        "</tr>"
+        for f in findings[:200]
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox honesty lint — not product PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;font-size:0.75rem;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+.ok{{color:#67e8f9;}}.bad{{color:#f07178;}}
+</style></head><body>
+<h1>DUP BlackBox honesty lint</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill {'ok' if data.get('ok') else 'bad'}">ok={_esc(data.get("ok"))}</span>
+<span class="pill">scanned={_esc(data.get("scanned"))}</span>
+<span class="pill">findings={_esc(len(findings))}</span></p>
+<table>
+<thead><tr><th>path</th><th>line</th><th>rule</th><th>snippet</th></tr></thead>
+<tbody>
+{rows or "<tr><td colspan='4' class='muted'>(no findings)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_lint_report(data: dict[str, Any], dest: Path, *, fmt: str = "json") -> dict[str, Any]:
+    """Write honesty-lint results as JSON or HTML. ok≠product PASS."""
+    out = dict(data)
+    out.setdefault("schema", "dup.blackbox.lint/1")
+    out.setdefault("generated_utc", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    out["ready"] = False
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_lint_html(out), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out["written"] = str(dest)
+    out["format"] = fmt
+    return out

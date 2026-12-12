@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.27] - 2026-12-12
+
+Target release: v0.2.27
+
+- `policy --html` / `--out` — resolved soft-policy report; MCP write path.
+- `lint --html` / `--out` — honesty lint report (`dup.blackbox.lint/1`).
+
 ## [0.2.26] - 2026-12-12
 
 Target release: v0.2.26

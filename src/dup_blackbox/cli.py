@@ -393,7 +393,7 @@ def cmd_tools(args: argparse.Namespace) -> int:
 
 def cmd_policy(args: argparse.Namespace) -> int:
     """Validate / resolve structured soft-policy file or named profile."""
-    from dup_blackbox.policy import POLICY_PROFILES, resolve_runtime_policy
+    from dup_blackbox.policy import POLICY_PROFILES, resolve_runtime_policy, write_policy_report
 
     try:
         limiter, deny, spec = resolve_runtime_policy(
@@ -424,6 +424,24 @@ def cmd_policy(args: argparse.Namespace) -> int:
             "Resolved soft policy for inspection only — policy.refuse, never hard ban / never PASS."
         ),
     }
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path.cwd() / ("policy.html" if fmt == "html" else "policy.json")
+        )
+        data = write_policy_report(data, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"profile: {data.get('profile')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0
+
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
@@ -639,11 +657,12 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
 
 def cmd_lint(args: argparse.Namespace) -> int:
-    from dup_blackbox.honesty_lint import lint_paths, lint_text
+    from dup_blackbox.honesty_lint import lint_paths, lint_text, write_lint_report
 
     if args.text:
         findings = lint_text(args.text, source="<cli>")
         data = {
+            "schema": "dup.blackbox.lint/1",
             "ok": len(findings) == 0,
             "ready": False,
             "scanned": 1,
@@ -653,6 +672,25 @@ def cmd_lint(args: argparse.Namespace) -> int:
     else:
         paths = [Path(p) for p in (args.paths or ["."])]
         data = lint_paths(paths)
+
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path.cwd() / ("lint.html" if fmt == "html" else "lint.json")
+        )
+        data = write_lint_report(data, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
+                f"findings: {len(data.get('findings') or [])}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
@@ -879,6 +917,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--rate-limit", type=int, default=-1, dest="rate_limit")
     s.add_argument("--rate-window", type=float, default=60.0, dest="rate_window")
     s.add_argument("--deny-tool", action="append", default=[], dest="deny_tool")
+    s.add_argument("--html", action="store_true", help="Write policy.html (cwd default)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_policy)
 
     s = sub.add_parser("watch", help="Tail session events.jsonl (inspection only)")
@@ -1030,6 +1070,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("lint", help="Honesty vocabulary lint (bans PASS/soak theatre)")
     s.add_argument("paths", nargs="*", help="Files or dirs (default: .)")
     s.add_argument("--text", default="", help="Lint a single string instead of files")
+    s.add_argument("--html", action="store_true", help="Write lint.html (cwd default)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_lint)
 
     s = sub.add_parser("gap", help="Record capture.gap (unobserved interval — ≠ PASS)")

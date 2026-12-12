@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from dup_blackbox.cli import main as cli_main
-from dup_blackbox.honesty_lint import lint_paths, lint_text
+from dup_blackbox.honesty_lint import lint_paths, lint_text, write_lint_report
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.replay_diff import diff_sessions, write_diff
@@ -102,7 +102,19 @@ class TestDiffLint(unittest.TestCase):
             report = lint_paths([Path(tmp)])
             self.assertFalse(report["ok"])
             self.assertFalse(report["ready"])
+            self.assertEqual(report.get("schema"), "dup.blackbox.lint/1")
             self.assertTrue(any(f["path"].endswith("notes.md") for f in report["findings"]))
+            html_path = Path(tmp) / "lint.html"
+            written = write_lint_report(report, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not product PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "lint", str(tmp), "--out", str(Path(tmp) / "lint2.html"), "--html"]),
+                1,
+            )
 
 
 if __name__ == "__main__":

@@ -364,3 +364,63 @@ class RateLimiter:
             "max_calls": self.max_calls,
             "window_sec": self.window_sec,
         }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_policy_html(data: dict[str, Any]) -> str:
+    """Minimal HTML resolved-policy view — honesty banner first; never paints PASS."""
+    deny = data.get("deny_patterns") or data.get("deny_tools") or []
+    deny_lis = "".join(f"<li><code>{_esc(p)}</code></li>" for p in deny)
+    limiter = data.get("limiter")
+    lim = "off" if limiter is None else f"{limiter.get('max_calls')}/{limiter.get('window_sec')}s"
+    profiles = ", ".join(_esc(p) for p in (data.get("known_profiles") or []))
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox policy — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+</style></head><body>
+<h1>DUP BlackBox policy</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">ok={_esc(data.get("ok"))}</span>
+<span class="pill">profile={_esc(data.get("profile"))}</span>
+<span class="pill">limiter={_esc(lim)}</span></p>
+<p>source: <code>{_esc(data.get("source"))}</code><br/>
+schema: <code>{_esc(data.get("schema"))}</code><br/>
+known profiles: {_esc(profiles)}</p>
+<h2>deny_tools</h2>
+<ul>{deny_lis or "<li class='muted'>(none)</li>"}</ul>
+</body></html>
+"""
+
+
+def write_policy_report(data: dict[str, Any], dest: Path, *, fmt: str = "json") -> dict[str, Any]:
+    """Write a resolved soft-policy inspection report (JSON or HTML)."""
+    out = dict(data)
+    out.setdefault("schema", POLICY_SCHEMA)
+    out.setdefault("generated_utc", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    out["ready"] = False
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_policy_html(out), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out["written"] = str(dest)
+    out["format"] = fmt
+    return out

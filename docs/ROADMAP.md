@@ -38,6 +38,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `verify --html` / `--out` digest report export
 - `pack-verify --html` / `--out` offline zip digest report
 - `prune --html` / `--out` dry-run plan export
+- `policy` / `lint --html` / `--out` inspection reports
 
 ## Next (optional, not scheduled)
 

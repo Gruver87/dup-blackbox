@@ -13,6 +13,7 @@ from dup_blackbox.policy import (
     POLICY_SCHEMA,
     load_policy_file,
     resolve_runtime_policy,
+    write_policy_report,
 )
 
 
@@ -81,6 +82,24 @@ class TestPolicyFile(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         rc = cli_main(["--json", "policy", "--file", str(root / "examples" / "policy.strict.yaml")])
         self.assertEqual(rc, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "policy.html"
+            rc2 = cli_main(
+                [
+                    "--json",
+                    "policy",
+                    "--file",
+                    str(root / "examples" / "policy.strict.yaml"),
+                    "--html",
+                    "--out",
+                    str(out),
+                ]
+            )
+            self.assertEqual(rc2, 0)
+            self.assertTrue(out.is_file())
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("never PASS", text)
 
     def test_mcp_blackbox_policy_tool(self) -> None:
         self.assertIn("blackbox_policy", [t["name"] for t in _stub_tools()])
@@ -100,6 +119,16 @@ class TestPolicyFile(unittest.TestCase):
             self.assertEqual(out.get("profile"), "strict")
             self.assertIn("dangerous.*", out.get("deny_patterns") or [])
             self.assertIn("cli.extra", out.get("deny_patterns") or [])
+            written = write_policy_report(out, Path(tmp) / "p.html", fmt="html")
+            self.assertEqual(written.get("format"), "html")
+            mcp_html = _handle_stub(
+                Recorder(j),
+                "blackbox_policy",
+                {"profile": "strict", "html": True},
+            )
+            self.assertTrue(mcp_html.get("ok"))
+            self.assertFalse(mcp_html.get("ready"))
+            self.assertTrue(Path(mcp_html["written"]).is_file())
 
 
 if __name__ == "__main__":

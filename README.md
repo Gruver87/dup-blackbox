@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.26**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.27**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -71,6 +71,7 @@ blackbox cassette-export --session <path>
 blackbox diff --left <pathA> --right <pathB>
 blackbox diff --left <pathA> --right <pathB> --html
 blackbox lint README.md docs
+blackbox lint README.md docs --html
 blackbox gap --session <path> --reason "upstream restart"
 blackbox seal --session <path> --reindex
 blackbox report --session <path>
@@ -106,6 +107,7 @@ dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 
 ```bash
 blackbox policy --file examples/policy.strict.yaml
+blackbox policy --profile strict --html
 blackbox watch --session <path> --once
 blackbox watch --session <path> --once --kind 'operator.*' --since-seq 2
 ```
