@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.2**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.3**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -67,7 +67,8 @@ dup-blackbox-mcp
 dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 ```
 
-Default profile exposes `blackbox_doctor` + `blackbox_holes` only.
+Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox_claim`,
+`blackbox_seal`, `blackbox_verify` (claim bans PASS/soak vocabulary; readiness always false).
 
 ## Optional ProofPack sibling
 

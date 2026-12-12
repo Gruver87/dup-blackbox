@@ -49,10 +49,36 @@ def _stub_tools() -> list[dict[str, Any]]:
             "description": "Hole map for the active recording session. Hole map ≠ PASS.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         },
+        {
+            "name": "blackbox_readiness",
+            "description": "Always ready=false. Lists human-review gaps for the active session.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+        {
+            "name": "blackbox_claim",
+            "description": "Append claim.assert. Refuses PASS/soak/authentic vocabulary.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_seal",
+            "description": "Seal session digests. Seal ≠ PASS / ≠ authentic.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+        {
+            "name": "blackbox_verify",
+            "description": "Verify seal + chain. ok=true means digests matched — not readiness.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
     ]
 
 
-def _handle_stub(recorder: Recorder, name: str) -> dict[str, Any]:
+def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+    args = arguments or {}
     if name == "blackbox_doctor":
         return {
             "ok": True,
@@ -65,6 +91,38 @@ def _handle_stub(recorder: Recorder, name: str) -> dict[str, Any]:
         from dup_blackbox.holes import build_hole_map
 
         return build_hole_map(recorder.journal)
+    if name == "blackbox_readiness":
+        from dup_blackbox.claims import evaluate_readiness
+
+        return evaluate_readiness(recorder.journal)
+    if name == "blackbox_claim":
+        from dup_blackbox.claims import assert_claim
+        from dup_blackbox.errors import ClaimError
+
+        try:
+            return assert_claim(recorder.journal, str(args.get("text") or ""))
+        except ClaimError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_seal":
+        from dup_blackbox.seal import seal_session
+
+        seal = seal_session(recorder.journal)
+        return {
+            "ok": True,
+            "seal_sha256": seal.get("seal_sha256"),
+            "events": seal.get("events"),
+            "residual_count": seal.get("residual_count"),
+            "ready": False,
+            "honesty": seal.get("honesty"),
+        }
+    if name == "blackbox_verify":
+        from dup_blackbox.errors import SealError
+        from dup_blackbox.seal import verify_session
+
+        try:
+            return verify_session(recorder.journal)
+        except SealError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 
@@ -101,26 +159,77 @@ def serve_stub(recorder: Recorder) -> int:
             continue
         if method == "tools/call":
             name = str(params.get("name") or "")
+            arguments = params.get("arguments") or {}
+            if not isinstance(arguments, dict):
+                arguments = {}
+            sealed = recorder.journal.read_meta().get("status") == "sealed"
+            if sealed and name == "blackbox_seal":
+                data = {"ok": False, "error": "refuse: session already sealed", "ready": False}
+                _write(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "content": [
+                                {"type": "text", "text": json.dumps(data, ensure_ascii=False, indent=2)}
+                            ],
+                            "isError": True,
+                        },
+                    }
+                )
+                continue
+            if sealed:
+                # Read-only after seal — do not append (would break digests).
+                data = _handle_stub(recorder, name, arguments)
+                is_err = bool(data.get("ok") is False and "error" in data)
+                _write(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "content": [
+                                {"type": "text", "text": json.dumps(data, ensure_ascii=False, indent=2)}
+                            ],
+                            "isError": is_err,
+                        },
+                    }
+                )
+                continue
+
             call_id = uuid.uuid4().hex[:12]
             recorder.event(
                 "mcp.tools.call",
                 {
                     "call_id": call_id,
                     "name": name,
-                    "arguments_digest": digest_payload(params.get("arguments") or {}),
+                    "arguments_digest": digest_payload(arguments),
                 },
             )
-            data = _handle_stub(recorder, name)
-            is_err = bool(data.get("ok") is False and "error" in data)
-            recorder.event(
-                "mcp.tools.result",
-                {
-                    "call_id": call_id,
-                    "name": name,
-                    "is_error": is_err,
-                    "result_digest": digest_payload(data),
-                },
-            )
+            if name == "blackbox_seal":
+                # Pair the call before freezing events.jsonl; no post-seal append.
+                recorder.event(
+                    "mcp.tools.result",
+                    {
+                        "call_id": call_id,
+                        "name": name,
+                        "is_error": False,
+                        "result_digest": digest_payload({"action": "blackbox_seal"}),
+                    },
+                )
+                data = _handle_stub(recorder, name, arguments)
+                is_err = bool(data.get("ok") is False and "error" in data)
+            else:
+                data = _handle_stub(recorder, name, arguments)
+                is_err = bool(data.get("ok") is False and "error" in data)
+                recorder.event(
+                    "mcp.tools.result",
+                    {
+                        "call_id": call_id,
+                        "name": name,
+                        "is_error": is_err,
+                        "result_digest": digest_payload(data),
+                    },
+                )
             _write(
                 {
                     "jsonrpc": "2.0",

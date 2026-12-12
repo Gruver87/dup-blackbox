@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.3] - 2026-12-12
+
+Target release: v0.1.3
+
+- CI honesty lint gate on README/CHANGELOG/docs.
+- MCP stub tools: `blackbox_readiness`, `blackbox_claim`, `blackbox_seal`, `blackbox_verify`.
+- Fail-closed: refuse journal append after seal; MCP seal pairs call/result before freeze.
+- Sibling link on `dup-agent-roomba` README.
+
 ## [0.1.2] - 2026-12-12
 
 Target release: v0.1.2

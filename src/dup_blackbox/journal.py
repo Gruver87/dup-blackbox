@@ -125,6 +125,12 @@ class SessionJournal:
     def append(self, kind: str, payload: dict[str, Any] | None = None) -> Event:
         if not kind or not isinstance(kind, str):
             raise JournalError("event kind required")
+        meta = self.read_meta()
+        if meta.get("status") == "sealed":
+            raise JournalError(
+                "refuse: session is sealed — append would invalidate seal digests "
+                "(not PASS; re-open a new session to record more)"
+            )
         prev, seq = self._last_hash_and_seq()
         body = {
             "seq": seq + 1,
