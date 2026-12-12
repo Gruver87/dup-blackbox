@@ -232,6 +232,51 @@ def cmd_cassette_import(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    from dup_blackbox.replay_diff import diff_sessions
+
+    left = SessionJournal.open(Path(args.left))
+    right = SessionJournal.open(Path(args.right))
+    result = diff_sessions(left, right)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(f"identical: {result['identical']}")
+        print(f"left:  {result['left']['session_id']} residual={result['left']['residual_count']}")
+        print(f"right: {result['right']['session_id']} residual={result['right']['residual_count']}")
+        tools = result["tools"]
+        print(f"tools only_left={len(tools['only_left'])} only_right={len(tools['only_right'])} "
+              f"digest_mismatches={len(tools['digest_mismatches'])}")
+        print(f"kinds sequence_equal={result['kinds']['sequence_equal']}")
+        print(result["honesty"])
+    return 0 if result.get("ok") else 1
+
+
+def cmd_lint(args: argparse.Namespace) -> int:
+    from dup_blackbox.honesty_lint import lint_paths, lint_text
+
+    if args.text:
+        findings = lint_text(args.text, source="<cli>")
+        data = {
+            "ok": len(findings) == 0,
+            "ready": False,
+            "scanned": 1,
+            "findings": findings,
+            "honesty": "Inline text lint — ok≠PASS.",
+        }
+    else:
+        paths = [Path(p) for p in (args.paths or ["."])]
+        data = lint_paths(paths)
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: {data['ok']}  scanned: {data.get('scanned')}  findings: {len(data['findings'])}")
+        for f in data["findings"][:50]:
+            print(f"  {f['path']}:{f['line']} [{f['rule']}] {f['snippet']}")
+        print(data["honesty"])
+    return 0 if data.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dup-blackbox", description="DUP BlackBox — local MCP flight recorder")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -321,6 +366,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--cassette", required=True)
     s.add_argument("--dir", default="")
     s.set_defaults(func=cmd_cassette_import)
+
+    s = sub.add_parser("diff", help="Structural ReplayDiff of two sessions (≠ PASS)")
+    s.add_argument("--left", required=True)
+    s.add_argument("--right", required=True)
+    s.set_defaults(func=cmd_diff)
+
+    s = sub.add_parser("lint", help="Honesty vocabulary lint (bans PASS/soak theatre)")
+    s.add_argument("paths", nargs="*", help="Files or dirs (default: .)")
+    s.add_argument("--text", default="", help="Lint a single string instead of files")
+    s.set_defaults(func=cmd_lint)
 
     return p
 

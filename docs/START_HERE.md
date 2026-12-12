@@ -46,3 +46,10 @@ blackbox proofpack --session <path>   # needs dup-proofpack on PATH
 ```
 
 Refuse if ProofPack missing — BlackBox itself still works.
+
+## ReplayDiff + honesty lint
+
+```bash
+blackbox diff --left <sessionA> --right <sessionB>
+blackbox lint README.md docs   # ok=true means no banned vocabulary — not product PASS
+```

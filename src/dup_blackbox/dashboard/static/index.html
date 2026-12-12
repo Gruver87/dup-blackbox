@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DUP BlackBox — console 0.1.1</title>
+  <title>DUP BlackBox — console 0.1.2</title>
   <style>
     :root {
       --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
@@ -43,6 +43,11 @@
     .st-unavailable { color:var(--muted); }
     .ras { background:#101820; border:1px solid var(--line); border-radius:8px; padding:0.55rem 0.7rem; margin:0.35rem 0; font-size:0.82rem; }
     .banner { background:#3a3218; border:1px solid #6b5a22; color:#f5e6b8; border-radius:10px; padding:0.7rem 1rem; }
+    .row { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin:0.5rem 0; }
+    input[type=text] {
+      flex:1; min-width:180px; background:#101820; border:1px solid var(--line); color:var(--text);
+      border-radius:8px; padding:0.45rem 0.6rem; font:inherit;
+    }
     #toast { position:fixed; right:1rem; bottom:1rem; background:#1a4a70; padding:0.7rem 1rem; border-radius:10px; display:none; max-width:90vw; }
     #toast.on { display:block; }
   </style>
@@ -51,8 +56,8 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.1</span></h1>
-      <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic</div>
+      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.2</span></h1>
+      <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
@@ -60,6 +65,7 @@
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
       <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
+      <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
     </div>
   </header>
   <main>
@@ -70,6 +76,12 @@
     <section class="panel">
       <div class="banner" id="banner">Pick a session. checked = integrity observed — never a quality grade.</div>
       <div id="meta" class="sub" style="margin:0.75rem 0;"></div>
+      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Readiness</h3>
+      <div id="readiness" class="sub">—</div>
+      <div class="row">
+        <input id="claimText" type="text" placeholder="claim.assert text (banned: PASS / soak / authentic)" disabled />
+        <button type="button" id="btnClaim" disabled onclick="doClaim()">Claim</button>
+      </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Hole map</h3>
       <div id="holeCounts" class="sub">—</div>
       <table>
@@ -87,6 +99,7 @@
   </main>
   <script>
   let current = null;
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -94,11 +107,12 @@
     setTimeout(() => { el.className = ""; }, 3500);
   }
   function setBusy(on) {
-    ["btnSeal","btnVerify","btnClose"].forEach(id => {
+    ACTION_BTNS.forEach(id => {
       const b = document.getElementById(id);
       if (!current) { b.disabled = true; return; }
       b.disabled = !!on;
     });
+    document.getElementById("claimText").disabled = !current || !!on;
   }
   async function refreshHealth() {
     try {
@@ -142,6 +156,13 @@
     document.getElementById("meta").textContent =
       (d.meta.session_id || "") + " · status=" + (d.meta.status || "") +
       " · residual=" + (d.holes.residual_count || 0) + " · ready=false";
+    const rd = d.readiness || {};
+    document.getElementById("readiness").textContent =
+      "ready=false · sealed=" + !!rd.sealed + " · verify_ok=" + !!rd.verify_ok +
+      " · claims=" + (rd.claims||0) +
+      (rd.missing_for_human_review && rd.missing_for_human_review.length
+        ? " · gaps: " + rd.missing_for_human_review.join("; ")
+        : "");
     const counts = d.holes.rail_counts || {};
     document.getElementById("holeCounts").textContent =
       "sat=" + (counts.satisfied||0) + " · cont=" + (counts.contradicted||0) +
@@ -173,14 +194,14 @@
       tl.appendChild(tr);
     });
   }
-  async function post(path) {
+  async function post(path, extra) {
     if (!current) return;
     setBusy(true);
     try {
       const r = await fetch(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: current })
+        body: JSON.stringify(Object.assign({ path: current }, extra || {}))
       });
       const d = await r.json();
       toast(d.ok ? (path + " ok · ready=false") : (d.error || "failed"));
@@ -191,6 +212,13 @@
   function doSeal() { return post("/api/seal"); }
   function doVerify() { return post("/api/verify"); }
   function doClose() { return post("/api/close"); }
+  function doCassette() { return post("/api/cassette"); }
+  function doClaim() {
+    const text = document.getElementById("claimText").value || "";
+    return post("/api/claim", { text: text }).then(() => {
+      document.getElementById("claimText").value = "";
+    });
+  }
   refreshHealth();
   refreshSessions();
   </script>

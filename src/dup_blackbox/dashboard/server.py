@@ -9,6 +9,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from dup_blackbox import __version__
+from dup_blackbox.cassette import export_cassette
+from dup_blackbox.claims import assert_claim, evaluate_readiness
+from dup_blackbox.errors import ClaimError
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.seal import seal_session, verify_session
@@ -89,6 +92,7 @@ class Handler(BaseHTTPRequestHandler):
                 journal = SessionJournal.open(Path(sp))
                 holes = build_hole_map(journal)
                 events = [e.to_dict() for e in journal.iter_events()]
+                readiness = evaluate_readiness(journal)
                 self._json(
                     200,
                     {
@@ -96,6 +100,7 @@ class Handler(BaseHTTPRequestHandler):
                         "meta": journal.read_meta(),
                         "events": events,
                         "holes": holes,
+                        "readiness": readiness,
                         "ready": False,
                     },
                 )
@@ -134,6 +139,23 @@ class Handler(BaseHTTPRequestHandler):
                     meta["status"] = "closed"
                     journal.write_meta(meta)
                 self._json(200, {"ok": True, "status": meta.get("status"), "ready": False})
+                return
+            if parsed.path == "/api/claim":
+                text = str(body.get("text") or "")
+                try:
+                    result = assert_claim(journal, text)
+                except ClaimError as exc:
+                    self._json(422, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                self._json(200, result)
+                return
+            if parsed.path == "/api/cassette":
+                dest = journal.root / "cassette.json"
+                result = export_cassette(journal, dest)
+                self._json(200, result)
+                return
+            if parsed.path == "/api/readiness":
+                self._json(200, evaluate_readiness(journal))
                 return
         except Exception as exc:  # noqa: BLE001
             self._json(400, {"ok": False, "error": str(exc), "ready": False})

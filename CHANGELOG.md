@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2] - 2026-12-12
+
+Target release: v0.1.2
+
+- `diff` — structural ReplayDiff of two sessions (kinds / tool digests / tip); identical ≠ PASS.
+- `lint` — honesty vocabulary scanner for markdown/text (bans PASS/soak theatre).
+- Console: readiness panel, claim.assert, cassette export.
+
 ## [0.1.1] - 2026-12-12
 
 Target release: v0.1.1
