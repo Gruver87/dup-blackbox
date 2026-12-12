@@ -46,6 +46,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("invoked.html", "invoked_html"),
     ("tags.json", "tags_json"),
     ("tags.html", "tags_html"),
+    ("span.json", "span_json"),
+    ("span.html", "span_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
@@ -67,6 +69,8 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
         ("failures.json", "failures_count", "matched"),
         ("invoked.json", "distinct_tools", "distinct_tools"),
         ("tags.json", "distinct_tags", "distinct_tags"),
+        ("span.json", "span_events", "events"),
+        ("span.json", "span_duration_sec", "duration_sec"),
         ("verify.json", "verify_ok", "ok"),
     ):
         p = root / count_file
@@ -78,6 +82,9 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
             continue
         if count_key == "verify_ok":
             exports[count_key] = bool(data.get(field))
+        elif count_key == "span_duration_sec":
+            raw = data.get(field)
+            exports[count_key] = None if raw is None else float(raw)
         else:
             exports[count_key] = int(data.get(field) or 0)
     exports["honesty"] = (
@@ -115,6 +122,8 @@ def build_exports_index(
         "recent_returned",
         "pairs_unmatched",
         "pairs_orphans",
+        "span_events",
+        "span_duration_sec",
         "exports_file_count",
     }
     files: list[dict[str, Any]] = []

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.63] - 2026-12-12
+
+Target release: v0.2.63
+
+Batch (single ship):
+
+- `span` / MCP `blackbox_span` / console Span — first→last event wall-clock inventory.
+- Seal exports span + events/duration; toast shows span_s (≠ soak claim).
+
 ## [0.2.62] - 2026-12-12
 
 Target release: v0.2.62

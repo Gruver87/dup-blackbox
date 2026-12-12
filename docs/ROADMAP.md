@@ -74,6 +74,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: failures inventory (tool is_error + *.error); doctor deep failures
 - Batch: invoked tool-name histogram; exports_index numeric counts fix
 - Batch: operator.note tag histogram (tags)
+- Batch: session event time span (first→last; ≠ soak)
 
 ## Next (optional, not scheduled)
 

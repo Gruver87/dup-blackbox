@@ -90,6 +90,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     from dup_blackbox.pairs import write_pairs
     from dup_blackbox.recent import write_recent
     from dup_blackbox.summary import write_summary
+    from dup_blackbox.span import write_span
     from dup_blackbox.tags import write_tags
     from dup_blackbox.timeline import write_timeline
 
@@ -134,6 +135,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     invoked_html = write_invoked(journal, journal.root / "invoked.html", fmt="html")
     tags_json = write_tags(journal, journal.root / "tags.json", fmt="json")
     tags_html = write_tags(journal, journal.root / "tags.html", fmt="html")
+    span_json = write_span(journal, journal.root / "span.json", fmt="json")
+    span_html = write_span(journal, journal.root / "span.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -246,6 +249,10 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "tags_json": tags_json.get("written"),
         "tags_html": tags_html.get("written"),
         "distinct_tags": int(tags_json.get("distinct_tags") or 0),
+        "span_json": span_json.get("written"),
+        "span_html": span_html.get("written"),
+        "span_events": int(span_json.get("events") or 0),
+        "span_duration_sec": span_json.get("duration_sec"),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),
@@ -260,6 +267,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
             "failures inventory tool is_error + *.error kinds — not a grade. "
             "invoked is mcp.tools.* name histogram — not stub catalog / not PASS. "
             "tags is operator.note tag histogram — annotation only / not PASS. "
+            "span is first→last event wall-clock inventory — not soak. "
             "ProofPack bridge is soft sibling dry-run — missing sibling ≠ seal failure."
         ),
     }

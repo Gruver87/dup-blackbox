@@ -755,6 +755,40 @@ def cmd_tags(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_span(args: argparse.Namespace) -> int:
+    from dup_blackbox.span import build_span, write_span
+
+    journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("span.html" if fmt == "html" else "span.json")
+        )
+        data = write_span(journal, dest, fmt=fmt)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_span(journal)
+    if args.json:
+        return _out(data, as_json=True)
+    first = data.get("first") or {}
+    last = data.get("last") or {}
+    print(
+        f"span: events={data.get('events')} duration_sec={data.get('duration_sec')} "
+        f"empty={data.get('empty')}"
+    )
+    if first:
+        print(f"  first  seq={first.get('seq')}  kind={first.get('kind')}  ts={first.get('ts')}")
+    if last:
+        print(f"  last   seq={last.get('seq')}  kind={last.get('kind')}  ts={last.get('ts')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1622,6 +1656,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write tags.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_tags)
+
+    s = sub.add_parser(
+        "span",
+        help="first→last event wall-clock span (observation ≠ PASS / ≠ soak)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write span.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_span)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

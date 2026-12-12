@@ -23,6 +23,7 @@ from dup_blackbox.failures import build_failures, write_failures
 from dup_blackbox.invoked import build_invoked, write_invoked
 from dup_blackbox.pairs import build_pairs, write_pairs
 from dup_blackbox.recent import build_recent, write_recent
+from dup_blackbox.span import build_span, write_span
 from dup_blackbox.summary import build_summary, write_summary
 from dup_blackbox.tags import build_tags, write_tags
 from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
@@ -663,6 +664,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_tags(journal, dest, fmt=fmt, limit=limit))
                     return
                 self._json(200, build_tags(journal, limit=limit))
+                return
+            if parsed.path == "/api/span":
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("span.html" if fmt == "html" else "span.json")
+                    self._json(200, write_span(journal, dest, fmt=fmt))
+                    return
+                self._json(200, build_span(journal))
                 return
             if parsed.path == "/api/exports":
                 fmt = str(body.get("format") or "html").lower()

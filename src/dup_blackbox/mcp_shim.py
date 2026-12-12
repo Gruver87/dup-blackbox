@@ -280,6 +280,21 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_span",
+            "description": (
+                "First→last event wall-clock span (optional html/out). "
+                "Observation only — not PASS / not soak."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -965,6 +980,22 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_tags(recorder.journal, dest, fmt=fmt, limit=limit)
         return build_tags(recorder.journal, limit=limit)
+    if name == "blackbox_span":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.span import build_span, write_span
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("span.html" if fmt == "html" else "span.json")
+            )
+            return write_span(recorder.journal, dest, fmt=fmt)
+        return build_span(recorder.journal)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 
