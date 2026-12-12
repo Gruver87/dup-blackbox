@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.43] - 2026-12-12
+
+Target release: v0.2.43
+
+- `redact` CLI / MCP `blackbox_redact` / console Redact — secret-key preview + digest (≠ PASS).
+- Does not store original secrets; HTML/JSON report only shows `[REDACTED]` shape.
+
 ## [0.2.42] - 2026-12-12
 
 Target release: v0.2.42

@@ -54,6 +54,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Console Tools HTML; Close+Seal+Pack; `/api/seal` optional pack
 - `index --html/--out`; MCP/console Index HTML; console Seal+Pack
 - ProofPack bridge HTML; pack `proofpack_bridge.html`; console Timeline/Watch filters
+- `redact` / MCP `blackbox_redact` / console Redact preview (no secret storage)
 
 ## Next (optional, not scheduled)
 

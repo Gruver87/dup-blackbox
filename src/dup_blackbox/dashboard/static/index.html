@@ -68,6 +68,7 @@
       <button type="button" id="btnPolicy" onclick="doPolicy()">Policy</button>
       <button type="button" id="btnLint" onclick="doLint()">Lint</button>
       <button type="button" id="btnTools" onclick="doTools()">Tools</button>
+      <button type="button" id="btnRedact" onclick="doRedact()">Redact</button>
       <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
@@ -105,6 +106,11 @@
       </div>
       <div class="row">
         <button type="button" onclick="doCassetteImport()">Cassette-import</button>
+      </div>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Redact preview</h3>
+      <div class="row">
+        <input id="redactText" type="text" placeholder='{"api_key":"…","ok":true} JSON (preview only)' />
+        <button type="button" onclick="doRedact()">Redact</button>
       </div>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Index query</h3>
       <div class="row">
@@ -425,6 +431,19 @@
     toast(d.ok
       ? ("tools ok · n=" + ((d.tools||[]).length) + " · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "tools failed"));
+  }
+  async function doRedact() {
+    const text = (document.getElementById("redactText").value || "").trim()
+      || '{"api_key":"sk-example","ok":true}';
+    const r = await fetch("/api/redact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("redact ok · digest=" + String(d.digest||"").slice(0,16) + "… · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "redact failed"));
   }
   function doProofpack() { return post("/api/proofpack", { dry_run: true, format: "html" }); }
   async function doIndex() {

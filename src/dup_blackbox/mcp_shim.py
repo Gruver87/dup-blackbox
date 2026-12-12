@@ -492,6 +492,28 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_redact",
+            "description": (
+                "Preview secret-key redaction + digest for a JSON object. "
+                "Does not store original secrets. Preview ≠ PASS. Optional html/out."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "payload": {
+                        "description": "JSON object/array/value to redact (preferred)",
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "JSON text if payload omitted",
+                    },
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -1155,6 +1177,43 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_proofpack_report(note, dest, fmt=fmt)
         return note
+    if name == "blackbox_redact":
+        import json as _json
+        from pathlib import Path as _Path
+
+        from dup_blackbox.redact import preview_redact, write_redact_report
+
+        if "payload" in args and args.get("payload") is not None:
+            value = args.get("payload")
+        else:
+            text = str(args.get("text") or "").strip()
+            if not text:
+                return {
+                    "ok": False,
+                    "error": "refuse: blackbox_redact requires payload or text",
+                    "ready": False,
+                }
+            try:
+                value = _json.loads(text)
+            except _json.JSONDecodeError as exc:
+                return {
+                    "ok": False,
+                    "error": f"refuse: invalid JSON text: {exc}",
+                    "ready": False,
+                }
+        data = preview_redact(value)
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root.parent
+                / ("redact.html" if fmt == "html" else "redact.json")
+            )
+            return write_redact_report(data, dest, fmt=fmt)
+        return data
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

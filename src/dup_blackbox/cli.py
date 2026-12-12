@@ -758,6 +758,36 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_redact(args: argparse.Namespace) -> int:
+    from dup_blackbox.redact import preview_redact, write_redact_report
+
+    json_in = (getattr(args, "json_in", "") or "").strip()
+    file_path = (getattr(args, "file", "") or "").strip()
+    if bool(json_in) == bool(file_path):
+        raise BlackBoxError("refuse: redact requires exactly one of --json-in or --file")
+    if file_path:
+        raw = Path(file_path).read_text(encoding="utf-8")
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise BlackBoxError(f"refuse: invalid JSON file: {exc}") from exc
+    else:
+        try:
+            value = json.loads(json_in)
+        except json.JSONDecodeError as exc:
+            raise BlackBoxError(f"refuse: invalid --json-in: {exc}") from exc
+    data = preview_redact(value)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path.cwd() / ("redact.html" if fmt == "html" else "redact.json")
+        )
+        data = write_redact_report(data, dest, fmt=fmt)
+    return _out(data, as_json=args.json)
+
+
 def cmd_note(args: argparse.Namespace) -> int:
     from dup_blackbox.notes import append_note
 
@@ -1187,6 +1217,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write lint.html (cwd default)")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_lint)
+
+    s = sub.add_parser(
+        "redact",
+        help="Preview secret-key redaction + digest (inspection only; ≠ PASS)",
+    )
+    s.add_argument("--json-in", default="", dest="json_in", help="Inline JSON payload to redact")
+    s.add_argument("--file", default="", help="JSON file to redact (mutually exclusive with --json-in)")
+    s.add_argument("--html", action="store_true", help="Write redact.html (cwd default)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_redact)
 
     s = sub.add_parser("gap", help="Record capture.gap (unobserved interval — ≠ PASS)")
     s.add_argument("--session", required=True)

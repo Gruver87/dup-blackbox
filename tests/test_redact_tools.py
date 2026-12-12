@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,13 @@ from pathlib import Path
 from dup_blackbox.cli import main as cli_main
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
-from dup_blackbox.redact import REDACTED, digest_safe_payload, redact_for_digest
+from dup_blackbox.redact import (
+    REDACTED,
+    digest_safe_payload,
+    preview_redact,
+    redact_for_digest,
+    write_redact_report,
+)
 from dup_blackbox.tools_catalog import build_tools_catalog, write_tools_catalog
 
 
@@ -40,6 +47,51 @@ class TestRedactTools(unittest.TestCase):
             text = (j.root / "events.jsonl").read_text(encoding="utf-8")
             self.assertNotIn(secret, text)
             self.assertNotIn('"token"', text)
+
+    def test_redact_preview_cli_mcp(self) -> None:
+        raw = {"msg": "hi", "api_key": "sk-preview-only", "nested": {"token": "x"}}
+        data = preview_redact(raw)
+        self.assertTrue(data["ok"])
+        self.assertFalse(data["ready"])
+        self.assertEqual(data.get("schema"), "dup.blackbox.redact/1")
+        self.assertEqual(data["redacted"]["api_key"], REDACTED)
+        self.assertEqual(data["redacted"]["nested"]["token"], REDACTED)
+        self.assertNotIn("sk-preview-only", json.dumps(data["redacted"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            html_path = Path(tmp) / "redact.html"
+            written = write_redact_report(data, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("≠ PASS", text)
+            self.assertIn("[REDACTED]", text)
+            self.assertNotIn("sk-preview-only", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(
+                    [
+                        "--json",
+                        "redact",
+                        "--json-in",
+                        '{"password":"nope","n":1}',
+                        "--html",
+                        "--out",
+                        str(html_path),
+                    ]
+                ),
+                0,
+            )
+            j = SessionJournal.create(Path(tmp) / "sess", label="redact-mcp")
+            mcp = _handle_stub(
+                Recorder(j),
+                "blackbox_redact",
+                {"payload": {"authorization": "Bearer x", "ok": True}, "html": True},
+            )
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertEqual(mcp["redacted"]["authorization"], REDACTED)
+            self.assertTrue(Path(mcp["written"]).is_file())
+            self.assertIn("blackbox_redact", {t["name"] for t in _stub_tools()})
 
     def test_stub_tools_nonempty(self) -> None:
         tools = _stub_tools()

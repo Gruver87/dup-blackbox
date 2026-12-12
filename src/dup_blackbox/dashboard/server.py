@@ -32,6 +32,7 @@ from dup_blackbox.proofpack_bridge import (
     seal_session_with_proofpack,
     write_proofpack_report,
 )
+from dup_blackbox.redact import preview_redact, write_redact_report
 from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.replay_diff import write_diff
 from dup_blackbox.report import write_report
@@ -250,6 +251,43 @@ class Handler(BaseHTTPRequestHandler):
                     fmt = "html"
                 dest = self.sessions_root / ("tools.html" if fmt == "html" else "tools.json")
                 self._json(200, write_tools_catalog(dest, fmt=fmt))
+                return
+            if parsed.path == "/api/redact":
+                if "payload" in body and body.get("payload") is not None:
+                    value = body.get("payload")
+                else:
+                    text = str(body.get("text") or "").strip()
+                    if not text:
+                        self._json(
+                            400,
+                            {
+                                "ok": False,
+                                "error": "refuse: redact requires payload or text",
+                                "ready": False,
+                            },
+                        )
+                        return
+                    try:
+                        value = json.loads(text)
+                    except json.JSONDecodeError as exc:
+                        self._json(
+                            400,
+                            {
+                                "ok": False,
+                                "error": f"refuse: invalid JSON text: {exc}",
+                                "ready": False,
+                            },
+                        )
+                        return
+                data = preview_redact(value)
+                fmt = str(body.get("format") or "html").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / (
+                        "redact.html" if fmt == "html" else "redact.json"
+                    )
+                    self._json(200, write_redact_report(data, dest, fmt=fmt))
+                    return
+                self._json(200, data)
                 return
             if parsed.path == "/api/pack-verify":
                 pack = str(body.get("pack") or "").strip()
