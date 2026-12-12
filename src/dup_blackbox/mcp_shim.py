@@ -295,6 +295,23 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_find",
+            "description": (
+                "Lookup journal events by call_id (optional html/out). "
+                "Reports pair_status — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "call_id": {"type": "string"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "required": ["call_id"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -996,6 +1013,27 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_span(recorder.journal, dest, fmt=fmt)
         return build_span(recorder.journal)
+    if name == "blackbox_find":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.find import FindError, build_find, write_find
+
+        call_id = str(args.get("call_id") or "")
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        try:
+            if want_html or out:
+                fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+                dest = (
+                    _Path(out)
+                    if out
+                    else recorder.journal.root
+                    / ("find.html" if fmt == "html" else "find.json")
+                )
+                return write_find(recorder.journal, dest, call_id, fmt=fmt)
+            return build_find(recorder.journal, call_id)
+        except FindError as exc:
+            return {"ok": False, "ready": False, "error": str(exc)}
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

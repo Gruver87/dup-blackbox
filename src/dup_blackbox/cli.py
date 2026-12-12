@@ -789,6 +789,47 @@ def cmd_span(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_find(args: argparse.Namespace) -> int:
+    from dup_blackbox.find import FindError, build_find, write_find
+
+    journal = SessionJournal.open(Path(args.session))
+    call_id = str(getattr(args, "call_id", "") or "")
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    try:
+        if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+            dest = (
+                Path(args.out)
+                if getattr(args, "out", "")
+                else Path(args.session) / ("find.html" if fmt == "html" else "find.json")
+            )
+            data = write_find(journal, dest, call_id, fmt=fmt)
+            if args.json:
+                return _out(data, as_json=True)
+            print(data.get("honesty") or "")
+            print(f"written: {data.get('written')}")
+            return 0 if data.get("ok") else 1
+        data = build_find(journal, call_id)
+    except FindError as exc:
+        if args.json:
+            return _out({"ok": False, "ready": False, "error": str(exc)}, as_json=True)
+        print(str(exc))
+        return 1
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"find: call_id={data.get('call_id')} pair_status={data.get('pair_status')} "
+        f"matched={data.get('matched')} calls={data.get('calls')} "
+        f"results={data.get('results')} errors={data.get('errors')}"
+    )
+    for row in (data.get("events") or [])[:20]:
+        print(
+            f"  {row.get('seq')}  {row.get('kind')}  {row.get('name')}  "
+            f"is_error={row.get('is_error')}"
+        )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1665,6 +1706,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write span.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_span)
+
+    s = sub.add_parser(
+        "find",
+        help="lookup events by call_id (pair_status ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--call-id", required=True, dest="call_id", help="call_id to look up")
+    s.add_argument("--html", action="store_true", help="Write find.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_find)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

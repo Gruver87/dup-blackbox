@@ -92,6 +92,7 @@
       <button type="button" id="btnInvoked" disabled onclick="doInvoked()">Invoked</button>
       <button type="button" id="btnTags" disabled onclick="doTags()">Tags</button>
       <button type="button" id="btnSpan" disabled onclick="doSpan()">Span</button>
+      <button type="button" id="btnFind" disabled onclick="doFind()">Find</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -185,6 +186,9 @@
         <button type="button" id="btnTool" disabled onclick="doTool()">Tool</button>
       </div>
       <div class="row">
+        <input id="findCallId" type="text" placeholder="call_id for Find (lookup ≠ PASS)" disabled />
+      </div>
+      <div class="row">
         <input id="diffOther" type="text" placeholder="other session path for ReplayDiff" disabled />
       </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Timeline / Watch filters</h3>
@@ -210,7 +214,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -233,6 +237,7 @@
     document.getElementById("toolPhase").disabled = !current || !!on;
     document.getElementById("toolName").disabled = !current || !!on;
     document.getElementById("toolArgs").disabled = !current || !!on;
+    document.getElementById("findCallId").disabled = !current || !!on;
     document.getElementById("diffOther").disabled = !current || !!on;
     document.getElementById("tlKind").disabled = !current || !!on;
     document.getElementById("tlSince").disabled = !current || !!on;
@@ -505,6 +510,30 @@
   function doInvoked() { return post("/api/invoked", { format: "html" }); }
   function doTags() { return post("/api/tags", { format: "html" }); }
   function doSpan() { return post("/api/span", { format: "html" }); }
+  async function doFind() {
+    if (!current) return;
+    const callId = (document.getElementById("findCallId").value || "").trim();
+    if (!callId) { toast("refuse: empty call_id"); return; }
+    setBusy(true);
+    try {
+      const r = await fetch("/api/find", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: current, call_id: callId, format: "html" })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        toast(d.error || "find failed");
+        return;
+      }
+      toast(
+        "find · " + (d.pair_status || "?") +
+        " · matched=" + (d.matched != null ? d.matched : "?") +
+        " · ready=false"
+      );
+      await loadSession(current);
+    } finally { setBusy(false); }
+  }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

@@ -75,6 +75,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: invoked tool-name histogram; exports_index numeric counts fix
 - Batch: operator.note tag histogram (tags)
 - Batch: session event time span (first→last; ≠ soak)
+- Batch: find by call_id (pair_status lookup; on-demand)
 
 ## Next (optional, not scheduled)
 

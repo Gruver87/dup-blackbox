@@ -48,6 +48,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("tags.html", "tags_html"),
     ("span.json", "span_json"),
     ("span.html", "span_html"),
+    ("find.json", "find_json"),
+    ("find.html", "find_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )

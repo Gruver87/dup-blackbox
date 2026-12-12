@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.64] - 2026-12-12
+
+Target release: v0.2.64
+
+Batch (single ship):
+
+- `find` / MCP `blackbox_find` / console Find — lookup by call_id + pair_status (on-demand; no seal auto-export).
+- Empty call_id refused; pack/exports_index include find.json/html when written.
+
 ## [0.2.63] - 2026-12-12
 
 Target release: v0.2.63

@@ -36,6 +36,7 @@ blackbox failures --session <path>   # tool is_error + *.error — observation �
 blackbox invoked --session <path>   # mcp.tools.* name histogram — ≠ stub tools / ≠ PASS
 blackbox tags --session <path>       # operator.note tag histogram — annotation ≠ PASS
 blackbox span --session <path>       # first→last event wall-clock — ≠ PASS / ≠ soak
+blackbox find --session <path> --call-id <id>  # lookup + pair_status — ≠ PASS
 blackbox exports --session <path>    # scan inspection files → exports_index (no reseal)
 blackbox seal --session <path> --skip-proofpack   # skip soft ProofPack dry-run
 blackbox doctor --deep               # inventory + notes/gaps/claims aggregates — ≠ PASS
