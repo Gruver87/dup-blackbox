@@ -59,6 +59,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `pack-list` / MCP `blackbox_pack_list` / console Pack-list (inventory ≠ verify)
 - `health` / MCP `blackbox_health`; console note tag / policy profile / sessions filter
 - Seal post-exports holes/readiness HTML; console Init label/agent + Prune days
+- Seal also exports manifest.html + report.html/json (inspection only)
 
 ## Next (optional, not scheduled)
 

@@ -15,8 +15,11 @@ blackbox tool --session <path> --phase result --name demo --call-id c1 --result 
 blackbox close --session <path>
 blackbox holes --session <path>
 blackbox seal --session <path>
+# seal also writes inspection exports (not seal assets):
+#   hole_map.html, readiness.html/json, manifest.html, report.html/json
 blackbox verify --session <path>
 blackbox manifest --session <path>   # inventory only — ≠ PASS
+blackbox health                      # liveness + shallow counts — ≠ doctor --deep
 ```
 
 Console (loopback only):

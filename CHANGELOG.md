@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.48] - 2026-12-12
+
+Target release: v0.2.48
+
+- Seal also writes `manifest.html`, `report.html`/`json` beside session (inspection only).
+- START_HERE notes seal exports + `health`.
+
 ## [0.2.47] - 2026-12-12
 
 Target release: v0.2.47

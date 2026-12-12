@@ -71,10 +71,13 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     from dup_blackbox.claims import write_readiness
     from dup_blackbox.holes import render_html as render_holes_html
     from dup_blackbox.manifest import write_manifest
+    from dup_blackbox.report import write_report
 
     man = write_manifest(journal, journal.root / "manifest.json")
+    man_html = write_manifest(journal, journal.root / "manifest.html", fmt="html")
     seal["manifest"] = {
         "path": man.get("written"),
+        "html": man_html.get("written"),
         "schema": man.get("schema"),
         "ready": False,
     }
@@ -83,10 +86,15 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     holes_html.write_text(render_holes_html(holes), encoding="utf-8")
     ready_html = write_readiness(journal, journal.root / "readiness.html", fmt="html")
     ready_json = write_readiness(journal, journal.root / "readiness.json", fmt="json")
+    report_html = write_report(journal, journal.root / "report.html", fmt="html")
+    report_json = write_report(journal, journal.root / "report.json", fmt="json")
     seal["exports"] = {
         "hole_map_html": str(holes_html),
+        "manifest_html": man_html.get("written"),
         "readiness_html": ready_html.get("written"),
         "readiness_json": ready_json.get("written"),
+        "report_html": report_html.get("path") or report_html.get("written"),
+        "report_json": report_json.get("path") or report_json.get("written"),
         "ready": False,
         "honesty": (
             "Post-seal HTML/JSON exports are inspection only — not seal assets. "
