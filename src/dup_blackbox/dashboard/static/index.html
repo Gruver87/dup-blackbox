@@ -99,6 +99,7 @@
       </div>
       <div class="row">
         <button type="button" onclick="doPackVerify()">Pack-verify</button>
+        <button type="button" onclick="doPackList()">Pack-list</button>
         <button type="button" onclick="doUnpack()">Unpack</button>
       </div>
       <div class="row">
@@ -511,6 +512,18 @@
     toast(d.ok
       ? ("pack-verify ok · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "pack-verify failed"));
+  }
+  async function doPackList() {
+    const pack = document.getElementById("packPath").value || "";
+    const r = await fetch("/api/pack-list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pack: pack, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("pack-list ok · count=" + (d.count || 0) + " · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "pack-list failed"));
   }
   async function doUnpack() {
     const pack = document.getElementById("packPath").value || "";

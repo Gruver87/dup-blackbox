@@ -12,7 +12,14 @@ from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.manifest import write_manifest
 from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
-from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
+from dup_blackbox.pack import (
+    list_pack,
+    pack_session,
+    unpack_session,
+    verify_pack,
+    write_pack_list,
+    write_pack_verify,
+)
 from dup_blackbox.prune import apply_prune, plan_prune, write_prune_plan
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -56,6 +63,31 @@ class TestPackPrune(unittest.TestCase):
             self.assertIn("ready=false", text)
             self.assertIn("not PASS", text)
             self.assertEqual(written.get("format"), "html")
+
+            listed = list_pack(zpath)
+            self.assertTrue(listed["ok"])
+            self.assertFalse(listed["ready"])
+            self.assertEqual(listed.get("schema"), "dup.blackbox.pack_list/1")
+            self.assertGreaterEqual(int(listed.get("count") or 0), 3)
+            self.assertTrue(any(f.get("name") == "events.jsonl" for f in (listed.get("files") or [])))
+            list_html = base / "sess.bbpack.zip.pack-list.html"
+            list_written = write_pack_list(zpath, list_html, fmt="html")
+            self.assertTrue(list_html.is_file())
+            list_text = list_html.read_text(encoding="utf-8")
+            self.assertIn("ready=false", list_text)
+            self.assertIn("no digest check", list_text)
+            self.assertEqual(list_written.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "pack-list", "--pack", str(zpath), "--html"]),
+                0,
+            )
+            self.assertIn("blackbox_pack_list", {t["name"] for t in _stub_tools()})
+            mcp_list = _handle_stub(
+                Recorder(j), "blackbox_pack_list", {"pack": str(zpath), "html": True}
+            )
+            self.assertTrue(mcp_list.get("ok"))
+            self.assertFalse(mcp_list.get("ready"))
+            self.assertTrue(Path(mcp_list["written"]).is_file())
 
             imported = unpack_session(zpath, base / "out")
             v = verify_session(imported)

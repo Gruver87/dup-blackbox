@@ -877,6 +877,44 @@ def cmd_pack_verify(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_pack_list(args: argparse.Namespace) -> int:
+    from dup_blackbox.pack import list_pack, write_pack_list
+
+    pack = Path(args.pack)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else pack.parent / (pack.name + (".pack-list.html" if fmt == "html" else ".pack-list.json"))
+        )
+        data = write_pack_list(pack, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
+                f"count: {data.get('count')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
+    data = list_pack(pack)
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: {data.get('ok')}  ready=false  count: {data.get('count')}")
+        print(f"path: {data.get('path')}")
+        print(f"session_id: {data.get('session_id')}")
+        for row in data.get("files") or []:
+            print(
+                f"  {row.get('name')}  bytes={row.get('bytes')}  "
+                f"in_zip={row.get('in_zip')}  sha={str(row.get('sha256') or '')[:16]}…"
+            )
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_prune(args: argparse.Namespace) -> int:
     from dup_blackbox.prune import apply_prune, plan_prune, write_prune_plan
 
@@ -1262,6 +1300,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write sibling .pack-verify.html")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_pack_verify)
+
+    s = sub.add_parser(
+        "pack-list",
+        help="List pack_manifest inventory without digest check (≠ verify / ≠ PASS)",
+    )
+    s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
+    s.add_argument("--html", action="store_true", help="Write sibling .pack-list.html")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_pack_list)
 
     s = sub.add_parser("prune", help="List/delete old sessions (dry-run default)")
     s.add_argument("--dir", default="")

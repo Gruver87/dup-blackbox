@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.45] - 2026-12-12
+
+Target release: v0.2.45
+
+- `pack-list` / MCP `blackbox_pack_list` / console Pack-list — manifest inventory, no digest check.
+- Listing ≠ pack-verify / ≠ PASS.
+
 ## [0.2.44] - 2026-12-12
 
 Target release: v0.2.44

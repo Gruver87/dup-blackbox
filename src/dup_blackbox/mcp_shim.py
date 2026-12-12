@@ -368,6 +368,23 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_pack_list",
+            "description": (
+                "List pack_manifest inventory for a .bbpack.zip (no digest check). "
+                "ok=true means readable manifest — not verify / not PASS. Optional html/out."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pack": {"type": "string", "description": "Path to .bbpack.zip"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "required": ["pack"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_unpack",
             "description": (
                 "Extract a .bbpack.zip into a new session dir under dest (default: sessions root). "
@@ -1048,6 +1065,31 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 )
                 return write_pack_verify(zpath, dest, fmt=fmt)
             return verify_pack(zpath)
+        except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_pack_list":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.pack import list_pack, write_pack_list
+
+        pack = str(args.get("pack") or "").strip()
+        if not pack:
+            return {"ok": False, "error": "refuse: pack path required", "ready": False}
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        try:
+            zpath = _Path(pack)
+            if want_html or out:
+                fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+                dest = (
+                    _Path(out)
+                    if out
+                    else zpath.parent
+                    / (zpath.name + (".pack-list.html" if fmt == "html" else ".pack-list.json"))
+                )
+                return write_pack_list(zpath, dest, fmt=fmt)
+            return list_pack(zpath)
         except BlackBoxError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_unpack":

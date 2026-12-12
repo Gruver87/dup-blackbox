@@ -297,3 +297,125 @@ def write_pack_verify(
     data["written"] = str(dest)
     data["format"] = fmt
     return data
+
+
+def list_pack(zip_path: Path) -> dict[str, Any]:
+    """
+    Offline inventory of a .bbpack.zip from pack_manifest.json (no digest check).
+
+    ok=true means the manifest was readable — not that digests match.
+    Use pack-verify for integrity. Listing ≠ PASS / ≠ authentic.
+    """
+    zip_path = Path(zip_path).resolve()
+    if not zip_path.is_file():
+        raise BlackBoxError(f"pack zip missing: {zip_path}")
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = set(zf.namelist())
+        if "pack_manifest.json" not in names:
+            raise BlackBoxError("refuse: pack missing pack_manifest.json")
+        try:
+            man = json.loads(zf.read("pack_manifest.json").decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise BlackBoxError(f"unreadable pack_manifest.json: {exc}") from exc
+        if man.get("schema") != PACK_SCHEMA:
+            raise BlackBoxError(f"refuse: unknown pack schema: {man.get('schema')!r}")
+        files = man.get("files")
+        if not isinstance(files, list):
+            raise BlackBoxError("refuse: pack_manifest.files missing or invalid")
+
+        listed: list[dict[str, Any]] = []
+        for entry in files:
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("name") or "")
+            listed.append(
+                {
+                    "name": name,
+                    "bytes": entry.get("bytes"),
+                    "sha256": entry.get("sha256"),
+                    "in_zip": bool(name) and name in names,
+                }
+            )
+
+    return {
+        "ok": True,
+        "ready": False,
+        "schema": "dup.blackbox.pack_list/1",
+        "pack_schema": PACK_SCHEMA,
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "path": str(zip_path),
+        "zip_sha256": sha256_hex(zip_path.read_bytes()),
+        "session_id": man.get("session_id"),
+        "tip_hash": man.get("tip_hash"),
+        "seal_sha256": man.get("seal_sha256"),
+        "count": len(listed),
+        "files": listed,
+        "zip_members": sorted(names),
+        "honesty": (
+            "Pack list reads pack_manifest.json inventory only — no digest check. "
+            "ok=true means the manifest was readable. Use pack-verify for integrity. "
+            "Listing ≠ PASS / ≠ soak / ≠ authentic."
+        ),
+    }
+
+
+def render_pack_list_html(data: dict[str, Any]) -> str:
+    """Minimal HTML pack-list inventory — honesty banner first; never paints PASS."""
+    rows = "".join(
+        "<tr>"
+        f"<td><code>{_esc(f.get('name'))}</code></td>"
+        f"<td>{_esc(f.get('bytes'))}</td>"
+        f"<td><code>{_esc(str(f.get('sha256') or '')[:16])}…</code></td>"
+        f"<td>{_esc(f.get('in_zip'))}</td>"
+        "</tr>"
+        for f in (data.get("files") or [])
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox pack-list — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+</style></head><body>
+<h1>DUP BlackBox pack-list</h1>
+<div class="banner">{_esc(data.get("honesty") or data.get("error"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">ok={_esc(data.get("ok"))}</span>
+<span class="pill">count={_esc(data.get("count", 0))}</span></p>
+<p class="muted">path <code>{_esc(data.get("path"))}</code><br/>
+session <code>{_esc(data.get("session_id"))}</code> ·
+seal <code>{_esc(str(data.get("seal_sha256") or "")[:16])}…</code></p>
+<table>
+<thead><tr><th>name</th><th>bytes</th><th>sha256</th><th>in_zip</th></tr></thead>
+<tbody>
+{rows or "<tr><td colspan='4' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_pack_list(
+    zip_path: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Write pack-list inventory as JSON or HTML. Listing ≠ verify / ≠ PASS."""
+    data = list_pack(zip_path)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_pack_list_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data

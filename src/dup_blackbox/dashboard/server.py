@@ -25,7 +25,14 @@ from dup_blackbox.index import (
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.honesty_lint import lint_paths, write_lint_report
-from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
+from dup_blackbox.pack import (
+    list_pack,
+    pack_session,
+    unpack_session,
+    verify_pack,
+    write_pack_list,
+    write_pack_verify,
+)
 from dup_blackbox.policy import resolve_runtime_policy, write_policy_report
 from dup_blackbox.proofpack_bridge import (
     ProofPackBridgeError,
@@ -305,6 +312,24 @@ class Handler(BaseHTTPRequestHandler):
                         self._json(200, write_pack_verify(zpath, dest, fmt=fmt))
                         return
                     self._json(200, verify_pack(zpath))
+                except BlackBoxError as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                return
+            if parsed.path == "/api/pack-list":
+                pack = str(body.get("pack") or "").strip()
+                if not pack:
+                    self._json(400, {"ok": False, "error": "pack path required", "ready": False})
+                    return
+                fmt = str(body.get("format") or "html").lower()
+                zpath = Path(pack)
+                try:
+                    if fmt in ("html", "json"):
+                        dest = zpath.parent / (
+                            zpath.name + (".pack-list.html" if fmt == "html" else ".pack-list.json")
+                        )
+                        self._json(200, write_pack_list(zpath, dest, fmt=fmt))
+                        return
+                    self._json(200, list_pack(zpath))
                 except BlackBoxError as exc:
                     self._json(400, {"ok": False, "error": str(exc), "ready": False})
                 return

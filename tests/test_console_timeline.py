@@ -533,6 +533,20 @@ class TestConsoleTimeline(unittest.TestCase):
                 self.assertFalse(body_v.get("ready"))
                 self.assertTrue(Path(body_v["written"]).is_file())
 
+                req_l = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/pack-list",
+                    data=json.dumps({"pack": str(zpath), "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_l, timeout=5) as resp:
+                    body_l = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_l.get("ok"))
+                self.assertFalse(body_l.get("ready"))
+                self.assertGreaterEqual(int(body_l.get("count") or 0), 1)
+                self.assertTrue(Path(body_l["written"]).is_file())
+                self.assertIn("no digest check", Path(body_l["written"]).read_text(encoding="utf-8"))
+
                 req_u = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/unpack",
                     data=json.dumps({"pack": str(zpath)}).encode("utf-8"),
