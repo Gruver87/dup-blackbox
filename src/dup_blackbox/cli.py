@@ -222,7 +222,26 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
+    from dup_blackbox.seal import write_verify
+
     journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("verify.html" if fmt == "html" else "verify.json")
+        )
+        result = write_verify(journal, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {result.get('ok')}  format: {result.get('format')}  written: {result.get('written')}  "
+                f"ready=false"
+            )
+            print(result.get("honesty") or "")
+        return 0 if result.get("ok") else 1
     result = verify_session(journal)
     return _out(result, as_json=args.json)
 
@@ -883,8 +902,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write HTML report (default out: <session>/report.html)")
     s.set_defaults(func=cmd_report)
 
-    s = sub.add_parser("verify", help="Verify seal + chain")
+    s = sub.add_parser("verify", help="Verify seal + chain (optional --html/--out)")
     s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write verify.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("manifest", help="Compact session inventory (≠ PASS)")

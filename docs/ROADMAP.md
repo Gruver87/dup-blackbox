@@ -35,6 +35,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `manifest --html` / `--out`; console Holes + Manifest HTML write
 - `readiness --html` / `--out` (always ready=false)
 - `doctor --html` / `--out` inventory export
+- `verify --html` / `--out` digest report export
 
 ## Next (optional, not scheduled)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.24] - 2026-12-12
+
+Target release: v0.2.24
+
+- `verify --html` / `--out` — verify report JSON/HTML (`dup.blackbox.verify/1`).
+- MCP + console write; packs may include `verify.json` / `verify.html`.
+
 ## [0.2.23] - 2026-12-12
 
 Target release: v0.2.23

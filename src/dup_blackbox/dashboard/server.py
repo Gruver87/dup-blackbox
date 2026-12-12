@@ -19,7 +19,7 @@ from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
-from dup_blackbox.seal import seal_session, verify_session
+from dup_blackbox.seal import seal_session, verify_session, write_verify
 from dup_blackbox.sessions import list_sessions
 from dup_blackbox.timeline import write_timeline
 
@@ -147,6 +147,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "seal": seal, "ready": False})
                 return
             if parsed.path == "/api/verify":
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("verify.html" if fmt == "html" else "verify.json")
+                    result = write_verify(journal, dest, fmt=fmt)
+                    self._json(200 if result.get("ok") else 422, result)
+                    return
                 result = verify_session(journal)
                 self._json(200 if result.get("ok") else 422, result)
                 return

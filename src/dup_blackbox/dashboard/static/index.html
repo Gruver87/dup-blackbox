@@ -240,7 +240,7 @@
     } finally { setBusy(false); }
   }
   function doSeal() { return post("/api/seal"); }
-  function doVerify() { return post("/api/verify"); }
+  function doVerify() { return post("/api/verify", { format: "html" }); }
   function doClose() { return post("/api/close"); }
   function doCassette() { return post("/api/cassette"); }
   function doReport() { return post("/api/report", { format: "html" }); }

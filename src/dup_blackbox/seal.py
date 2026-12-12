@@ -101,8 +101,13 @@ def verify_session(journal: SessionJournal) -> dict[str, Any]:
             mismatches.append({"name": name, "expected": asset, "got": got})
     ok = not mismatches and chain["ok"]
     holes = build_hole_map(journal)
+    meta = journal.read_meta()
     return {
+        "schema": "dup.blackbox.verify/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": ok,
+        "session_id": meta.get("session_id"),
+        "path": str(journal.root),
         "chain": chain,
         "seal_sha256": seal.get("seal_sha256"),
         "mismatches": mismatches,
@@ -113,3 +118,78 @@ def verify_session(journal: SessionJournal) -> dict[str, Any]:
             "not PASS, not soak, not authentic, not readiness."
         ),
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_verify_html(data: dict[str, Any]) -> str:
+    """Minimal HTML verify report — honesty banner first; never paints PASS."""
+    chain = data.get("chain") or {}
+    mismatches = data.get("mismatches") or []
+    mm_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(m.get('name'))}</td>"
+        f"<td>{_esc(m.get('error') or 'digest mismatch')}</td>"
+        "</tr>"
+        for m in mismatches
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox verify — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+.ok{{color:#67e8f9;}}.bad{{color:#f07178;}}
+</style></head><body>
+<h1>DUP BlackBox verify</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill {'ok' if data.get('ok') else 'bad'}">ok={_esc(data.get("ok"))}</span>
+<span class="pill">residual={_esc(data.get("residual_count"))}</span></p>
+<p>session {_esc(data.get("session_id"))}<br/>
+<code class="muted">{_esc(data.get("path"))}</code></p>
+<p>chain_ok={_esc(chain.get("ok"))} · events={_esc(chain.get("events"))} ·
+tip=<code>{_esc(str(chain.get("tip_hash") or "")[:24])}…</code><br/>
+seal_sha256=<code>{_esc(str(data.get("seal_sha256") or "")[:24])}…</code></p>
+<h2>mismatches</h2>
+<table>
+<thead><tr><th>asset</th><th>detail</th></tr></thead>
+<tbody>
+{mm_rows or "<tr><td colspan='2' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_verify(
+    journal: SessionJournal,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Run verify and write JSON or HTML beside the session."""
+    data = verify_session(journal)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_verify_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data

@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.23**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.24**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -57,6 +57,7 @@ blackbox holes --session <path> --html
 blackbox seal --session <path>                  # also writes manifest.json
 blackbox seal --session <path> --pack           # seal + .bbpack.zip
 blackbox verify --session <path>
+blackbox verify --session <path> --html
 blackbox claim --session <path> --text "recorded demo.echo pair"
 blackbox note --session <path> --text "lab checkpoint" --tag ops
 blackbox readiness --session <path>   # always ready=false

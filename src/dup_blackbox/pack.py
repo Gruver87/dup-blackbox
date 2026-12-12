@@ -29,6 +29,8 @@ INCLUDE_NAMES = (
     "manifest.html",
     "readiness.json",
     "readiness.html",
+    "verify.json",
+    "verify.html",
     "timeline.json",
     "timeline.html",
     "replay_diff.json",

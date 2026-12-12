@@ -11,7 +11,7 @@ from dup_blackbox.cli import main as cli_main
 from dup_blackbox.holes import build_hole_map, write_holes
 from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.journal import SessionJournal, digest_payload
-from dup_blackbox.seal import seal_session, verify_session
+from dup_blackbox.seal import seal_session, verify_session, write_verify
 
 
 class TestBlackBoxCore(unittest.TestCase):
@@ -33,6 +33,19 @@ class TestBlackBoxCore(unittest.TestCase):
             verified = verify_session(j)
             self.assertTrue(verified["ok"])
             self.assertFalse(verified["ready"])
+            self.assertEqual(verified.get("schema"), "dup.blackbox.verify/1")
+            html_path = j.root / "verify.html"
+            written = write_verify(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(cli_main(["--json", "verify", "--session", str(j.root), "--html"]), 0)
+            mcp = _handle_stub(Recorder(j), "blackbox_verify", {"html": True})
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
     def test_tamper_breaks_chain(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

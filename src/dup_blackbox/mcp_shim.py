@@ -102,8 +102,15 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_verify",
-            "description": "Verify seal + chain. ok=true means digests matched — not readiness.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "Verify seal + chain. ok=true means digests matched — not readiness. Optional html/out write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_gap",
@@ -384,10 +391,22 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 out["pack"] = {"ok": False, "ready": False, "error": str(exc)}
         return out
     if name == "blackbox_verify":
-        from dup_blackbox.errors import SealError
-        from dup_blackbox.seal import verify_session
+        from pathlib import Path as _Path
 
+        from dup_blackbox.errors import SealError
+        from dup_blackbox.seal import verify_session, write_verify
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
         try:
+            if want_html or out:
+                fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+                dest = (
+                    _Path(out)
+                    if out
+                    else recorder.journal.root / ("verify.html" if fmt == "html" else "verify.json")
+                )
+                return write_verify(recorder.journal, dest, fmt=fmt)
             return verify_session(recorder.journal)
         except SealError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
