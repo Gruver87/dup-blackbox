@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from dup_blackbox.cli import main as cli_main
 from dup_blackbox.honesty_lint import lint_paths, lint_text
 from dup_blackbox.journal import SessionJournal, digest_payload
-from dup_blackbox.replay_diff import diff_sessions
+from dup_blackbox.mcp_shim import Recorder, _handle_stub
+from dup_blackbox.replay_diff import diff_sessions, write_diff
 from dup_blackbox.seal import seal_session
 
 
@@ -62,6 +64,29 @@ class TestDiffLint(unittest.TestCase):
             delta = diff_sessions(a, c)
             self.assertFalse(delta["identical"])
             self.assertGreaterEqual(len(delta["tools"]["digest_mismatches"]), 1)
+            self.assertEqual(delta.get("schema"), "dup.blackbox.diff/1")
+
+            html_path = a.root / "replay_diff.html"
+            written = write_diff(a, c, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(
+                    ["--json", "diff", "--left", str(a.root), "--right", str(c.root), "--html"]
+                ),
+                0,
+            )
+            mcp = _handle_stub(
+                Recorder(a),
+                "blackbox_diff",
+                {"other_session": str(c.root), "html": True},
+            )
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
     def test_lint_bans_and_allows_honesty(self) -> None:
         bad = lint_text("Mission PASS after soak")

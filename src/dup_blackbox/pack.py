@@ -27,6 +27,8 @@ INCLUDE_NAMES = (
     "manifest.json",
     "timeline.json",
     "timeline.html",
+    "replay_diff.json",
+    "replay_diff.html",
 )
 
 PACK_SCHEMA = "dup.blackbox.pack/1"

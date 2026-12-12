@@ -133,10 +133,14 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_diff",
-            "description": "Structural ReplayDiff vs another session path. identical ≠ PASS.",
+            "description": "Structural ReplayDiff vs another session path. identical ≠ PASS. Optional html/out write.",
             "inputSchema": {
                 "type": "object",
-                "properties": {"other_session": {"type": "string"}},
+                "properties": {
+                    "other_session": {"type": "string"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
                 "required": ["other_session"],
                 "additionalProperties": False,
             },
@@ -374,7 +378,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         from pathlib import Path as _Path
 
         from dup_blackbox.journal import SessionJournal as _SJ
-        from dup_blackbox.replay_diff import diff_sessions
+        from dup_blackbox.replay_diff import diff_sessions, write_diff
 
         other = str(args.get("other_session") or "").strip()
         if not other:
@@ -383,6 +387,16 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             right = _SJ.open(_Path(other))
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "ready": False}
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("replay_diff.html" if fmt == "html" else "replay_diff.json")
+            )
+            return write_diff(recorder.journal, right, dest, fmt=fmt)
         return diff_sessions(recorder.journal, right)
     if name == "blackbox_pack":
         from pathlib import Path as _Path

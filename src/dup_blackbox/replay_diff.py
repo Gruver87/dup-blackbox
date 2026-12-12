@@ -5,7 +5,10 @@ Never implies PASS / soak / authentic. Diff is observation delta — not a grade
 
 from __future__ import annotations
 
+import json
+import time
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from dup_blackbox.holes import build_hole_map
@@ -109,6 +112,8 @@ def diff_sessions(left: SessionJournal, right: SessionJournal) -> dict[str, Any]
     )
 
     return {
+        "schema": "dup.blackbox.diff/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": True,
         "identical": identical,
         "tip_equal": tip_equal,
@@ -138,3 +143,85 @@ def diff_sessions(left: SessionJournal, right: SessionJournal) -> dict[str, Any]
             "tip_equal is separate (byte-identical chain). Never PASS / never soak."
         ),
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_html(diff: dict[str, Any]) -> str:
+    """Minimal HTML ReplayDiff — honesty banner first; never paints PASS."""
+    left = diff.get("left") or {}
+    right = diff.get("right") or {}
+    tools = diff.get("tools") or {}
+    kinds = diff.get("kinds") or {}
+    mismatches = tools.get("digest_mismatches") or []
+    mm_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(m.get('call_id'))}</td>"
+        f"<td>{_esc(m.get('name'))}</td>"
+        f"<td><code>{_esc(str(m.get('left_args') or '')[:20])}…</code></td>"
+        f"<td><code>{_esc(str(m.get('right_args') or '')[:20])}…</code></td>"
+        "</tr>"
+        for m in mismatches
+    )
+    only_left = ", ".join(_esc(x) for x in (tools.get("only_left") or [])) or "(none)"
+    only_right = ", ".join(_esc(x) for x in (tools.get("only_right") or [])) or "(none)"
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox ReplayDiff — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;font-size:0.75rem;}}
+</style></head><body>
+<h1>DUP BlackBox ReplayDiff</h1>
+<div class="banner">{_esc(diff.get("honesty"))}</div>
+<p class="muted">generated {_esc(diff.get("generated_utc"))} · ready=false ·
+identical=<span class="pill">{_esc(diff.get("identical"))}</span> ·
+tip_equal=<span class="pill">{_esc(diff.get("tip_equal"))}</span> ·
+sequence_equal=<span class="pill">{_esc(kinds.get("sequence_equal"))}</span></p>
+<p>left: {_esc(left.get("session_id"))} residual={_esc(left.get("residual_count"))}<br/>
+<code class="muted">{_esc(left.get("path"))}</code></p>
+<p>right: {_esc(right.get("session_id"))} residual={_esc(right.get("residual_count"))}<br/>
+<code class="muted">{_esc(right.get("path"))}</code></p>
+<p>tools only_left: {only_left}<br/>tools only_right: {only_right}<br/>
+shared={_esc(tools.get("shared"))} · digest_mismatches={_esc(len(mismatches))}</p>
+<table>
+<thead><tr><th>call_id</th><th>name</th><th>left args</th><th>right args</th></tr></thead>
+<tbody>
+{mm_rows or "<tr><td colspan='4' class='muted'>(no digest mismatches)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_diff(
+    left: SessionJournal,
+    right: SessionJournal,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Build ReplayDiff and write JSON or HTML for operator inspection."""
+    data = diff_sessions(left, right)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data

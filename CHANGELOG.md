@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.18] - 2026-12-12
+
+Target release: v0.2.18
+
+- `diff --html` / `--out` — ReplayDiff JSON/HTML export (`dup.blackbox.diff/1`).
+- MCP `blackbox_diff` write path; packs may include `replay_diff.json` / `replay_diff.html`.
+
 ## [0.2.17] - 2026-12-12
 
 Target release: v0.2.17

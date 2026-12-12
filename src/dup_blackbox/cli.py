@@ -497,10 +497,28 @@ def cmd_cassette_import(args: argparse.Namespace) -> int:
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
-    from dup_blackbox.replay_diff import diff_sessions
+    from dup_blackbox.replay_diff import diff_sessions, write_diff
 
     left = SessionJournal.open(Path(args.left))
     right = SessionJournal.open(Path(args.right))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else left.root / ("replay_diff.html" if fmt == "html" else "replay_diff.json")
+        )
+        result = write_diff(left, right, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {result.get('format')}  written: {result.get('written')}  "
+                f"identical: {result.get('identical')}  ready=false"
+            )
+            print(result.get("honesty") or "")
+        return 0 if result.get("ok") else 1
+
     result = diff_sessions(left, right)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -843,6 +861,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("diff", help="Structural ReplayDiff of two sessions (≠ PASS)")
     s.add_argument("--left", required=True)
     s.add_argument("--right", required=True)
+    s.add_argument("--html", action="store_true", help="Write replay_diff.html (beside left)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_diff)
 
     s = sub.add_parser("lint", help="Honesty vocabulary lint (bans PASS/soak theatre)")
