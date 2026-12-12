@@ -1,0 +1,39 @@
+# START HERE — DUP BlackBox
+
+Local flight recorder for agent / MCP runs. **No cloud keys required.**
+
+## 60 seconds
+
+```bash
+pip install -e ".[dev]"
+blackbox doctor
+blackbox init --label demo
+# copy the printed session path, then:
+blackbox tool --session <path> --phase call --name demo --call-id c1
+blackbox tool --session <path> --phase result --name demo --call-id c1 --result "{\"ok\":true}"
+blackbox close --session <path>
+blackbox holes --session <path>
+blackbox seal --session <path>
+blackbox verify --session <path>
+```
+
+Console (loopback only):
+
+```bash
+blackbox ui
+# http://127.0.0.1:8765/
+```
+
+## Honesty
+
+- Seal / verify / hole map **≠ PASS** / **≠ soak** / **≠ authentic**
+- `ready` is always false in machine outputs
+- Sibling tools (Presenter, ProofPack, Roomba) stay separate MCP servers
+
+## MCP shim
+
+```bash
+dup-blackbox-mcp
+# or proxy an upstream:
+dup-blackbox-mcp --upstream -- python path/to/other_mcp.py
+```

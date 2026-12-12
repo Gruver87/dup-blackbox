@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DUP BlackBox — console 0.1.0</title>
+  <style>
+    :root {
+      --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
+      --accent:#3d9cf0; --checked:#67e8f9; --danger:#f07178; --warn:#f0b429; --line:#2c3a4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin:0; font-family:"Segoe UI", system-ui, sans-serif; color:var(--text);
+      background: radial-gradient(900px 420px at 8% -10%, #1a3050 0%, var(--bg) 55%);
+      min-height:100vh;
+    }
+    header { padding:1.2rem 1.5rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    h1 { margin:0; font-size:1.35rem; }
+    .sub { color:var(--muted); font-size:0.9rem; margin-top:0.25rem; }
+    main { padding:0 1.5rem 2rem; display:grid; gap:1rem; grid-template-columns:280px 1fr; }
+    @media (max-width:900px){ main { grid-template-columns:1fr; } }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1rem; }
+    button {
+      border:0; border-radius:8px; padding:0.45rem 0.8rem; font:inherit; cursor:pointer;
+      background:#243140; color:var(--text);
+    }
+    button.primary { background:var(--accent); color:#041018; font-weight:600; }
+    button:disabled { opacity:0.45; cursor:not-allowed; }
+    .pill { display:inline-flex; padding:2px 8px; border-radius:999px; font-size:0.72rem; border:1px solid var(--line); }
+    .pill.checked { color:var(--checked); border-color:rgba(103,232,249,0.45); }
+    .pill.err { color:var(--danger); border-color:rgba(240,113,120,0.45); }
+    ul.sessions { list-style:none; margin:0; padding:0; max-height:60vh; overflow:auto; }
+    ul.sessions li {
+      padding:0.55rem 0.6rem; border-radius:8px; border:1px solid transparent; cursor:pointer; margin-bottom:0.35rem;
+      font-size:0.82rem;
+    }
+    ul.sessions li:hover, ul.sessions li.active { border-color:var(--accent); background:#101820; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+    th, td { text-align:left; padding:0.35rem 0.4rem; border-bottom:1px solid var(--line); vertical-align:top; }
+    .st-satisfied { color:var(--checked); }
+    .st-contradicted { color:var(--danger); }
+    .st-unavailable { color:var(--muted); }
+    .ras { background:#101820; border:1px solid var(--line); border-radius:8px; padding:0.55rem 0.7rem; margin:0.35rem 0; font-size:0.82rem; }
+    .banner { background:#3a3218; border:1px solid #6b5a22; color:#f5e6b8; border-radius:10px; padding:0.7rem 1rem; }
+    #toast { position:fixed; right:1rem; bottom:1rem; background:#1a4a70; padding:0.7rem 1rem; border-radius:10px; display:none; max-width:90vw; }
+    #toast.on { display:block; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+  <header>
+    <div>
+      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.1.0</span></h1>
+      <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic</div>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <span id="healthPill" class="pill">…</span>
+      <button type="button" onclick="refreshSessions()">Refresh</button>
+      <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
+      <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
+      <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="sub" style="margin-bottom:0.5rem;">Sessions</div>
+      <ul class="sessions" id="sessionList"></ul>
+    </section>
+    <section class="panel">
+      <div class="banner" id="banner">Pick a session. checked = integrity observed — never a quality grade.</div>
+      <div id="meta" class="sub" style="margin:0.75rem 0;"></div>
+      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Hole map</h3>
+      <div id="holeCounts" class="sub">—</div>
+      <table>
+        <thead><tr><th>Rail</th><th>Status</th><th>Detail</th></tr></thead>
+        <tbody id="rails"></tbody>
+      </table>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">still_attackable</h3>
+      <div id="ras"></div>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Timeline</h3>
+      <table>
+        <thead><tr><th>#</th><th>Kind</th><th>Hash</th></tr></thead>
+        <tbody id="timeline"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+  let current = null;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "on";
+    setTimeout(() => { el.className = ""; }, 3500);
+  }
+  function setBusy(on) {
+    ["btnSeal","btnVerify","btnClose"].forEach(id => {
+      const b = document.getElementById(id);
+      if (!current) { b.disabled = true; return; }
+      b.disabled = !!on;
+    });
+  }
+  async function refreshHealth() {
+    try {
+      const r = await fetch("/api/health");
+      const d = await r.json();
+      const p = document.getElementById("healthPill");
+      p.className = "pill checked";
+      p.textContent = "console · v" + d.version + " · not PASS";
+    } catch (e) {
+      document.getElementById("healthPill").className = "pill err";
+      document.getElementById("healthPill").textContent = "offline";
+    }
+  }
+  async function refreshSessions() {
+    const r = await fetch("/api/sessions");
+    const d = await r.json();
+    const ul = document.getElementById("sessionList");
+    ul.innerHTML = "";
+    (d.sessions || []).forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = (s.session_id || "") + " · " + (s.status || "?");
+      if (s.label) li.textContent += " · " + s.label;
+      li.onclick = () => loadSession(s.path, li);
+      if (current === s.path) li.className = "active";
+      ul.appendChild(li);
+    });
+    if (!(d.sessions || []).length) {
+      const li = document.createElement("li");
+      li.textContent = "No sessions yet — run: blackbox init";
+      ul.appendChild(li);
+    }
+  }
+  async function loadSession(path, li) {
+    current = path;
+    document.querySelectorAll("#sessionList li").forEach(x => x.className = "");
+    if (li) li.className = "active";
+    setBusy(false);
+    const r = await fetch("/api/session?path=" + encodeURIComponent(path));
+    const d = await r.json();
+    if (!d.ok) { toast(d.error || "load failed"); return; }
+    document.getElementById("meta").textContent =
+      (d.meta.session_id || "") + " · status=" + (d.meta.status || "") +
+      " · residual=" + (d.holes.residual_count || 0) + " · ready=false";
+    const counts = d.holes.rail_counts || {};
+    document.getElementById("holeCounts").textContent =
+      "sat=" + (counts.satisfied||0) + " · cont=" + (counts.contradicted||0) +
+      " · unav=" + (counts.unavailable||0) + " · ≠ PASS";
+    const tb = document.getElementById("rails");
+    tb.innerHTML = "";
+    Object.keys(d.holes.rails || {}).sort().forEach(name => {
+      const rail = d.holes.rails[name];
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + name + "</td><td class=\"st-" + rail.status + "\">" + rail.status +
+        "</td><td>" + (rail.detail || "") + "</td>";
+      tb.appendChild(tr);
+    });
+    const ras = document.getElementById("ras");
+    ras.innerHTML = "";
+    (d.holes.still_attackable || []).forEach(row => {
+      const div = document.createElement("div");
+      div.className = "ras";
+      div.innerHTML = "<b style=\"color:var(--warn)\">" + (row.severity||"") + " · " + (row.id||"") +
+        "</b><div>" + (row.adversary_can||"") + "</div><div class=\"sub\">" + (row.because||"") + "</div>";
+      ras.appendChild(div);
+    });
+    const tl = document.getElementById("timeline");
+    tl.innerHTML = "";
+    (d.events || []).forEach(ev => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + ev.seq + "</td><td>" + ev.kind + "</td><td>" +
+        String(ev.event_hash||"").slice(0,16) + "…</td>";
+      tl.appendChild(tr);
+    });
+  }
+  async function post(path) {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const r = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: current })
+      });
+      const d = await r.json();
+      toast(d.ok ? (path + " ok · ready=false") : (d.error || "failed"));
+      await loadSession(current);
+      await refreshSessions();
+    } finally { setBusy(false); }
+  }
+  function doSeal() { return post("/api/seal"); }
+  function doVerify() { return post("/api/verify"); }
+  function doClose() { return post("/api/close"); }
+  refreshHealth();
+  refreshSessions();
+  </script>
+</body>
+</html>

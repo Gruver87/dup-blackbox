@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dup-blackbox"
+version = "0.1.0"
+description = "Local flight recorder for multi-MCP agent runs — hash-chained events, seal, hole map, replay."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Uladzimir Dabranski", email = "dup@dup-labs.local" }]
+keywords = ["mcp", "agent", "flight-recorder", "evidence", "fail-closed", "dup-labs"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+dup-blackbox = "dup_blackbox.cli:main"
+blackbox = "dup_blackbox.cli:main"
+dup-blackbox-mcp = "dup_blackbox.mcp_shim:main"
+
+[project.urls]
+Homepage = "https://github.com/Gruver87/dup-blackbox"
+Repository = "https://github.com/Gruver87/dup-blackbox"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dup_blackbox = ["dashboard/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

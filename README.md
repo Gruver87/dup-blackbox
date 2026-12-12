@@ -1,0 +1,78 @@
+# DUP BlackBox
+
+<p align="center">
+  <strong>Local flight recorder for multi-MCP agent runs</strong><br/>
+  Hash-chained events · seal · hole map · replay timeline
+</p>
+
+[![CI](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.0**
+
+> Not PASS. Not soak. Not authentic. Not C2PA.  
+> A green chain / seal means **these bytes were observed** — never that a mission is ready.
+
+## Why
+
+Agents call many MCP tools. When something fails (or “succeeds”), you get chat residue — not a sealed timeline. **BlackBox** records tool calls as an append-only hash chain, builds a **hole map** of what the journal still cannot prove, and seals digests locally.
+
+Sibling products stay separate:
+
+| Product | Role |
+|---------|------|
+| [`dup-presenter`](https://github.com/Gruver87/dup-presenter) | Local video engine |
+| [`dup-proofpack`](https://github.com/Gruver87/dup-proofpack) | Content-seal + RAS (optional later bridge) |
+| [`dup-agent-roomba`](https://github.com/Gruver87/dup-agent-roomba) | AI junk cleaner |
+| **dup-blackbox** | Agent/MCP flight recorder |
+
+No MCP merge. No external audit required to run. No cloud keys for the happy path.
+
+## Install
+
+```bash
+git clone https://github.com/Gruver87/dup-blackbox.git
+cd dup-blackbox
+pip install -e ".[dev]"
+```
+
+## Quick start
+
+```bash
+blackbox doctor
+blackbox init --label demo
+# use printed session path:
+blackbox tool --session <path> --phase call --name demo --call-id c1
+blackbox tool --session <path> --phase result --name demo --call-id c1 --result "{\"ok\":true}"
+blackbox close --session <path>
+blackbox holes --session <path>
+blackbox seal --session <path>
+blackbox verify --session <path>
+blackbox ui   # http://127.0.0.1:8765/
+```
+
+Beginner path: [`docs/START_HERE.md`](docs/START_HERE.md).
+
+## MCP shim
+
+```bash
+dup-blackbox-mcp
+# or record an upstream MCP without merging catalogs:
+dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
+```
+
+Default profile exposes `blackbox_doctor` + `blackbox_holes` only.
+
+## Honesty contract
+
+| Signal | Means |
+|--------|--------|
+| `verify ok=true` | Digests matched |
+| `.pill.checked` / satisfied rail | Observed integrity |
+| `ready` | **Always false** in machine output |
+| Hole map | Residual attack surface — not a grade |
+
+## License
+
+MIT

@@ -1,0 +1,157 @@
+"""Loopback-only console for BlackBox sessions."""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from dup_blackbox import __version__
+from dup_blackbox.holes import build_hole_map
+from dup_blackbox.journal import SessionJournal
+from dup_blackbox.seal import seal_session, verify_session
+
+STATIC = Path(__file__).resolve().parent / "static"
+
+
+class Handler(BaseHTTPRequestHandler):
+    sessions_root: Path = Path.home() / ".dup-blackbox" / "sessions"
+
+    def log_message(self, fmt: str, *args) -> None:  # noqa: A003
+        return
+
+    def _json(self, code: int, data: dict) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _file(self, path: Path) -> None:
+        if not path.is_file():
+            self.send_error(404)
+            return
+        data = path.read_bytes()
+        ctype = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path in ("/", "/index.html"):
+            self._file(STATIC / "index.html")
+            return
+        if path == "/api/health":
+            self._json(
+                200,
+                {
+                    "ok": True,
+                    "version": __version__,
+                    "ready": False,
+                    "honesty": "Health is process liveness — not PASS.",
+                },
+            )
+            return
+        if path == "/api/sessions":
+            root = self.sessions_root
+            items = []
+            if root.is_dir():
+                for child in sorted(root.iterdir(), reverse=True):
+                    if (child / "session.json").is_file():
+                        try:
+                            meta = json.loads((child / "session.json").read_text(encoding="utf-8"))
+                        except (OSError, json.JSONDecodeError):
+                            meta = {}
+                        items.append(
+                            {
+                                "path": str(child),
+                                "session_id": meta.get("session_id") or child.name,
+                                "status": meta.get("status"),
+                                "label": meta.get("label"),
+                            }
+                        )
+            self._json(200, {"ok": True, "sessions": items, "ready": False})
+            return
+        if path == "/api/session":
+            qs = parse_qs(parsed.query)
+            sp = (qs.get("path") or [""])[0]
+            if not sp:
+                self._json(400, {"ok": False, "error": "path required"})
+                return
+            try:
+                journal = SessionJournal.open(Path(sp))
+                holes = build_hole_map(journal)
+                events = [e.to_dict() for e in journal.iter_events()]
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "meta": journal.read_meta(),
+                        "events": events,
+                        "holes": holes,
+                        "ready": False,
+                    },
+                )
+            except Exception as exc:  # noqa: BLE001
+                self._json(400, {"ok": False, "error": str(exc), "ready": False})
+            return
+        self.send_error(404)
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            body = json.loads(raw.decode("utf-8") or "{}")
+        except json.JSONDecodeError:
+            self._json(400, {"ok": False, "error": "invalid JSON"})
+            return
+        sp = str(body.get("path") or "")
+        if not sp:
+            self._json(400, {"ok": False, "error": "path required"})
+            return
+        try:
+            journal = SessionJournal.open(Path(sp))
+            if parsed.path == "/api/seal":
+                seal = seal_session(journal)
+                self._json(200, {"ok": True, "seal": seal, "ready": False})
+                return
+            if parsed.path == "/api/verify":
+                result = verify_session(journal)
+                self._json(200 if result.get("ok") else 422, result)
+                return
+            if parsed.path == "/api/close":
+                journal.append("session.close", {"reason": "console"})
+                meta = journal.read_meta()
+                if meta.get("status") != "sealed":
+                    meta["status"] = "closed"
+                    journal.write_meta(meta)
+                self._json(200, {"ok": True, "status": meta.get("status"), "ready": False})
+                return
+        except Exception as exc:  # noqa: BLE001
+            self._json(400, {"ok": False, "error": str(exc), "ready": False})
+            return
+        self.send_error(404)
+
+
+def serve(*, host: str = "127.0.0.1", port: int = 8765, sessions_root: Path | None = None) -> int:
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise SystemExit("console binds loopback only (fail-closed)")
+    Handler.sessions_root = (sessions_root or (Path.home() / ".dup-blackbox" / "sessions")).resolve()
+    Handler.sessions_root.mkdir(parents=True, exist_ok=True)
+    httpd = ThreadingHTTPServer((host, port), Handler)
+    print(f"DUP BlackBox console v{__version__} → http://{host}:{port}/")
+    print(f"sessions: {Handler.sessions_root}")
+    print("honesty: UI liveness ≠ PASS / ≠ soak")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    return 0

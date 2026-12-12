@@ -1,0 +1,245 @@
+"""DUP BlackBox CLI."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from dup_blackbox import __version__
+from dup_blackbox.errors import BlackBoxError
+from dup_blackbox.holes import build_hole_map
+from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.seal import seal_session, verify_session
+
+DEFAULT_SESSIONS = Path.home() / ".dup-blackbox" / "sessions"
+
+
+def _out(data: dict, *, as_json: bool) -> int:
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        for k, v in data.items():
+            if k in {"proves", "does_not_prove", "still_attackable", "rails", "assets", "mismatches"}:
+                continue
+            print(f"{k}: {v}")
+    return 0 if data.get("ok", True) is not False else 1
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    base = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    journal = SessionJournal.create(base, label=args.label or "", agent=args.agent or "")
+    return _out(
+        {
+            "ok": True,
+            "session": str(journal.root),
+            "session_id": journal.read_meta()["session_id"],
+            "honesty": "Recording started — not PASS.",
+        },
+        as_json=args.json,
+    )
+
+
+def cmd_event(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    payload = {}
+    if args.payload:
+        payload = json.loads(args.payload)
+    if args.digest_of:
+        payload["digest"] = digest_payload(json.loads(args.digest_of))
+    ev = journal.append(args.kind, payload)
+    return _out({"ok": True, "seq": ev.seq, "event_hash": ev.event_hash, "kind": ev.kind}, as_json=args.json)
+
+
+def cmd_tool(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    call_id = args.call_id or f"c{journal.verify_chain()['events'] + 1}"
+    if args.phase == "call":
+        ev = journal.append(
+            "mcp.tools.call",
+            {
+                "call_id": call_id,
+                "name": args.name,
+                "arguments_digest": digest_payload(json.loads(args.arguments or "{}")),
+            },
+        )
+    else:
+        ev = journal.append(
+            "mcp.tools.result",
+            {
+                "call_id": call_id,
+                "name": args.name,
+                "is_error": bool(args.is_error),
+                "result_digest": digest_payload(json.loads(args.result or "{}")),
+            },
+        )
+    return _out({"ok": True, "seq": ev.seq, "call_id": call_id, "event_hash": ev.event_hash}, as_json=args.json)
+
+
+def cmd_close(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    ev = journal.append("session.close", {"reason": args.reason or "operator"})
+    meta = journal.read_meta()
+    if meta.get("status") != "sealed":
+        meta["status"] = "closed"
+        journal.write_meta(meta)
+    return _out({"ok": True, "seq": ev.seq, "status": meta.get("status")}, as_json=args.json)
+
+
+def cmd_holes(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    holes = build_hole_map(journal)
+    if args.json:
+        print(json.dumps(holes, ensure_ascii=False, indent=2))
+    else:
+        print(f"residual_count: {holes['residual_count']}")
+        print(f"rail_counts: {holes['rail_counts']}")
+        print("proves:")
+        for p in holes["proves"]:
+            print(f"  + {p}")
+        print("does_not_prove:")
+        for p in holes["does_not_prove"]:
+            print(f"  - {p}")
+        print("still_attackable:")
+        for r in holes["still_attackable"]:
+            print(f"  ! [{r.get('severity')}] {r.get('id')}: {r.get('adversary_can')}")
+        print(holes["honesty"])
+    return 0
+
+
+def cmd_seal(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    seal = seal_session(journal)
+    return _out(
+        {
+            "ok": True,
+            "seal_sha256": seal["seal_sha256"],
+            "events": seal["events"],
+            "residual_count": seal["residual_count"],
+            "ready": False,
+            "honesty": seal["honesty"],
+            "path": str(journal.root / "seal.json"),
+        },
+        as_json=args.json,
+    )
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    result = verify_session(journal)
+    return _out(result, as_json=args.json)
+
+
+def cmd_timeline(args: argparse.Namespace) -> int:
+    journal = SessionJournal.open(Path(args.session))
+    rows = [
+        {"seq": e.seq, "ts": e.ts, "kind": e.kind, "payload": e.payload, "event_hash": e.event_hash[:16]}
+        for e in journal.iter_events()
+    ]
+    if args.json:
+        print(json.dumps({"ok": True, "events": rows, "ready": False}, ensure_ascii=False, indent=2))
+    else:
+        for r in rows:
+            print(f"{r['seq']:4d}  {r['kind']:<22}  {r['event_hash']}…")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    data = {
+        "ok": True,
+        "version": __version__,
+        "default_sessions": str(DEFAULT_SESSIONS),
+        "honesty": "Doctor is inventory only — not PASS / not soak.",
+        "ready": False,
+    }
+    return _out(data, as_json=args.json)
+
+
+def cmd_ui(args: argparse.Namespace) -> int:
+    from dup_blackbox.dashboard.server import serve
+
+    return serve(host=args.host, port=args.port, sessions_root=Path(args.dir) if args.dir else DEFAULT_SESSIONS)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="dup-blackbox", description="DUP BlackBox — local MCP flight recorder")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("doctor", help="Inventory / version")
+    s.set_defaults(func=cmd_doctor)
+
+    s = sub.add_parser("init", help="Create a new recording session")
+    s.add_argument("--dir", default="", help="Sessions root (default ~/.dup-blackbox/sessions)")
+    s.add_argument("--label", default="")
+    s.add_argument("--agent", default="")
+    s.set_defaults(func=cmd_init)
+
+    s = sub.add_parser("event", help="Append a raw event")
+    s.add_argument("--session", required=True)
+    s.add_argument("--kind", required=True)
+    s.add_argument("--payload", default="")
+    s.add_argument("--digest-of", default="", dest="digest_of")
+    s.set_defaults(func=cmd_event)
+
+    s = sub.add_parser("tool", help="Record mcp.tools.call or result")
+    s.add_argument("--session", required=True)
+    s.add_argument("--phase", choices=["call", "result"], required=True)
+    s.add_argument("--name", required=True)
+    s.add_argument("--call-id", default="", dest="call_id")
+    s.add_argument("--arguments", default="{}")
+    s.add_argument("--result", default="{}")
+    s.add_argument("--is-error", action="store_true", dest="is_error")
+    s.set_defaults(func=cmd_tool)
+
+    s = sub.add_parser("close", help="Append session.close")
+    s.add_argument("--session", required=True)
+    s.add_argument("--reason", default="")
+    s.set_defaults(func=cmd_close)
+
+    s = sub.add_parser("holes", help="Print hole map (not PASS)")
+    s.add_argument("--session", required=True)
+    s.set_defaults(func=cmd_holes)
+
+    s = sub.add_parser("seal", help="Seal session digests")
+    s.add_argument("--session", required=True)
+    s.set_defaults(func=cmd_seal)
+
+    s = sub.add_parser("verify", help="Verify seal + chain")
+    s.add_argument("--session", required=True)
+    s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("timeline", help="List events")
+    s.add_argument("--session", required=True)
+    s.set_defaults(func=cmd_timeline)
+
+    s = sub.add_parser("ui", help="Local console (loopback)")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--dir", default="")
+    s.set_defaults(func=cmd_ui)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except BlackBoxError as exc:
+        err = {"ok": False, "error": str(exc), "ready": False}
+        if getattr(args, "json", False):
+            print(json.dumps(err, ensure_ascii=False, indent=2), file=sys.stderr)
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    except json.JSONDecodeError as exc:
+        print(f"ERROR: invalid JSON: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
