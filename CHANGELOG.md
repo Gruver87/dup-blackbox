@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.53] - 2026-12-12
+
+Target release: v0.2.53
+
+- Seal also writes `notes.json`/`html` and reports `notes_count` in `exports`.
+- Console Seal/Close toast shows notes count.
+
 ## [0.2.52] - 2026-12-12
 
 Target release: v0.2.52

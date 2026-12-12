@@ -18,7 +18,8 @@ blackbox seal --session <path>
 # seal also writes inspection exports (not seal assets):
 #   hole_map.html, readiness.html/json, manifest.html, report.html/json,
 #   verify.html/json, cassette.json/html (JSON importable; HTML not),
-#   timeline.json/html (observation order — not readiness)
+#   timeline.json/html (observation order — not readiness),
+#   notes.json/html (annotation inventory only)
 blackbox verify --session <path>
 blackbox manifest --session <path>   # inventory only — ≠ PASS
 blackbox health                      # liveness + shallow counts — ≠ doctor --deep

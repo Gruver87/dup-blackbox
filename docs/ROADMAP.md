@@ -64,6 +64,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Seal also exports cassette.json/html; console Seal toast shows verify_ok
 - Seal also exports timeline.json/html; console Close toast shows status/verify_ok
 - `notes` / MCP `blackbox_notes` / console Notes list-export (annotation ≠ PASS)
+- Seal also exports notes.json/html + notes_count; console toast shows count
 
 ## Next (optional, not scheduled)
 

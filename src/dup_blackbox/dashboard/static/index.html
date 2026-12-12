@@ -334,7 +334,8 @@
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
       toast(
         "seal ok · verify_ok=" + !!ex.verify_ok +
-        " · cassette · exports · ready=false" + packBit
+        " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
+        " · exports · ready=false" + packBit
       );
       await loadSession(current);
       await refreshSessions();
@@ -360,7 +361,9 @@
       const ex = (d.seal && d.seal.exports) || {};
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
       const sealBit = sealed
-        ? (" · sealed · verify_ok=" + !!ex.verify_ok + " · timeline · exports")
+        ? (" · sealed · verify_ok=" + !!ex.verify_ok +
+           " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
+           " · exports")
         : (" · status=" + (d.status || "closed"));
       toast("close ok" + sealBit + " · ready=false" + packBit);
       await loadSession(current);
