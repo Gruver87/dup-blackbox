@@ -158,8 +158,33 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_report",
-            "description": "Operator summary for the active session. Not PASS / not readiness.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": (
+                "Operator summary for the active session. Not PASS / not readiness. "
+                "Optional html/out write."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_cassette",
+            "description": (
+                "Export inspection cassette for the active session. "
+                "JSON is importable; HTML is inspection-only. Cassette ≠ PASS / ≠ live replay."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_diff",
@@ -485,9 +510,35 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             limit=limit,
         )
     if name == "blackbox_report":
-        from dup_blackbox.report import build_report
+        from pathlib import Path as _Path
 
+        from dup_blackbox.report import build_report, write_report
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("report.html" if fmt == "html" else "report.json")
+            )
+            return write_report(recorder.journal, dest, fmt=fmt)
         return build_report(recorder.journal)
+    if name == "blackbox_cassette":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.cassette import export_cassette
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        fmt = "html" if want_html or (out and out.lower().endswith(".html")) else "json"
+        dest = (
+            _Path(out)
+            if out
+            else recorder.journal.root / ("cassette.html" if fmt == "html" else "cassette.json")
+        )
+        return export_cassette(recorder.journal, dest, fmt=fmt)
     if name == "blackbox_diff":
         from pathlib import Path as _Path
 

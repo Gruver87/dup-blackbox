@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.30] - 2026-12-12
+
+Target release: v0.2.30
+
+- MCP `blackbox_report` optional `html`/`out` write (parity with CLI/console).
+- MCP `blackbox_cassette` — cassette export (JSON importable / HTML inspection-only).
+
 ## [0.2.29] - 2026-12-12
 
 Target release: v0.2.29

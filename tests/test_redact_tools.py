@@ -46,6 +46,8 @@ class TestRedactTools(unittest.TestCase):
         names = {t["name"] for t in tools}
         self.assertIn("blackbox_doctor", names)
         self.assertIn("blackbox_pack", names)
+        self.assertIn("blackbox_cassette", names)
+        self.assertIn("blackbox_report", names)
         self.assertGreaterEqual(len(tools), 10)
         catalog = build_tools_catalog()
         self.assertEqual(catalog.get("schema"), "dup.blackbox.tools/1")

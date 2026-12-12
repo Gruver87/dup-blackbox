@@ -41,6 +41,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `policy` / `lint --html` / `--out` inspection reports
 - `tools` / `query --html` / `--out` catalog + index reports
 - Console Doctor; `cassette-export --html` (inspection-only)
+- MCP `blackbox_report` html/out; MCP `blackbox_cassette`
 
 ## Next (optional, not scheduled)
 
