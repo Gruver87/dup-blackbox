@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.51] - 2026-12-12
+
+Target release: v0.2.51
+
+- Seal also writes `timeline.json`/`html` (observation order — not readiness).
+- Console Close/Close+Seal(+Pack) toast shows status / `verify_ok` / pack path.
+
 ## [0.2.50] - 2026-12-12
 
 Target release: v0.2.50

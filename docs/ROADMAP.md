@@ -62,6 +62,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Seal also exports manifest.html + report.html/json (inspection only)
 - Seal also exports verify.html/json; CLI/MCP seal returns `exports`
 - Seal also exports cassette.json/html; console Seal toast shows verify_ok
+- Seal also exports timeline.json/html; console Close toast shows status/verify_ok
 
 ## Next (optional, not scheduled)
 

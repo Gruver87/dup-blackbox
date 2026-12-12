@@ -73,6 +73,7 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     from dup_blackbox.holes import render_html as render_holes_html
     from dup_blackbox.manifest import write_manifest
     from dup_blackbox.report import write_report
+    from dup_blackbox.timeline import write_timeline
 
     man = write_manifest(journal, journal.root / "manifest.json")
     man_html = write_manifest(journal, journal.root / "manifest.html", fmt="html")
@@ -93,6 +94,8 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     verify_json = write_verify(journal, journal.root / "verify.json", fmt="json")
     cass_json = export_cassette(journal, journal.root / "cassette.json", fmt="json")
     cass_html = export_cassette(journal, journal.root / "cassette.html", fmt="html")
+    tl_json = write_timeline(journal, journal.root / "timeline.json", fmt="json")
+    tl_html = write_timeline(journal, journal.root / "timeline.html", fmt="html")
     seal["exports"] = {
         "hole_map_html": str(holes_html),
         "manifest_html": man_html.get("written"),
@@ -105,11 +108,14 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "verify_ok": bool(verify_html.get("ok")),
         "cassette_json": cass_json.get("written"),
         "cassette_html": cass_html.get("written"),
+        "timeline_json": tl_json.get("written"),
+        "timeline_html": tl_html.get("written"),
         "ready": False,
         "honesty": (
             "Post-seal HTML/JSON exports are inspection only — not seal assets. "
             "ready remains false. Seal ≠ PASS. verify_ok ≠ PASS. "
-            "cassette.json is importable; cassette.html is not."
+            "cassette.json is importable; cassette.html is not. "
+            "timeline is observation order — not a readiness grade."
         ),
     }
     return seal

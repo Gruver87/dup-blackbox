@@ -341,9 +341,33 @@
   }
   function doSealPack() { return doSeal({ pack: true }); }
   function doVerify() { return post("/api/verify", { format: "html" }); }
-  function doClose() { return post("/api/close"); }
-  function doCloseSeal() { return post("/api/close", { seal: true }); }
-  function doCloseSealPack() { return post("/api/close", { seal: true, pack: true }); }
+  async function doClose(extra) {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/close", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ path: current }, extra || {}))
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        toast(d.error || "close failed");
+        return;
+      }
+      const sealed = d.status === "sealed";
+      const ex = (d.seal && d.seal.exports) || {};
+      const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
+      const sealBit = sealed
+        ? (" · sealed · verify_ok=" + !!ex.verify_ok + " · timeline · exports")
+        : (" · status=" + (d.status || "closed"));
+      toast("close ok" + sealBit + " · ready=false" + packBit);
+      await loadSession(current);
+      await refreshSessions();
+    } finally { setBusy(false); }
+  }
+  function doCloseSeal() { return doClose({ seal: true }); }
+  function doCloseSealPack() { return doClose({ seal: true, pack: true }); }
   function doCassette() { return post("/api/cassette", { format: "html" }); }
   function doReport() { return post("/api/report", { format: "html" }); }
   function _tlFilters() {

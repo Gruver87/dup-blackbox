@@ -33,6 +33,8 @@ class TestSealManifestClose(unittest.TestCase):
             self.assertTrue((j.root / "verify.json").is_file())
             self.assertTrue((j.root / "cassette.json").is_file())
             self.assertTrue((j.root / "cassette.html").is_file())
+            self.assertTrue((j.root / "timeline.json").is_file())
+            self.assertTrue((j.root / "timeline.html").is_file())
             exports = seal.get("exports") or {}
             self.assertFalse(exports.get("ready"))
             self.assertTrue(exports.get("verify_ok"))
@@ -41,6 +43,8 @@ class TestSealManifestClose(unittest.TestCase):
             self.assertIn("verify.html", str(exports.get("verify_html") or ""))
             self.assertIn("cassette.json", str(exports.get("cassette_json") or ""))
             self.assertIn("cassette.html", str(exports.get("cassette_html") or ""))
+            self.assertIn("timeline.json", str(exports.get("timeline_json") or ""))
+            self.assertIn("timeline.html", str(exports.get("timeline_html") or ""))
             holes_html = (j.root / "hole_map.html").read_text(encoding="utf-8")
             self.assertIn("ready=false", holes_html)
             ready_html = (j.root / "readiness.html").read_text(encoding="utf-8")
