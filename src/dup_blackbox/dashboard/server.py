@@ -15,7 +15,7 @@ from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.report import build_report, write_report
+from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session
 
 STATIC = Path(__file__).resolve().parent / "static"
