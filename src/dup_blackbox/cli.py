@@ -185,6 +185,32 @@ def cmd_timeline(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_watch(args: argparse.Namespace) -> int:
+    from dup_blackbox.watch import watch_session
+
+    journal = SessionJournal.open(Path(args.session))
+    count = 0
+    try:
+        for ev in watch_session(
+            journal,
+            poll_sec=float(args.poll),
+            max_events=int(args.max_events or 0),
+            once=bool(args.once),
+        ):
+            count += 1
+            if args.json:
+                print(json.dumps(ev, ensure_ascii=False))
+            else:
+                print(f"{ev.get('seq'):>4}  {ev.get('kind'):<22}  {str(ev.get('event_hash') or '')[:16]}…")
+    except KeyboardInterrupt:
+        pass
+    if args.json:
+        print(json.dumps({"ok": True, "ready": False, "emitted": count, "honesty": "watch ended"}, ensure_ascii=False))
+    else:
+        print(f"emitted: {count}  ready=false")
+    return 0
+
+
 def cmd_tools(args: argparse.Namespace) -> int:
     from dup_blackbox.mcp_shim import _stub_tools
 
@@ -483,6 +509,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("tools", help="List stable MCP stub tool names (≠ PASS)")
     s.set_defaults(func=cmd_tools)
+
+    s = sub.add_parser("watch", help="Tail session events.jsonl (inspection only)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--poll", type=float, default=0.5, help="Poll interval seconds")
+    s.add_argument("--max-events", type=int, default=0, dest="max_events", help="Stop after N new events")
+    s.add_argument("--once", action="store_true", help="Emit current backlog then exit")
+    s.set_defaults(func=cmd_watch)
 
     s = sub.add_parser("init", help="Create a new recording session")
     s.add_argument("--dir", default="", help="Sessions root (default ~/.dup-blackbox/sessions)")

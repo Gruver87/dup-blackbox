@@ -18,7 +18,7 @@ from typing import Any
 
 from dup_blackbox import __version__
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.policy import RateLimiter, limiter_from_policy
+from dup_blackbox.policy import RateLimiter, ToolDenyList, limiter_from_policy
 from dup_blackbox.redact import digest_safe_payload
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
@@ -172,14 +172,21 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         except ClaimError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_seal":
+        from dup_blackbox.index import upsert_session
         from dup_blackbox.seal import seal_session
 
         seal = seal_session(recorder.journal)
+        index_note: dict[str, Any] | None = None
+        try:
+            index_note = upsert_session(recorder.journal)
+        except Exception as exc:  # noqa: BLE001 — seal already committed; index is cache-only
+            index_note = {"ok": False, "error": str(exc), "ready": False}
         return {
             "ok": True,
             "seal_sha256": seal.get("seal_sha256"),
             "events": seal.get("events"),
             "residual_count": seal.get("residual_count"),
+            "index": index_note,
             "ready": False,
             "honesty": seal.get("honesty"),
         }
@@ -268,7 +275,48 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 
-def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
+def _soft_refuse(
+    recorder: Recorder,
+    *,
+    sealed: bool,
+    req_id: Any,
+    name: str,
+    reason: str,
+    policy: dict[str, Any],
+) -> None:
+    if not sealed:
+        recorder.event(
+            "policy.refuse",
+            {
+                "reason": reason,
+                "name": name,
+                "ready": False,
+                **{k: policy.get(k) for k in ("pattern", "count", "max_calls") if k in policy},
+            },
+        )
+    data = {
+        "ok": False,
+        "error": f"refuse: soft {reason}",
+        "policy": policy,
+        "ready": False,
+    }
+    _write(
+        {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False, indent=2)}],
+                "isError": True,
+            },
+        }
+    )
+
+
+def serve_stub(
+    recorder: Recorder,
+    limiter: RateLimiter | None = None,
+    deny: ToolDenyList | None = None,
+) -> int:
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -305,40 +353,28 @@ def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
             if not isinstance(arguments, dict):
                 arguments = {}
             sealed = recorder.journal.read_meta().get("status") == "sealed"
+            if deny is not None:
+                denied = deny.check(name)
+                if not denied.get("allowed"):
+                    _soft_refuse(
+                        recorder,
+                        sealed=sealed,
+                        req_id=req_id,
+                        name=name,
+                        reason="tool_deny",
+                        policy=denied,
+                    )
+                    continue
             if limiter is not None:
                 decision = limiter.allow()
                 if not decision.get("allowed"):
-                    if not sealed:
-                        recorder.event(
-                            "policy.refuse",
-                            {
-                                "reason": "rate_limit",
-                                "name": name,
-                                "count": decision.get("count"),
-                                "max_calls": decision.get("max_calls"),
-                                "ready": False,
-                            },
-                        )
-                    data = {
-                        "ok": False,
-                        "error": "refuse: soft rate-limit",
-                        "policy": decision,
-                        "ready": False,
-                    }
-                    _write(
-                        {
-                            "jsonrpc": "2.0",
-                            "id": req_id,
-                            "result": {
-                                "content": [
-                                    {
-                                        "type": "text",
-                                        "text": json.dumps(data, ensure_ascii=False, indent=2),
-                                    }
-                                ],
-                                "isError": True,
-                            },
-                        }
+                    _soft_refuse(
+                        recorder,
+                        sealed=sealed,
+                        req_id=req_id,
+                        name=name,
+                        reason="rate_limit",
+                        policy=decision,
                     )
                     continue
             if sealed and name == "blackbox_seal":
@@ -433,7 +469,10 @@ def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
 
 
 def serve_upstream(
-    recorder: Recorder, upstream: list[str], limiter: RateLimiter | None = None
+    recorder: Recorder,
+    upstream: list[str],
+    limiter: RateLimiter | None = None,
+    deny: ToolDenyList | None = None,
 ) -> int:
     """Line-proxy to upstream MCP; record tools/call + tools result envelopes."""
     proc = subprocess.Popen(
@@ -487,41 +526,29 @@ def serve_upstream(
         if req.get("method") == "tools/call":
             params = req.get("params") or {}
             name = str(params.get("name") or "")
+            sealed = recorder.journal.read_meta().get("status") == "sealed"
+            if deny is not None:
+                denied = deny.check(name)
+                if not denied.get("allowed"):
+                    _soft_refuse(
+                        recorder,
+                        sealed=sealed,
+                        req_id=req.get("id"),
+                        name=name,
+                        reason="tool_deny",
+                        policy=denied,
+                    )
+                    continue
             if limiter is not None:
                 decision = limiter.allow()
                 if not decision.get("allowed"):
-                    sealed = recorder.journal.read_meta().get("status") == "sealed"
-                    if not sealed:
-                        recorder.event(
-                            "policy.refuse",
-                            {
-                                "reason": "rate_limit",
-                                "name": name,
-                                "count": decision.get("count"),
-                                "max_calls": decision.get("max_calls"),
-                                "ready": False,
-                            },
-                        )
-                    data = {
-                        "ok": False,
-                        "error": "refuse: soft rate-limit",
-                        "policy": decision,
-                        "ready": False,
-                    }
-                    _write(
-                        {
-                            "jsonrpc": "2.0",
-                            "id": req.get("id"),
-                            "result": {
-                                "content": [
-                                    {
-                                        "type": "text",
-                                        "text": json.dumps(data, ensure_ascii=False, indent=2),
-                                    }
-                                ],
-                                "isError": True,
-                            },
-                        }
+                    _soft_refuse(
+                        recorder,
+                        sealed=sealed,
+                        req_id=req.get("id"),
+                        name=name,
+                        reason="rate_limit",
+                        policy=decision,
                     )
                     continue
             call_id = uuid.uuid4().hex[:12]
@@ -568,6 +595,12 @@ def main(argv: list[str] | None = None) -> int:
         default=60.0,
         help="Rate-limit window seconds (default 60)",
     )
+    ap.add_argument(
+        "--deny-tool",
+        action="append",
+        default=[],
+        help="Soft-deny tool name or fnmatch pattern (repeatable; never a hard ban)",
+    )
     ap.add_argument("--upstream", nargs=argparse.REMAINDER, help="Upstream MCP command after --")
     args = ap.parse_args(argv)
 
@@ -587,13 +620,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         limiter = limiter_from_policy(args.policy)
+    deny = ToolDenyList(args.deny_tool or [])
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]
     try:
         if upstream:
-            return serve_upstream(recorder, upstream, limiter=limiter)
-        return serve_stub(recorder, limiter=limiter)
+            return serve_upstream(recorder, upstream, limiter=limiter, deny=deny)
+        return serve_stub(recorder, limiter=limiter, deny=deny)
     finally:
         meta = journal.read_meta()
         if meta.get("status") == "recording":

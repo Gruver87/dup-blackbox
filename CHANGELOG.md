@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3] - 2026-12-12
+
+Target release: v0.2.3
+
+- MCP `--deny-tool` patterns (soft refuse / `policy.refuse`, never hard ban).
+- `watch` — tail `events.jsonl` (`--once` for backlog).
+- MCP `blackbox_seal` auto-upserts SQLite index after seal.
+
 ## [0.2.2] - 2026-12-12
 
 Target release: v0.2.2

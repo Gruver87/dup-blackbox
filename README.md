@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.2**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.3**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -80,8 +80,13 @@ dup-blackbox-mcp
 dup-blackbox-mcp --policy default   # 120/min
 dup-blackbox-mcp --policy strict    # 30/min
 dup-blackbox-mcp --policy off
+dup-blackbox-mcp --deny-tool 'dangerous.*' --deny-tool 'legacy.wipe'
 # or record an upstream MCP without merging catalogs:
 dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
+```
+
+```bash
+blackbox watch --session <path> --once
 ```
 
 Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox_claim`,

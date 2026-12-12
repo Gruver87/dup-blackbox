@@ -72,6 +72,13 @@ blackbox report --session <path> --html
 
 Operator summary only — not PASS / not readiness.
 
+## Watch
+
+```bash
+blackbox watch --session <path> --once
+blackbox watch --session <path> --poll 0.5
+```
+
 ## Pack / prune
 
 ```bash
