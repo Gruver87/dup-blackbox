@@ -87,10 +87,10 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ## Blocked (operator action — not closable from tip alone)
 
-### 1) Presenter BlackBox media release + Tripo GLB
+### 1) Presenter BlackBox media release
 
-- Done on disk: Grok card `card-dup-blackbox.png`, emblem crop, HD orbits `dup_11_blackbox_{,b_}hd.mp4`, decks wired to `cinema_clip`.
-- Remaining: interactive Tripo bake (`egress_approve` → `hero_capture_paid.py --bake --ids dup-blackbox`); full deck render + Media QA `hard_fails=0`; media release tag.
+- Done on disk: Grok card/emblem, HD `dup_11_*`, Tripo GLB `capture/dup-blackbox.glb`.
+- Remaining: full deck render + Media QA `hard_fails=0` → media release tag.
 - Do **not** borrow `dup_09_*` / Roomba plates.
 
 ### 2) PyPI Trusted Publisher first publish
