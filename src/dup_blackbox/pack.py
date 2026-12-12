@@ -25,6 +25,8 @@ INCLUDE_NAMES = (
     "report.json",
     "report.html",
     "manifest.json",
+    "timeline.json",
+    "timeline.html",
 )
 
 PACK_SCHEMA = "dup.blackbox.pack/1"

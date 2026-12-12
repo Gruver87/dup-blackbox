@@ -237,7 +237,7 @@ def _stub_tools() -> list[dict[str, Any]]:
         {
             "name": "blackbox_timeline",
             "description": (
-                "List active-session events (optional kind fnmatch, limit, since_seq). "
+                "List/export active-session events (kind/limit/since_seq; optional html write). "
                 "Timeline ≠ PASS."
             ),
             "inputSchema": {
@@ -246,6 +246,8 @@ def _stub_tools() -> list[dict[str, Any]]:
                     "kind": {"type": "string"},
                     "limit": {"type": "integer"},
                     "since_seq": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -483,16 +485,36 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             deep=bool(args.get("deep")),
         )
     if name == "blackbox_timeline":
-        from dup_blackbox.timeline import build_timeline
+        from pathlib import Path as _Path
+
+        from dup_blackbox.timeline import build_timeline, write_timeline
 
         try:
             limit = int(args.get("limit") or 0)
             since_seq = int(args.get("since_seq") or 0)
         except (TypeError, ValueError):
             return {"ok": False, "error": "refuse: limit/since_seq must be int", "ready": False}
+        kind = str(args.get("kind") or "")
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("timeline.html" if fmt == "html" else "timeline.json")
+            )
+            return write_timeline(
+                recorder.journal,
+                dest,
+                fmt=fmt,
+                kind=kind,
+                limit=limit,
+                since_seq=since_seq,
+            )
         return build_timeline(
             recorder.journal,
-            kind=str(args.get("kind") or ""),
+            kind=kind,
             limit=limit,
             since_seq=since_seq,
             hash_chars=0,

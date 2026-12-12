@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.16] - 2026-12-12
+
+Target release: v0.2.16
+
+- `timeline --html` / `--out` — JSON or HTML export (`dup.blackbox.timeline/1`).
+- MCP `blackbox_timeline` write path; packs may include `timeline.json` / `timeline.html`.
+
 ## [0.2.15] - 2026-12-12
 
 Target release: v0.2.15

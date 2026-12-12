@@ -235,14 +235,42 @@ def cmd_manifest(args: argparse.Namespace) -> int:
 
 
 def cmd_timeline(args: argparse.Namespace) -> int:
-    from dup_blackbox.timeline import build_timeline
+    from dup_blackbox.timeline import build_timeline, write_timeline
 
     journal = SessionJournal.open(Path(args.session))
+    kind = str(getattr(args, "kind", "") or "")
+    limit = int(getattr(args, "limit", 0) or 0)
+    since_seq = int(getattr(args, "since_seq", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("timeline.html" if fmt == "html" else "timeline.json")
+        )
+        data = write_timeline(
+            journal,
+            dest,
+            fmt=fmt,
+            kind=kind,
+            limit=limit,
+            since_seq=since_seq,
+        )
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"returned: {data.get('returned')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
     data = build_timeline(
         journal,
-        kind=str(getattr(args, "kind", "") or ""),
-        limit=int(getattr(args, "limit", 0) or 0),
-        since_seq=int(getattr(args, "since_seq", 0) or 0),
+        kind=kind,
+        limit=limit,
+        since_seq=since_seq,
         hash_chars=0 if args.json else 16,
     )
     if args.json:
@@ -757,11 +785,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="", help="Write manifest JSON to path")
     s.set_defaults(func=cmd_manifest)
 
-    s = sub.add_parser("timeline", help="List events (optional --kind/--limit)")
+    s = sub.add_parser("timeline", help="List/export events (optional --kind/--html/--out)")
     s.add_argument("--session", required=True)
     s.add_argument("--kind", default="", help="Exact or fnmatch kind filter")
     s.add_argument("--limit", type=int, default=0, help="Max events returned (0=all matched)")
     s.add_argument("--since-seq", type=int, default=0, dest="since_seq", help="Only seq > N")
+    s.add_argument("--out", default="", help="Write timeline JSON/HTML to path")
+    s.add_argument("--html", action="store_true", help="Write HTML (default out: <session>/timeline.html)")
     s.set_defaults(func=cmd_timeline)
 
     s = sub.add_parser("ui", help="Local console (loopback)")

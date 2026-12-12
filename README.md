@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.15**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.16**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -61,6 +61,7 @@ blackbox readiness --session <path>   # always ready=false
 blackbox sessions --deep
 blackbox sessions --status sealed --limit 20
 blackbox timeline --session <path> --kind 'operator.*' --limit 20
+blackbox timeline --session <path> --html
 blackbox cassette-export --session <path>
 blackbox diff --left <pathA> --right <pathB>
 blackbox lint README.md docs

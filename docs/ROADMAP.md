@@ -27,6 +27,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Seal auto-writes `manifest.json`; `close --seal` one-shot
 - `watch --kind` / `--since-seq` filtered tail
 - `seal --pack` / `close --seal --pack` one-shot zip
+- `timeline --html` / `--out` export
 
 ## Next (optional, not scheduled)
 
