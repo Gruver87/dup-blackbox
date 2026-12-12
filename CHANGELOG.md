@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.14] - 2026-12-12
+
+Target release: v0.2.14
+
+- `watch --kind` / `--since-seq` — filtered live tail (same semantics as timeline).
+- `--max-events` counts matched rows only.
+
 ## [0.2.13] - 2026-12-12
 
 Target release: v0.2.13

@@ -251,6 +251,8 @@ def cmd_watch(args: argparse.Namespace) -> int:
             poll_sec=float(args.poll),
             max_events=int(args.max_events or 0),
             once=bool(args.once),
+            kind=str(getattr(args, "kind", "") or ""),
+            since_seq=int(getattr(args, "since_seq", 0) or 0),
         ):
             count += 1
             if args.json:
@@ -665,8 +667,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("watch", help="Tail session events.jsonl (inspection only)")
     s.add_argument("--session", required=True)
     s.add_argument("--poll", type=float, default=0.5, help="Poll interval seconds")
-    s.add_argument("--max-events", type=int, default=0, dest="max_events", help="Stop after N new events")
+    s.add_argument("--max-events", type=int, default=0, dest="max_events", help="Stop after N matched events")
     s.add_argument("--once", action="store_true", help="Emit current backlog then exit")
+    s.add_argument("--kind", default="", help="Exact or fnmatch kind filter")
+    s.add_argument("--since-seq", type=int, default=0, dest="since_seq", help="Only seq > N")
     s.set_defaults(func=cmd_watch)
 
     s = sub.add_parser("init", help="Create a new recording session")

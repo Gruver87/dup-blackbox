@@ -57,6 +57,23 @@ class TestDenyWatch(unittest.TestCase):
             self.assertGreaterEqual(len(lines), 2)
             self.assertGreater(off, 0)
 
+    def test_watch_kind_and_since(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="watch-f")
+            from dup_blackbox.notes import append_note
+
+            append_note(j, "n1")
+            append_note(j, "n2")
+            j.append("session.close", {"reason": "t"})
+            notes = list(watch_session(j, once=True, kind="operator.*"))
+            self.assertEqual(len(notes), 2)
+            self.assertTrue(all(str(r["kind"]).startswith("operator.") for r in notes))
+            late = list(watch_session(j, once=True, since_seq=2, max_events=10))
+            self.assertTrue(all(int(r["seq"]) > 2 for r in late))
+            capped = list(watch_session(j, once=True, kind="operator.note", max_events=1))
+            self.assertEqual(len(capped), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
+

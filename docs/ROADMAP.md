@@ -25,6 +25,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Filtered `timeline` (`--kind`/`--limit`/`--since-seq`); MCP `blackbox_timeline`
 - Redact test hardened against hex substring false positives
 - Seal auto-writes `manifest.json`; `close --seal` one-shot
+- `watch --kind` / `--since-seq` filtered tail
 
 ## Next (optional, not scheduled)
 
