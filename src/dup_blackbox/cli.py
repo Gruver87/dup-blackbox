@@ -621,6 +621,39 @@ def cmd_claims(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_pairs(args: argparse.Namespace) -> int:
+    from dup_blackbox.pairs import build_pairs, write_pairs
+
+    journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("pairs.html" if fmt == "html" else "pairs.json")
+        )
+        data = write_pairs(journal, dest, fmt=fmt)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_pairs(journal)
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"pairs: paired={data.get('paired')} unmatched_calls={data.get('unmatched_calls')} "
+        f"orphan_results={data.get('orphan_results')} calls={data.get('calls')} "
+        f"results={data.get('results')}"
+    )
+    for row in (data.get("unmatched") or [])[:20]:
+        print(f"  unmatched  {row.get('call_id')}  {row.get('name')}  seq={row.get('seq')}")
+    for row in (data.get("orphans") or [])[:20]:
+        print(f"  orphan     {row.get('call_id')}  {row.get('name')}  seq={row.get('seq')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1449,6 +1482,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write claims.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_claims)
+
+    s = sub.add_parser(
+        "pairs",
+        help="mcp.tools.call/result pairing inventory (unmatched ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write pairs.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_pairs)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

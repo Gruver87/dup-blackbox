@@ -217,6 +217,21 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_pairs",
+            "description": (
+                "Inventory mcp.tools.call/result pairs by call_id (optional html/out). "
+                "Unmatched/orphan rows mark capture gaps — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -824,6 +839,22 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_recent(recorder.journal, dest, fmt=fmt, limit=limit, kind=kind)
         return build_recent(recorder.journal, limit=limit, kind=kind)
+    if name == "blackbox_pairs":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.pairs import build_pairs, write_pairs
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("pairs.html" if fmt == "html" else "pairs.json")
+            )
+            return write_pairs(recorder.journal, dest, fmt=fmt)
+        return build_pairs(recorder.journal)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

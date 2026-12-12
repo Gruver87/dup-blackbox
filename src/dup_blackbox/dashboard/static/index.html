@@ -87,6 +87,7 @@
       <button type="button" id="btnSummary" disabled onclick="doSummary()">Summary</button>
       <button type="button" id="btnKinds" disabled onclick="doKinds()">Kinds</button>
       <button type="button" id="btnRecent" disabled onclick="doRecent()">Recent</button>
+      <button type="button" id="btnPairs" disabled onclick="doPairs()">Pairs</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -205,7 +206,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -364,6 +365,7 @@
         " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
         " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
         " · kinds=" + (ex.distinct_kinds != null ? ex.distinct_kinds : "?") +
+        " · unmatched=" + (ex.pairs_unmatched != null ? ex.pairs_unmatched : "?") +
         " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
         ppBit + " · ready=false" + packBit
       );
@@ -402,6 +404,7 @@
            " · gaps=" + (ex.gaps_count != null ? ex.gaps_count : "?") +
            " · claims=" + (ex.claims_count != null ? ex.claims_count : "?") +
            " · kinds=" + (ex.distinct_kinds != null ? ex.distinct_kinds : "?") +
+           " · unmatched=" + (ex.pairs_unmatched != null ? ex.pairs_unmatched : "?") +
            " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
            ppBit)
         : (" · status=" + (d.status || "closed"));
@@ -485,6 +488,7 @@
       limit: Number.isFinite(limit) && limit > 0 ? limit : 20
     });
   }
+  function doPairs() { return post("/api/pairs", { format: "html" }); }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

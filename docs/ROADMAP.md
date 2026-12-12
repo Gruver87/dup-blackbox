@@ -70,6 +70,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: summary + exports scan (no reseal) + seal --skip-proofpack
 - Batch: kinds histogram; console skip-ProofPack checkbox; doctor deep aggregates
 - Batch: recent window; doctor tools count; console doctor deep checkbox
+- Batch: tool call/result pairs inventory (unmatched/orphan capture gaps)
 
 ## Next (optional, not scheduled)
 

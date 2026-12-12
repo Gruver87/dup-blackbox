@@ -85,6 +85,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     )
     from dup_blackbox.report import write_report
     from dup_blackbox.kinds import write_kinds
+    from dup_blackbox.pairs import write_pairs
     from dup_blackbox.recent import write_recent
     from dup_blackbox.summary import write_summary
     from dup_blackbox.timeline import write_timeline
@@ -122,6 +123,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     kinds_html = write_kinds(journal, journal.root / "kinds.html", fmt="html")
     recent_json = write_recent(journal, journal.root / "recent.json", fmt="json", limit=50)
     recent_html = write_recent(journal, journal.root / "recent.html", fmt="html", limit=50)
+    pairs_json = write_pairs(journal, journal.root / "pairs.json", fmt="json")
+    pairs_html = write_pairs(journal, journal.root / "pairs.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -221,6 +224,10 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "recent_json": recent_json.get("written"),
         "recent_html": recent_html.get("written"),
         "recent_returned": int(recent_json.get("returned") or 0),
+        "pairs_json": pairs_json.get("written"),
+        "pairs_html": pairs_html.get("written"),
+        "pairs_unmatched": int(pairs_json.get("unmatched_calls") or 0),
+        "pairs_orphans": int(pairs_json.get("orphan_results") or 0),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),

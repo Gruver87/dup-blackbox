@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.59] - 2026-12-12
+
+Target release: v0.2.59
+
+Batch (single ship):
+
+- `pairs` / MCP `blackbox_pairs` / console Pairs — mcp.tools.call/result by call_id.
+- Seal exports pairs + unmatched/orphan counts; console Seal toast shows unmatched.
+
 ## [0.2.58] - 2026-12-12
 
 Target release: v0.2.58
