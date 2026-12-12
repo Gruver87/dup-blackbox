@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.22] - 2026-12-12
+
+Target release: v0.2.22
+
+- `readiness --html` / `--out` — always-false readiness snapshot (`dup.blackbox.readiness/1`).
+- MCP + console write path; packs may include `readiness.json` / `readiness.html`.
+
 ## [0.2.21] - 2026-12-12
 
 Target release: v0.2.21

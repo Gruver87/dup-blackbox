@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlparse
 
 from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette
-from dup_blackbox.claims import assert_claim, evaluate_readiness
+from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
 from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map, write_holes
@@ -209,6 +209,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, result)
                 return
             if parsed.path == "/api/readiness":
+                fmt = str(body.get("format") or "").lower()
+                if fmt == "html":
+                    dest = journal.root / "readiness.html"
+                    self._json(200, write_readiness(journal, dest, fmt="html"))
+                    return
+                if fmt == "json":
+                    dest = journal.root / "readiness.json"
+                    self._json(200, write_readiness(journal, dest, fmt="json"))
+                    return
                 self._json(200, evaluate_readiness(journal))
                 return
             if parsed.path == "/api/report":

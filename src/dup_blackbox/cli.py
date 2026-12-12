@@ -468,9 +468,26 @@ def cmd_claim(args: argparse.Namespace) -> int:
 
 
 def cmd_readiness(args: argparse.Namespace) -> int:
-    from dup_blackbox.claims import evaluate_readiness
+    from dup_blackbox.claims import evaluate_readiness, write_readiness
 
     journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("readiness.html" if fmt == "html" else "readiness.json")
+        )
+        data = write_readiness(journal, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"ready=false  sealed={data.get('sealed')}  verify_ok={data.get('verify_ok')}"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
     return _out(evaluate_readiness(journal), as_json=args.json)
 
 
@@ -889,8 +906,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--tag", default="", help="Optional short tag (also bans PASS vocab)")
     s.set_defaults(func=cmd_note)
 
-    s = sub.add_parser("readiness", help="Always ready=false; list human-review gaps")
+    s = sub.add_parser("readiness", help="Always ready=false; list/export human-review gaps")
     s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write readiness.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_readiness)
 
     s = sub.add_parser("sessions", help="List/export local sessions (inventory ≠ PASS)")

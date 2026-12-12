@@ -70,6 +70,7 @@
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
+      <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
       <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
       <button type="button" id="btnManifest" disabled onclick="doManifest()">Manifest</button>
     </div>
@@ -122,7 +123,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnPack","btnManifest"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnReady","btnPack","btnManifest"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -245,6 +246,7 @@
   function doReport() { return post("/api/report", { format: "html" }); }
   function doTimeline() { return post("/api/timeline", { format: "html" }); }
   function doHoles() { return post("/api/holes", { format: "html" }); }
+  function doReadiness() { return post("/api/readiness", { format: "html" }); }
   function doPack() { return post("/api/pack"); }
   function doManifest() { return post("/api/manifest", { format: "html" }); }
   function doClaim() {

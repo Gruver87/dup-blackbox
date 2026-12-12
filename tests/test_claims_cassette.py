@@ -7,9 +7,11 @@ import unittest
 from pathlib import Path
 
 from dup_blackbox.cassette import export_cassette, import_cassette
-from dup_blackbox.claims import assert_claim, evaluate_readiness
+from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
+from dup_blackbox.cli import main as cli_main
 from dup_blackbox.errors import ClaimError
 from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.seal import seal_session
 
 
@@ -37,6 +39,18 @@ class TestClaimsCassette(unittest.TestCase):
             self.assertFalse(ready["ready"])
             self.assertTrue(ready["sealed"])
             self.assertTrue(ready["verify_ok"])
+            self.assertEqual(ready.get("schema"), "dup.blackbox.readiness/1")
+            html_path = j.root / "readiness.html"
+            written = write_readiness(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("never mission PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(cli_main(["--json", "readiness", "--session", str(j.root), "--html"]), 0)
+            mcp = _handle_stub(Recorder(j), "blackbox_readiness", {"html": True})
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
     def test_cassette_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
