@@ -36,6 +36,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `readiness --html` / `--out` (always ready=false)
 - `doctor --html` / `--out` inventory export
 - `verify --html` / `--out` digest report export
+- `pack-verify --html` / `--out` offline zip digest report
 
 ## Next (optional, not scheduled)
 

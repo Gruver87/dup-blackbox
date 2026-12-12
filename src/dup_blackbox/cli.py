@@ -721,9 +721,28 @@ def cmd_unpack(args: argparse.Namespace) -> int:
 
 
 def cmd_pack_verify(args: argparse.Namespace) -> int:
-    from dup_blackbox.pack import verify_pack
+    from dup_blackbox.pack import verify_pack, write_pack_verify
 
-    data = verify_pack(Path(args.pack))
+    pack = Path(args.pack)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else pack.parent / (pack.name + (".pack-verify.html" if fmt == "html" else ".pack-verify.json"))
+        )
+        data = write_pack_verify(pack, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
+                f"checked: {data.get('checked')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
+    data = verify_pack(pack)
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
@@ -1019,6 +1038,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("pack-verify", help="Verify pack zip digests without unpack (≠ PASS)")
     s.add_argument("--pack", required=True, help="Path to .bbpack.zip")
+    s.add_argument("--html", action="store_true", help="Write sibling .pack-verify.html")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_pack_verify)
 
     s = sub.add_parser("prune", help="List/delete old sessions (dry-run default)")

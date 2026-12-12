@@ -229,11 +229,15 @@ def _stub_tools() -> list[dict[str, Any]]:
             "name": "blackbox_pack_verify",
             "description": (
                 "Verify a .bbpack.zip against pack_manifest digests (no unpack). "
-                "ok=true means digests matched — not PASS."
+                "ok=true means digests matched — not PASS. Optional html/out write."
             ),
             "inputSchema": {
                 "type": "object",
-                "properties": {"pack": {"type": "string", "description": "Path to .bbpack.zip"}},
+                "properties": {
+                    "pack": {"type": "string", "description": "Path to .bbpack.zip"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
                 "required": ["pack"],
                 "additionalProperties": False,
             },
@@ -557,13 +561,25 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         from pathlib import Path as _Path
 
         from dup_blackbox.errors import BlackBoxError
-        from dup_blackbox.pack import verify_pack
+        from dup_blackbox.pack import verify_pack, write_pack_verify
 
         pack = str(args.get("pack") or "").strip()
         if not pack:
             return {"ok": False, "error": "refuse: pack path required", "ready": False}
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
         try:
-            return verify_pack(_Path(pack))
+            zpath = _Path(pack)
+            if want_html or out:
+                fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+                dest = (
+                    _Path(out)
+                    if out
+                    else zpath.parent
+                    / (zpath.name + (".pack-verify.html" if fmt == "html" else ".pack-verify.json"))
+                )
+                return write_pack_verify(zpath, dest, fmt=fmt)
+            return verify_pack(zpath)
         except BlackBoxError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_note":

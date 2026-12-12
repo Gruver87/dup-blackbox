@@ -12,7 +12,7 @@ from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.manifest import write_manifest
 from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
-from dup_blackbox.pack import pack_session, unpack_session, verify_pack
+from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
 from dup_blackbox.prune import apply_prune, plan_prune
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -48,6 +48,14 @@ class TestPackPrune(unittest.TestCase):
             self.assertTrue(checked["ok"])
             self.assertFalse(checked["ready"])
             self.assertGreaterEqual(checked["checked"], 3)
+            self.assertEqual(checked.get("schema"), "dup.blackbox.pack_verify/1")
+            html_path = base / "sess.bbpack.zip.pack-verify.html"
+            written = write_pack_verify(zpath, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
 
             imported = unpack_session(zpath, base / "out")
             v = verify_session(imported)
@@ -85,9 +93,16 @@ class TestPackPrune(unittest.TestCase):
             zpath = Path(tmp) / "p.bbpack.zip"
             pack_session(j, zpath)
             self.assertEqual(cli_main(["--json", "pack-verify", "--pack", str(zpath)]), 0)
+            self.assertEqual(cli_main(["--json", "pack-verify", "--pack", str(zpath), "--html"]), 0)
             mcp = _handle_stub(Recorder(j), "blackbox_pack_verify", {"pack": str(zpath)})
             self.assertTrue(mcp.get("ok"))
             self.assertFalse(mcp.get("ready"))
+            mcp_html = _handle_stub(
+                Recorder(j), "blackbox_pack_verify", {"pack": str(zpath), "html": True}
+            )
+            self.assertTrue(mcp_html.get("ok"))
+            self.assertFalse(mcp_html.get("ready"))
+            self.assertTrue(Path(mcp_html["written"]).is_file())
 
     def test_pack_refuses_unsealed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25] - 2026-12-12
+
+Target release: v0.2.25
+
+- `pack-verify --html` / `--out` — offline zip digest report (`dup.blackbox.pack_verify/1`).
+- MCP `blackbox_pack_verify` write path.
+
 ## [0.2.24] - 2026-12-12
 
 Target release: v0.2.24

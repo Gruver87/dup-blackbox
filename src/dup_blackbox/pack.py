@@ -198,7 +198,9 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
     return {
         "ok": ok,
         "ready": False,
-        "schema": PACK_SCHEMA,
+        "schema": "dup.blackbox.pack_verify/1",
+        "pack_schema": PACK_SCHEMA,
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "path": str(zip_path),
         "sha256": sha256_hex(zip_path.read_bytes()),
         "session_id": man.get("session_id"),
@@ -213,3 +215,80 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
             "Does not prove authorship or mission readiness."
         ),
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_pack_verify_html(data: dict[str, Any]) -> str:
+    """Minimal HTML pack-verify report — honesty banner first; never paints PASS."""
+    mismatches = data.get("mismatches") or []
+    missing = data.get("missing") or []
+    mm_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(m.get('name'))}</td>"
+        f"<td><code>{_esc(str(m.get('expected_sha256') or m.get('error') or '')[:24])}…</code></td>"
+        f"<td><code>{_esc(str(m.get('got_sha256') or '')[:24])}…</code></td>"
+        "</tr>"
+        for m in mismatches
+    )
+    missing_lis = "".join(f"<li><code>{_esc(n)}</code></li>" for n in missing)
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox pack-verify — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+.ok{{color:#67e8f9;}}.bad{{color:#f07178;}}
+</style></head><body>
+<h1>DUP BlackBox pack-verify</h1>
+<div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill {'ok' if data.get('ok') else 'bad'}">ok={_esc(data.get("ok"))}</span>
+<span class="pill">checked={_esc(data.get("checked"))}</span></p>
+<p>session {_esc(data.get("session_id"))}<br/>
+<code class="muted">{_esc(data.get("path"))}</code><br/>
+zip sha256=<code>{_esc(str(data.get("sha256") or "")[:32])}…</code></p>
+<h2>mismatches</h2>
+<table>
+<thead><tr><th>name</th><th>expected</th><th>got</th></tr></thead>
+<tbody>
+{mm_rows or "<tr><td colspan='3' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+<h2>missing</h2>
+<ul>{missing_lis or "<li class='muted'>(none)</li>"}</ul>
+</body></html>
+"""
+
+
+def write_pack_verify(
+    zip_path: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Run pack-verify and write JSON or HTML beside the zip."""
+    data = verify_pack(zip_path)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_pack_verify_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data
