@@ -12,7 +12,8 @@ Packaging / UX parity with ProofPack (distribution only — not PASS / not soak)
   `blackbox pack-html` (Web Crypto SHA-256 only — never full seal verify / never PASS).
 - Container + registry: `Dockerfile`, `glama.json`, `server.json`.
 - Meta: `CONTRIBUTING.md`, `SECURITY.md`, `CITATION.cff`.
-- Tag `v*` → `.github/workflows/release.yml` (build, Release Honesty OIDC attest, PyPI).
+- Tag `v*` → `.github/workflows/publish.yml` (build, Release Honesty OIDC attest, PyPI;
+  workflow filename matches existing Trusted Publisher).
 - CLI: `blackbox release-honesty dist`. Examples: uvx Cursor MCP entry.
 - Tests: `test_pack_html.py`, `test_release_honesty.py`; pack embeds recipient HTML.
 

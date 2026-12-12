@@ -25,7 +25,7 @@ Predicate type:
 ```bash
 gh attestation verify dist/dup_blackbox-*.whl \
   --repo Gruver87/dup-blackbox \
-  --signer-workflow Gruver87/dup-blackbox/.github/workflows/release.yml \
+  --signer-workflow Gruver87/dup-blackbox/.github/workflows/publish.yml \
   --predicate-type https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1
 ```
 

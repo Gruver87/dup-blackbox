@@ -24,7 +24,7 @@ PREDICATE_TYPE = (
 )
 STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 DEFAULT_SIGNER_WORKFLOW = (
-    "Gruver87/dup-blackbox/.github/workflows/release.yml"
+    "Gruver87/dup-blackbox/.github/workflows/publish.yml"
 )
 DEFAULT_REPO = "Gruver87/dup-blackbox"
 

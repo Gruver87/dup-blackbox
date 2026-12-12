@@ -118,4 +118,4 @@ python -m build
 blackbox release-honesty dist -o release_honesty
 ```
 
-Tag `v*` triggers OIDC attest + PyPI — [`RELEASE_HONESTY.md`](RELEASE_HONESTY.md).
+Tag `v*` triggers OIDC attest + PyPI via `publish.yml` — [`RELEASE_HONESTY.md`](RELEASE_HONESTY.md).

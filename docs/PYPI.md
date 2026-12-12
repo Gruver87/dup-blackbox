@@ -17,8 +17,9 @@ After download, prefer checking the wheel with Release Honesty
 ```bash
 gh attestation verify <wheel> \
   --repo Gruver87/dup-blackbox \
-  --signer-workflow Gruver87/dup-blackbox/.github/workflows/release.yml \
+  --signer-workflow Gruver87/dup-blackbox/.github/workflows/publish.yml \
   --predicate-type https://github.com/Gruver87/dup-blackbox/predicate/release-honesty/v1
 ```
 
-Trusted Publisher (OIDC) is configured for tag pushes `v*` via `.github/workflows/release.yml`.
+Trusted Publisher (OIDC) is configured for tag pushes `v*` via `.github/workflows/publish.yml`
+(filename must match the PyPI publisher entry).
