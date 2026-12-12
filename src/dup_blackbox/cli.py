@@ -133,7 +133,27 @@ def cmd_close(args: argparse.Namespace) -> int:
 
 
 def cmd_holes(args: argparse.Namespace) -> int:
+    from dup_blackbox.holes import write_holes
+
     journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("hole_map.html" if fmt == "html" else "hole_map.json")
+        )
+        holes = write_holes(journal, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(holes, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {holes.get('format')}  written: {holes.get('written')}  "
+                f"residual={holes.get('residual_count')}  ready=false"
+            )
+            print(holes.get("honesty") or "")
+        return 0
+
     holes = build_hole_map(journal)
     if args.json:
         print(json.dumps(holes, ensure_ascii=False, indent=2))
@@ -789,8 +809,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--pack-out", default="", dest="pack_out", help="Pack destination path")
     s.set_defaults(func=cmd_close)
 
-    s = sub.add_parser("holes", help="Print hole map (not PASS)")
+    s = sub.add_parser("holes", help="Print/export hole map (not PASS)")
     s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write hole_map.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_holes)
 
     s = sub.add_parser("seal", help="Seal session digests (optional --pack)")

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import time
+from pathlib import Path
 from typing import Any
 
 from dup_blackbox.journal import SessionJournal
@@ -157,8 +160,12 @@ def build_hole_map(journal: SessionJournal) -> dict[str, Any]:
         "contradicted": sum(1 for r in rails.values() if r["status"] == "contradicted"),
         "unavailable": sum(1 for r in rails.values() if r["status"] == "unavailable"),
     }
+    meta = journal.read_meta()
     return {
         "schema": "dup.blackbox.hole_map/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "session_id": meta.get("session_id"),
+        "path": str(journal.root),
         "proves": proves,
         "does_not_prove": does_not,
         "rails": rails,
@@ -169,3 +176,89 @@ def build_hole_map(journal: SessionJournal) -> dict[str, Any]:
         "ready": False,
         "ready_reason": "BlackBox never emits ready=true — seal/verify only observes bytes.",
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_html(holes: dict[str, Any]) -> str:
+    """Minimal HTML hole map — honesty banner first; never paints PASS."""
+    rails = holes.get("rails") or {}
+    rail_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(name)}</td>"
+        f"<td class=\"st-{_esc((rail or {}).get('status'))}\">{_esc((rail or {}).get('status'))}</td>"
+        f"<td>{_esc((rail or {}).get('detail'))}</td>"
+        "</tr>"
+        for name, rail in sorted(rails.items())
+    )
+    ras_rows = "".join(
+        "<div class=\"ras\">"
+        f"<b>{_esc(r.get('severity'))} · {_esc(r.get('id'))}</b>"
+        f"<div>{_esc(r.get('adversary_can'))}</div>"
+        f"<div class=\"muted\">{_esc(r.get('because'))}</div>"
+        "</div>"
+        for r in (holes.get("still_attackable") or [])
+    )
+    proves = "".join(f"<li>{_esc(p)}</li>" for p in (holes.get("proves") or []))
+    does_not = "".join(f"<li>{_esc(p)}</li>" for p in (holes.get("does_not_prove") or []))
+    counts = holes.get("rail_counts") or {}
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox hole map — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+.st-satisfied{{color:#67e8f9;}}.st-contradicted{{color:#f07178;}}.st-unavailable{{color:#8b9bb0;}}
+.ras{{background:#101820;border:1px solid #2c3a4a;border-radius:8px;padding:0.55rem 0.7rem;margin:0.35rem 0;}}
+.muted{{color:#8b9bb0;}}
+ul{{padding-left:1.2rem;}}
+</style></head><body>
+<h1>DUP BlackBox hole map</h1>
+<div class="banner">{_esc(holes.get("honesty"))}</div>
+<p class="muted">generated {_esc(holes.get("generated_utc"))} · ready=false ·
+session {_esc(holes.get("session_id"))} · residual={_esc(holes.get("residual_count"))} ·
+sat={_esc(counts.get("satisfied"))} cont={_esc(counts.get("contradicted"))} unav={_esc(counts.get("unavailable"))}</p>
+<h2>Rails</h2>
+<table>
+<thead><tr><th>Rail</th><th>Status</th><th>Detail</th></tr></thead>
+<tbody>
+{rail_rows or "<tr><td colspan='3' class='muted'>(no rails)</td></tr>"}
+</tbody>
+</table>
+<h2>proves</h2>
+<ul>{proves or "<li class='muted'>(none)</li>"}</ul>
+<h2>does_not_prove</h2>
+<ul>{does_not or "<li class='muted'>(none)</li>"}</ul>
+<h2>still_attackable</h2>
+{ras_rows or "<p class='muted'>(none)</p>"}
+</body></html>
+"""
+
+
+def write_holes(
+    journal: SessionJournal,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Build hole map and write JSON or HTML beside the session."""
+    data = build_hole_map(journal)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data

@@ -31,6 +31,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Console Timeline export (`/api/timeline`)
 - `diff --html` / `--out` ReplayDiff export
 - `sessions --html` / `--out` inventory export
+- `holes --html` / `--out` hole map export
 
 ## Next (optional, not scheduled)
 

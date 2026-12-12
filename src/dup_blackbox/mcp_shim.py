@@ -52,8 +52,15 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_holes",
-            "description": "Hole map for the active recording session. Hole map ≠ PASS.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "Hole map for the active recording session. Hole map ≠ PASS. Optional html/out write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_readiness",
@@ -271,8 +278,20 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         data["session"] = str(recorder.journal.root)
         return data
     if name == "blackbox_holes":
-        from dup_blackbox.holes import build_hole_map
+        from pathlib import Path as _Path
 
+        from dup_blackbox.holes import build_hole_map, write_holes
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("hole_map.html" if fmt == "html" else "hole_map.json")
+            )
+            return write_holes(recorder.journal, dest, fmt=fmt)
         return build_hole_map(recorder.journal)
     if name == "blackbox_readiness":
         from dup_blackbox.claims import evaluate_readiness

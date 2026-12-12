@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.20] - 2026-12-12
+
+Target release: v0.2.20
+
+- `holes --html` / `--out` — hole map JSON/HTML export (`dup.blackbox.hole_map/1`).
+- MCP `blackbox_holes` write path; packs may include `hole_map.html`.
+
 ## [0.2.19] - 2026-12-12
 
 Target release: v0.2.19

@@ -21,6 +21,7 @@ INCLUDE_NAMES = (
     META_NAME,
     SEAL_NAME,
     "hole_map.json",
+    "hole_map.html",
     "cassette.json",
     "report.json",
     "report.html",

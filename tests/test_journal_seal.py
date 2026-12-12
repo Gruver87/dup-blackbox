@@ -7,7 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dup_blackbox.holes import build_hole_map
+from dup_blackbox.cli import main as cli_main
+from dup_blackbox.holes import build_hole_map, write_holes
+from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.seal import seal_session, verify_session
 
@@ -51,6 +53,18 @@ class TestBlackBoxCore(unittest.TestCase):
             self.assertFalse(holes["ready"])
             self.assertIn("still_attackable", holes)
             self.assertGreaterEqual(holes["residual_count"], 1)
+            html_path = j.root / "hole_map.html"
+            written = write_holes(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(cli_main(["--json", "holes", "--session", str(j.root), "--html"]), 0)
+            mcp = _handle_stub(Recorder(j), "blackbox_holes", {"html": True})
+            self.assertTrue(mcp.get("ok") is not False)
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
     def test_unpaired_tool_call_is_contradicted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
