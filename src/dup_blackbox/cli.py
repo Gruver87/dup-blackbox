@@ -141,12 +141,19 @@ def cmd_report(args: argparse.Namespace) -> int:
     from dup_blackbox.report import build_report, write_report
 
     journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if args.html else "json"
     if args.out:
-        data = write_report(journal, Path(args.out))
+        data = write_report(journal, Path(args.out), fmt=fmt)
+    elif args.html:
+        dest = Path(args.session) / "report.html"
+        data = write_report(journal, dest, fmt="html")
     else:
         data = build_report(journal)
-    if args.json or args.out:
+    if args.json or (args.out and fmt == "json"):
         print(json.dumps(data, ensure_ascii=False, indent=2))
+    elif args.html or (args.out and fmt == "html"):
+        print(f"ok: true  path: {data.get('path')}  format: html  ready=false")
+        print(data.get("honesty"))
     else:
         sess = data.get("session") or {}
         print(f"session: {sess.get('session_id')}  status={sess.get('status')}")
@@ -422,7 +429,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("report", help="Operator session summary (≠ PASS)")
     s.add_argument("--session", required=True)
-    s.add_argument("--out", default="", help="Write report JSON to path")
+    s.add_argument("--out", default="", help="Write report to path")
+    s.add_argument("--html", action="store_true", help="Write HTML report (default out: <session>/report.html)")
     s.set_defaults(func=cmd_report)
 
     s = sub.add_parser("verify", help="Verify seal + chain")

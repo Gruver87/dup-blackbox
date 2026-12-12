@@ -18,6 +18,7 @@ from typing import Any
 
 from dup_blackbox import __version__
 from dup_blackbox.journal import SessionJournal, digest_payload
+from dup_blackbox.policy import RateLimiter
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
 
@@ -229,7 +230,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 
-def serve_stub(recorder: Recorder) -> int:
+def serve_stub(recorder: Recorder, limiter: RateLimiter | None = None) -> int:
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -266,6 +267,42 @@ def serve_stub(recorder: Recorder) -> int:
             if not isinstance(arguments, dict):
                 arguments = {}
             sealed = recorder.journal.read_meta().get("status") == "sealed"
+            if limiter is not None:
+                decision = limiter.allow()
+                if not decision.get("allowed"):
+                    if not sealed:
+                        recorder.event(
+                            "policy.refuse",
+                            {
+                                "reason": "rate_limit",
+                                "name": name,
+                                "count": decision.get("count"),
+                                "max_calls": decision.get("max_calls"),
+                                "ready": False,
+                            },
+                        )
+                    data = {
+                        "ok": False,
+                        "error": "refuse: soft rate-limit",
+                        "policy": decision,
+                        "ready": False,
+                    }
+                    _write(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "result": {
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": json.dumps(data, ensure_ascii=False, indent=2),
+                                    }
+                                ],
+                                "isError": True,
+                            },
+                        }
+                    )
+                    continue
             if sealed and name == "blackbox_seal":
                 data = {"ok": False, "error": "refuse: session already sealed", "ready": False}
                 _write(
@@ -357,7 +394,9 @@ def serve_stub(recorder: Recorder) -> int:
     return 0
 
 
-def serve_upstream(recorder: Recorder, upstream: list[str]) -> int:
+def serve_upstream(
+    recorder: Recorder, upstream: list[str], limiter: RateLimiter | None = None
+) -> int:
     """Line-proxy to upstream MCP; record tools/call + tools result envelopes."""
     proc = subprocess.Popen(
         upstream,
@@ -409,8 +448,45 @@ def serve_upstream(recorder: Recorder, upstream: list[str]) -> int:
             continue
         if req.get("method") == "tools/call":
             params = req.get("params") or {}
-            call_id = uuid.uuid4().hex[:12]
             name = str(params.get("name") or "")
+            if limiter is not None:
+                decision = limiter.allow()
+                if not decision.get("allowed"):
+                    sealed = recorder.journal.read_meta().get("status") == "sealed"
+                    if not sealed:
+                        recorder.event(
+                            "policy.refuse",
+                            {
+                                "reason": "rate_limit",
+                                "name": name,
+                                "count": decision.get("count"),
+                                "max_calls": decision.get("max_calls"),
+                                "ready": False,
+                            },
+                        )
+                    data = {
+                        "ok": False,
+                        "error": "refuse: soft rate-limit",
+                        "policy": decision,
+                        "ready": False,
+                    }
+                    _write(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req.get("id"),
+                            "result": {
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": json.dumps(data, ensure_ascii=False, indent=2),
+                                    }
+                                ],
+                                "isError": True,
+                            },
+                        }
+                    )
+                    continue
+            call_id = uuid.uuid4().hex[:12]
             recorder.event(
                 "mcp.tools.call",
                 {
@@ -436,6 +512,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--session", default="", help="Existing session directory")
     ap.add_argument("--sessions-dir", default="", help="Create session under this root")
     ap.add_argument("--label", default="mcp-shim")
+    ap.add_argument(
+        "--rate-limit",
+        type=int,
+        default=120,
+        help="Soft max tools/call per window (0 disables). Default 120/min.",
+    )
+    ap.add_argument(
+        "--rate-window",
+        type=float,
+        default=60.0,
+        help="Rate-limit window seconds (default 60)",
+    )
     ap.add_argument("--upstream", nargs=argparse.REMAINDER, help="Upstream MCP command after --")
     args = ap.parse_args(argv)
 
@@ -447,13 +535,16 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[dup-blackbox-mcp] session={journal.root}\n")
 
     recorder = Recorder(journal)
+    limiter = None
+    if int(args.rate_limit) > 0:
+        limiter = RateLimiter(max_calls=int(args.rate_limit), window_sec=float(args.rate_window))
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]
     try:
         if upstream:
-            return serve_upstream(recorder, upstream)
-        return serve_stub(recorder)
+            return serve_upstream(recorder, upstream, limiter=limiter)
+        return serve_stub(recorder, limiter=limiter)
     finally:
         meta = journal.read_meta()
         if meta.get("status") == "recording":

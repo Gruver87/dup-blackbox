@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7] - 2026-12-12
+
+Target release: v0.1.7
+
+- `report --html` — operator HTML summary with honesty banner.
+- MCP soft rate-limit (`--rate-limit` / `--rate-window`) → `policy.refuse` (not a hard ban).
+- Console Report button; Glama badges on README.
+
 ## [0.1.6] - 2026-12-12
 
 Target release: v0.1.6

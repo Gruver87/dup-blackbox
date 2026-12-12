@@ -15,7 +15,7 @@ from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.holes import build_hole_map
 from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.report import build_report
+from dup_blackbox.report import build_report, write_report
 from dup_blackbox.seal import seal_session, verify_session
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -202,7 +202,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, evaluate_readiness(journal))
                 return
             if parsed.path == "/api/report":
-                self._json(200, build_report(journal))
+                fmt = str(body.get("format") or "json").lower()
+                if fmt == "html":
+                    dest = journal.root / "report.html"
+                    self._json(200, write_report(journal, dest, fmt="html"))
+                    return
+                dest = journal.root / "report.json"
+                self._json(200, write_report(journal, dest, fmt="json"))
                 return
         except Exception as exc:  # noqa: BLE001
             self._json(400, {"ok": False, "error": str(exc), "ready": False})

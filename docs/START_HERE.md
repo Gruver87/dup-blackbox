@@ -66,6 +66,7 @@ blackbox holes --session <path>   # capture_continuity → contradicted
 ```bash
 blackbox report --session <path>
 blackbox report --session <path> --out report.json
+blackbox report --session <path> --html
 ```
 
 Operator summary only — not PASS / not readiness.

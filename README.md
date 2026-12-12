@@ -8,8 +8,10 @@
 [![CI](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
+[![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.6**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.7**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -57,6 +59,7 @@ blackbox lint README.md docs
 blackbox gap --session <path> --reason "upstream restart"
 blackbox seal --session <path> --reindex
 blackbox report --session <path>
+blackbox report --session <path> --html
 blackbox index
 blackbox query --tool demo.echo
 blackbox ui   # http://127.0.0.1:8765/
@@ -68,6 +71,8 @@ Beginner path: [`docs/START_HERE.md`](docs/START_HERE.md).
 
 ```bash
 dup-blackbox-mcp
+# soft rate-limit (default 120/min); 0 disables:
+dup-blackbox-mcp --rate-limit 60 --rate-window 60
 # or record an upstream MCP without merging catalogs:
 dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 ```

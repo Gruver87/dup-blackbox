@@ -66,10 +66,66 @@ def build_report(journal: SessionJournal) -> dict[str, Any]:
     }
 
 
-def write_report(journal: SessionJournal, dest: Path) -> dict[str, Any]:
+def render_html(report: dict[str, Any]) -> str:
+    """Minimal HTML view — honesty banner first; never paints PASS."""
+    sess = report.get("session") or {}
+    holes = report.get("holes") or {}
+    readiness = report.get("readiness") or {}
+    ras = holes.get("still_attackable") or []
+    ras_html = "".join(
+        f"<li><b>{_esc(r.get('id'))}</b> [{_esc(r.get('severity'))}] "
+        f"{_esc(r.get('adversary_can'))}</li>"
+        for r in ras
+    )
+    kinds_json = json.dumps(report.get("kinds") or {}, indent=2)
+    tools_json = json.dumps(report.get("tools") or {}, indent=2)
+    events = (report.get("chain") or {}).get("events")
+    residual = holes.get("residual_count")
+    gaps = readiness.get("capture_gaps")
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox report — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+pre{{background:#18212b;padding:1rem;border-radius:10px;overflow:auto;}}
+li{{margin:0.35rem 0;}}
+.muted{{color:#8b9bb0;}}
+</style></head><body>
+<h1>DUP BlackBox report</h1>
+<div class="banner">{_esc(report.get("honesty"))}</div>
+<p class="muted">generated {_esc(report.get("generated_utc"))} · ready=false</p>
+<p>session <b>{_esc(sess.get("session_id"))}</b> · status={_esc(sess.get("status"))} ·
+events={_esc(events)} · residual={_esc(residual)} ·
+capture_gaps={_esc(gaps)}</p>
+<h2>still_attackable</h2>
+<ul>{ras_html or "<li class='muted'>(none listed)</li>"}</ul>
+<h2>kinds</h2>
+<pre>{_esc(kinds_json)}</pre>
+<h2>tools</h2>
+<pre>{_esc(tools_json)}</pre>
+</body></html>
+"""
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def write_report(journal: SessionJournal, dest: Path, *, fmt: str = "json") -> dict[str, Any]:
     report = build_report(journal)
     dest = dest.resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if fmt == "html":
+        dest.write_text(render_html(report), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report["path"] = str(dest)
+    report["format"] = fmt
     return report
