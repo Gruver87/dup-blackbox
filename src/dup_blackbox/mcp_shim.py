@@ -107,6 +107,21 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_report",
+            "description": "Operator summary for the active session. Not PASS / not readiness.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+        {
+            "name": "blackbox_diff",
+            "description": "Structural ReplayDiff vs another session path. identical ≠ PASS.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"other_session": {"type": "string"}},
+                "required": ["other_session"],
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -193,6 +208,24 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             session_id=str(args.get("session_id") or ""),
             limit=int(args.get("limit") or 100),
         )
+    if name == "blackbox_report":
+        from dup_blackbox.report import build_report
+
+        return build_report(recorder.journal)
+    if name == "blackbox_diff":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.journal import SessionJournal as _SJ
+        from dup_blackbox.replay_diff import diff_sessions
+
+        other = str(args.get("other_session") or "").strip()
+        if not other:
+            return {"ok": False, "error": "refuse: other_session required", "ready": False}
+        try:
+            right = _SJ.open(_Path(other))
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc), "ready": False}
+        return diff_sessions(recorder.journal, right)
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

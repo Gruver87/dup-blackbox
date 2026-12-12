@@ -121,18 +121,40 @@ def cmd_holes(args: argparse.Namespace) -> int:
 def cmd_seal(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     seal = seal_session(journal)
-    return _out(
-        {
-            "ok": True,
-            "seal_sha256": seal["seal_sha256"],
-            "events": seal["events"],
-            "residual_count": seal["residual_count"],
-            "ready": False,
-            "honesty": seal["honesty"],
-            "path": str(journal.root / "seal.json"),
-        },
-        as_json=args.json,
-    )
+    data: dict = {
+        "ok": True,
+        "seal_sha256": seal["seal_sha256"],
+        "events": seal["events"],
+        "residual_count": seal["residual_count"],
+        "ready": False,
+        "honesty": seal["honesty"],
+        "path": str(journal.root / "seal.json"),
+    }
+    if args.reindex:
+        from dup_blackbox.index import rebuild_index
+
+        data["index"] = rebuild_index(journal.root.parent)
+    return _out(data, as_json=args.json)
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from dup_blackbox.report import build_report, write_report
+
+    journal = SessionJournal.open(Path(args.session))
+    if args.out:
+        data = write_report(journal, Path(args.out))
+    else:
+        data = build_report(journal)
+    if args.json or args.out:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        sess = data.get("session") or {}
+        print(f"session: {sess.get('session_id')}  status={sess.get('status')}")
+        print(f"events: {(data.get('chain') or {}).get('events')}  residual={(data.get('holes') or {}).get('residual_count')}")
+        print(f"capture_gaps: {(data.get('readiness') or {}).get('capture_gaps')}  ready=false")
+        print(f"kinds: {data.get('kinds')}")
+        print(data.get("honesty"))
+    return 0 if data.get("ok") else 1
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
@@ -391,7 +413,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("seal", help="Seal session digests")
     s.add_argument("--session", required=True)
+    s.add_argument(
+        "--reindex",
+        action="store_true",
+        help="Also rebuild SQLite index for sessions root (cache only, ≠ authenticity)",
+    )
     s.set_defaults(func=cmd_seal)
+
+    s = sub.add_parser("report", help="Operator session summary (≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--out", default="", help="Write report JSON to path")
+    s.set_defaults(func=cmd_report)
 
     s = sub.add_parser("verify", help="Verify seal + chain")
     s.add_argument("--session", required=True)

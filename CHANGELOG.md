@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.6] - 2026-12-12
+
+Target release: v0.1.6
+
+- `report` — operator session summary JSON (`dup.blackbox.report/1`).
+- `seal --reindex` — optional SQLite cache rebuild after seal.
+- MCP: `blackbox_report`, `blackbox_diff`. Ready always false.
+
 ## [0.1.5] - 2026-12-12
 
 Target release: v0.1.5

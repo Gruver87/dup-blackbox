@@ -61,6 +61,15 @@ blackbox gap --session <path> --reason "upstream MCP restart"
 blackbox holes --session <path>   # capture_continuity → contradicted
 ```
 
+## Report
+
+```bash
+blackbox report --session <path>
+blackbox report --session <path> --out report.json
+```
+
+Operator summary only — not PASS / not readiness.
+
 ## SQLite query index (optional)
 
 ```bash

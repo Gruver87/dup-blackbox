@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.5**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.1.6**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -55,6 +55,8 @@ blackbox cassette-export --session <path>
 blackbox diff --left <pathA> --right <pathB>
 blackbox lint README.md docs
 blackbox gap --session <path> --reason "upstream restart"
+blackbox seal --session <path> --reindex
+blackbox report --session <path>
 blackbox index
 blackbox query --tool demo.echo
 blackbox ui   # http://127.0.0.1:8765/
@@ -71,7 +73,8 @@ dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 ```
 
 Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox_claim`,
-`blackbox_seal`, `blackbox_verify`, `blackbox_gap`, `blackbox_index`, `blackbox_query`
+`blackbox_seal`, `blackbox_verify`, `blackbox_gap`, `blackbox_index`, `blackbox_query`,
+`blackbox_report`, `blackbox_diff`
 (claim bans PASS/soak vocabulary; readiness always false; gap contradicts continuity).
 
 ## Optional ProofPack sibling
