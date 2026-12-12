@@ -17,6 +17,10 @@ Packaging / UX parity with ProofPack (distribution only — not PASS / not soak)
 - CLI: `blackbox release-honesty dist`. Examples: uvx Cursor MCP entry.
 - Tests: `test_pack_html.py`, `test_release_honesty.py`; pack embeds recipient HTML.
 
+Tagged at `4eb39f9`, published to PyPI (`dup-blackbox==0.2.74`) via OIDC Trusted
+Publishing on `publish.yml` (run `49030969010`). CI `49030960865` green.
+Not PASS / not soak.
+
 ## [0.2.73] - 2026-12-12
 
 Target release: v0.2.73
