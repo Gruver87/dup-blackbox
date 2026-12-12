@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.66] - 2026-12-12
+
+Target release: v0.2.66
+
+Batch (single ship):
+
+- `latency` / MCP `blackbox_latency` / console Latency — call→result wall-clock deltas (≠ soak).
+- Seal exports latency + median; toast shows lat_med.
+
 ## [0.2.65] - 2026-12-12
 
 Target release: v0.2.65

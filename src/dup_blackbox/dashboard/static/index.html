@@ -94,6 +94,7 @@
       <button type="button" id="btnSpan" disabled onclick="doSpan()">Span</button>
       <button type="button" id="btnFind" disabled onclick="doFind()">Find</button>
       <button type="button" id="btnDupes" disabled onclick="doDupes()">Dupes</button>
+      <button type="button" id="btnLatency" disabled onclick="doLatency()">Latency</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -215,7 +216,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -381,6 +382,7 @@
         " · tags=" + (ex.distinct_tags != null ? ex.distinct_tags : "?") +
         " · span_s=" + (ex.span_duration_sec != null ? ex.span_duration_sec : "?") +
         " · dupes=" + (ex.dupes_count != null ? ex.dupes_count : "?") +
+        " · lat_med=" + (ex.latency_median_sec != null ? ex.latency_median_sec : "?") +
         " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
         ppBit + " · ready=false" + packBit
       );
@@ -425,6 +427,7 @@
            " · tags=" + (ex.distinct_tags != null ? ex.distinct_tags : "?") +
            " · span_s=" + (ex.span_duration_sec != null ? ex.span_duration_sec : "?") +
            " · dupes=" + (ex.dupes_count != null ? ex.dupes_count : "?") +
+           " · lat_med=" + (ex.latency_median_sec != null ? ex.latency_median_sec : "?") +
            " · files=" + (ex.exports_file_count != null ? ex.exports_file_count : "?") +
            ppBit)
         : (" · status=" + (d.status || "closed"));
@@ -538,6 +541,7 @@
     } finally { setBusy(false); }
   }
   function doDupes() { return post("/api/dupes", { format: "html" }); }
+  function doLatency() { return post("/api/latency", { format: "html" }); }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

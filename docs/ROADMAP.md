@@ -77,6 +77,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: session event time span (first→last; ≠ soak)
 - Batch: find by call_id (pair_status lookup; on-demand)
 - Batch: dupes reused call_id inventory
+- Batch: call→result latency inventory (≠ soak)
 
 ## Next (optional, not scheduled)
 

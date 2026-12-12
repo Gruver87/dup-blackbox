@@ -861,6 +861,42 @@ def cmd_dupes(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    from dup_blackbox.latency import build_latency, write_latency
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("latency.html" if fmt == "html" else "latency.json")
+        )
+        data = write_latency(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_latency(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    summary = data.get("summary") or {}
+    print(
+        f"latency: matched={data.get('matched')} median={summary.get('median_sec')} "
+        f"mean={summary.get('mean_sec')} max={summary.get('max_sec')} "
+        f"min={summary.get('min_sec')}"
+    )
+    for row in (data.get("latencies") or [])[:20]:
+        print(
+            f"  {row.get('call_id')}  {row.get('name')}  "
+            f"duration_sec={row.get('duration_sec')}  is_error={row.get('is_error')}"
+        )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1757,6 +1793,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write dupes.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_dupes)
+
+    s = sub.add_parser(
+        "latency",
+        help="call→result wall-clock deltas (observation ≠ PASS / ≠ soak)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max rows returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write latency.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_latency)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

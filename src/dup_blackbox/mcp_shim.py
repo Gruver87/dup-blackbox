@@ -328,6 +328,22 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_latency",
+            "description": (
+                "Call→result wall-clock deltas for paired call_ids (optional limit/html/out). "
+                "Observation only — not PASS / not soak."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -1070,6 +1086,27 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_dupes(recorder.journal, dest, fmt=fmt, limit=limit)
         return build_dupes(recorder.journal, limit=limit)
+    if name == "blackbox_latency":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.latency import build_latency, write_latency
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root
+                / ("latency.html" if fmt == "html" else "latency.json")
+            )
+            return write_latency(recorder.journal, dest, fmt=fmt, limit=limit)
+        return build_latency(recorder.journal, limit=limit)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

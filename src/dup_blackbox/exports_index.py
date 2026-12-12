@@ -52,6 +52,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("find.html", "find_html"),
     ("dupes.json", "dupes_json"),
     ("dupes.html", "dupes_html"),
+    ("latency.json", "latency_json"),
+    ("latency.html", "latency_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
@@ -76,6 +78,8 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
         ("span.json", "span_events", "events"),
         ("span.json", "span_duration_sec", "duration_sec"),
         ("dupes.json", "dupes_count", "matched"),
+        ("latency.json", "latency_count", "matched"),
+        ("latency.json", "latency_median_sec", "summary"),
         ("verify.json", "verify_ok", "ok"),
     ):
         p = root / count_file
@@ -89,6 +93,10 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
             exports[count_key] = bool(data.get(field))
         elif count_key == "span_duration_sec":
             raw = data.get(field)
+            exports[count_key] = None if raw is None else float(raw)
+        elif count_key == "latency_median_sec":
+            summary = data.get(field) if field == "summary" else data.get("summary")
+            raw = (summary or {}).get("median_sec") if isinstance(summary, dict) else None
             exports[count_key] = None if raw is None else float(raw)
         else:
             exports[count_key] = int(data.get(field) or 0)
@@ -129,6 +137,7 @@ def build_exports_index(
         "pairs_orphans",
         "span_events",
         "span_duration_sec",
+        "latency_median_sec",
         "exports_file_count",
     }
     files: list[dict[str, Any]] = []

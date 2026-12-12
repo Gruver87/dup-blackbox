@@ -91,6 +91,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     from dup_blackbox.recent import write_recent
     from dup_blackbox.summary import write_summary
     from dup_blackbox.dupes import write_dupes
+    from dup_blackbox.latency import write_latency
     from dup_blackbox.span import write_span
     from dup_blackbox.tags import write_tags
     from dup_blackbox.timeline import write_timeline
@@ -140,6 +141,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     span_html = write_span(journal, journal.root / "span.html", fmt="html")
     dupes_json = write_dupes(journal, journal.root / "dupes.json", fmt="json")
     dupes_html = write_dupes(journal, journal.root / "dupes.html", fmt="html")
+    latency_json = write_latency(journal, journal.root / "latency.json", fmt="json")
+    latency_html = write_latency(journal, journal.root / "latency.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -259,6 +262,10 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "dupes_json": dupes_json.get("written"),
         "dupes_html": dupes_html.get("written"),
         "dupes_count": int(dupes_json.get("matched") or 0),
+        "latency_json": latency_json.get("written"),
+        "latency_html": latency_html.get("written"),
+        "latency_count": int(latency_json.get("matched") or 0),
+        "latency_median_sec": (latency_json.get("summary") or {}).get("median_sec"),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),
@@ -275,6 +282,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
             "tags is operator.note tag histogram — annotation only / not PASS. "
             "span is first→last event wall-clock inventory — not soak. "
             "dupes lists reused call_ids — capture anomaly inventory / not PASS. "
+            "latency is call→result wall-clock deltas — not soak / not PASS. "
             "ProofPack bridge is soft sibling dry-run — missing sibling ≠ seal failure."
         ),
     }
