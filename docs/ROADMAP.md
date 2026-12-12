@@ -87,10 +87,10 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ## Blocked (operator action — not closable from tip alone)
 
-### 1) Presenter BlackBox media release
+### 1) Presenter BlackBox RU media (optional)
 
-- Done on disk: Grok card/emblem, HD `dup_11_*`, Tripo GLB `capture/dup-blackbox.glb`.
-- Remaining: full deck render + Media QA `hard_fails=0` → media release tag.
+- Done: EN media tag `media-dup-blackbox-cinema` (Presenter; Media QA `hard_fails=0`).
+- Optional later: RU MP4 render + attach to same/sibling media tag.
 - Do **not** borrow `dup_09_*` / Roomba plates.
 
 ### 2) PyPI Trusted Publisher first publish

@@ -28,7 +28,7 @@ Sibling products stay separate:
 
 | Product | Role |
 |---------|------|
-| [`dup-presenter`](https://github.com/Gruver87/dup-presenter) | Local video engine (BlackBox cinema decks EN/RU + own `dup_11_*` HD plates; Tripo GLB pending egress) |
+| [`dup-presenter`](https://github.com/Gruver87/dup-presenter) | Local video engine ([BlackBox cinema EN](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-blackbox-cinema); RU deck in-repo) |
 | [`dup-proofpack`](https://github.com/Gruver87/dup-proofpack) | Content-seal + RAS (optional later bridge) |
 | [`dup-agent-roomba`](https://github.com/Gruver87/dup-agent-roomba) | AI junk cleaner |
 | **dup-blackbox** | Agent/MCP flight recorder |
