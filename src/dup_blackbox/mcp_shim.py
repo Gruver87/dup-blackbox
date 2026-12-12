@@ -264,6 +264,22 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_tags",
+            "description": (
+                "Histogram of operator.note tags (optional limit/html/out). "
+                "Annotation inventory — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -929,6 +945,26 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_invoked(recorder.journal, dest, fmt=fmt, limit=limit)
         return build_invoked(recorder.journal, limit=limit)
+    if name == "blackbox_tags":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.tags import build_tags, write_tags
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("tags.html" if fmt == "html" else "tags.json")
+            )
+            return write_tags(recorder.journal, dest, fmt=fmt, limit=limit)
+        return build_tags(recorder.journal, limit=limit)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

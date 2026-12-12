@@ -52,6 +52,8 @@ INCLUDE_NAMES = (
     "failures.html",
     "invoked.json",
     "invoked.html",
+    "tags.json",
+    "tags.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

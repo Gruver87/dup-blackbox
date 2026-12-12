@@ -44,6 +44,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("failures.html", "failures_html"),
     ("invoked.json", "invoked_json"),
     ("invoked.html", "invoked_html"),
+    ("tags.json", "tags_json"),
+    ("tags.html", "tags_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )
@@ -64,6 +66,7 @@ def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
         ("claims.json", "claims_count", "matched"),
         ("failures.json", "failures_count", "matched"),
         ("invoked.json", "distinct_tools", "distinct_tools"),
+        ("tags.json", "distinct_tags", "distinct_tags"),
         ("verify.json", "verify_ok", "ok"),
     ):
         p = root / count_file
@@ -108,6 +111,7 @@ def build_exports_index(
         "proofpack_ok",
         "distinct_kinds",
         "distinct_tools",
+        "distinct_tags",
         "recent_returned",
         "pairs_unmatched",
         "pairs_orphans",

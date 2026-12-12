@@ -90,6 +90,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     from dup_blackbox.pairs import write_pairs
     from dup_blackbox.recent import write_recent
     from dup_blackbox.summary import write_summary
+    from dup_blackbox.tags import write_tags
     from dup_blackbox.timeline import write_timeline
 
     man = write_manifest(journal, journal.root / "manifest.json")
@@ -131,6 +132,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     failures_html = write_failures(journal, journal.root / "failures.html", fmt="html")
     invoked_json = write_invoked(journal, journal.root / "invoked.json", fmt="json")
     invoked_html = write_invoked(journal, journal.root / "invoked.html", fmt="html")
+    tags_json = write_tags(journal, journal.root / "tags.json", fmt="json")
+    tags_html = write_tags(journal, journal.root / "tags.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -240,6 +243,9 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "invoked_json": invoked_json.get("written"),
         "invoked_html": invoked_html.get("written"),
         "distinct_tools": int(invoked_json.get("distinct_tools") or 0),
+        "tags_json": tags_json.get("written"),
+        "tags_html": tags_html.get("written"),
+        "distinct_tags": int(tags_json.get("distinct_tags") or 0),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),
@@ -253,6 +259,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
             "gaps inventory capture.gap — continuity contradicted. "
             "failures inventory tool is_error + *.error kinds — not a grade. "
             "invoked is mcp.tools.* name histogram — not stub catalog / not PASS. "
+            "tags is operator.note tag histogram — annotation only / not PASS. "
             "ProofPack bridge is soft sibling dry-run — missing sibling ≠ seal failure."
         ),
     }

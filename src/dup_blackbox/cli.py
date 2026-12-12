@@ -723,6 +723,38 @@ def cmd_invoked(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_tags(args: argparse.Namespace) -> int:
+    from dup_blackbox.tags import build_tags, write_tags
+
+    journal = SessionJournal.open(Path(args.session))
+    limit = int(getattr(args, "limit", 0) or 0)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("tags.html" if fmt == "html" else "tags.json")
+        )
+        data = write_tags(journal, dest, fmt=fmt, limit=limit)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_tags(journal, limit=limit)
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"tags: notes={data.get('notes')} distinct={data.get('distinct_tags')} "
+        f"tagged={data.get('tagged')} untagged={data.get('untagged')} "
+        f"returned={data.get('returned')}"
+    )
+    for row in (data.get("tags") or [])[:20]:
+        print(f"  {row.get('tag')}  count={row.get('count')}")
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1580,6 +1612,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write invoked.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_invoked)
+
+    s = sub.add_parser(
+        "tags",
+        help="operator.note tag histogram (annotation ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--limit", type=int, default=0, help="Max tags returned (0 = all)")
+    s.add_argument("--html", action="store_true", help="Write tags.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_tags)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

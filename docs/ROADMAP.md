@@ -73,6 +73,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: tool call/result pairs inventory (unmatched/orphan capture gaps)
 - Batch: failures inventory (tool is_error + *.error); doctor deep failures
 - Batch: invoked tool-name histogram; exports_index numeric counts fix
+- Batch: operator.note tag histogram (tags)
 
 ## Next (optional, not scheduled)
 

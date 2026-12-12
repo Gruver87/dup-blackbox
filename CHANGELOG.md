@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.62] - 2026-12-12
+
+Target release: v0.2.62
+
+Batch (single ship):
+
+- `tags` / MCP `blackbox_tags` / console Tags — operator.note tag histogram (incl. untagged).
+- Seal exports tags + distinct_tags; doctor --deep aggregates distinct_tags.
+
 ## [0.2.61] - 2026-12-12
 
 Target release: v0.2.61
