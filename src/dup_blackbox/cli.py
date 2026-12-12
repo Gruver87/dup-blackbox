@@ -21,7 +21,17 @@ def _out(data: dict, *, as_json: bool) -> int:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
         for k, v in data.items():
-            if k in {"proves", "does_not_prove", "still_attackable", "rails", "assets", "mismatches"}:
+            if k in {
+                "proves",
+                "does_not_prove",
+                "still_attackable",
+                "rails",
+                "assets",
+                "mismatches",
+                "rows",
+                "errors",
+                "findings",
+            }:
                 continue
             print(f"{k}: {v}")
     return 0 if data.get("ok", True) is not False else 1
@@ -277,6 +287,42 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_index(args: argparse.Namespace) -> int:
+    from dup_blackbox.index import default_index_path, rebuild_index
+
+    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    db = Path(args.db) if args.db else default_index_path(root)
+    return _out(rebuild_index(root, db_path=db), as_json=args.json)
+
+
+def cmd_query(args: argparse.Namespace) -> int:
+    from dup_blackbox.index import default_index_path, query_index
+
+    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    db = Path(args.db) if args.db else default_index_path(root)
+    data = query_index(
+        db,
+        kind=args.kind or "",
+        tool=args.tool or "",
+        call_id=args.call_id or "",
+        session_id=args.session_id or "",
+        limit=int(args.limit),
+    )
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"ok: {data.get('ok')}  count: {data.get('count', 0)}  ready=false")
+        for row in data.get("rows") or []:
+            print(
+                f"  {row.get('session_id')}  #{row.get('seq')}  {row.get('kind'):<22}  "
+                f"tool={row.get('tool_name') or '-'}  call={row.get('call_id') or '-'}"
+            )
+        if data.get("error"):
+            print(f"ERROR: {data['error']}")
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dup-blackbox", description="DUP BlackBox — local MCP flight recorder")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -376,6 +422,21 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("paths", nargs="*", help="Files or dirs (default: .)")
     s.add_argument("--text", default="", help="Lint a single string instead of files")
     s.set_defaults(func=cmd_lint)
+
+    s = sub.add_parser("index", help="Rebuild SQLite query index from JSONL (≠ seal)")
+    s.add_argument("--dir", default="", help="Sessions root")
+    s.add_argument("--db", default="", help="Index path (default: <dir>/index.sqlite3)")
+    s.set_defaults(func=cmd_index)
+
+    s = sub.add_parser("query", help="Query indexed events by kind/tool/call_id")
+    s.add_argument("--dir", default="")
+    s.add_argument("--db", default="")
+    s.add_argument("--kind", default="")
+    s.add_argument("--tool", default="")
+    s.add_argument("--call-id", default="", dest="call_id")
+    s.add_argument("--session-id", default="", dest="session_id")
+    s.add_argument("--limit", type=int, default=100)
+    s.set_defaults(func=cmd_query)
 
     return p
 

@@ -53,3 +53,13 @@ Refuse if ProofPack missing — BlackBox itself still works.
 blackbox diff --left <sessionA> --right <sessionB>
 blackbox lint README.md docs   # ok=true means no banned vocabulary — not product PASS
 ```
+
+## SQLite query index (optional)
+
+```bash
+blackbox index                 # rebuild ~/.dup-blackbox/sessions/index.sqlite3
+blackbox query --tool demo.echo
+blackbox query --kind claim.assert --limit 20
+```
+
+JSONL + seal remain the integrity source. Index is a cache only — not PASS.

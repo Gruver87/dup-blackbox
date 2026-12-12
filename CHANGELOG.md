@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4] - 2026-12-12
+
+Target release: v0.1.4
+
+- `index` / `query` — rebuildable SQLite cache over JSONL (kind/tool/call_id).
+- Index is never authoritative for seal/verify; ready always false.
+
 ## [0.1.3] - 2026-12-12
 
 Target release: v0.1.3
