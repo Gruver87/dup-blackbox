@@ -16,7 +16,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP policy profiles (`default|strict|off`); optional PyPI publish workflow (token-gated)
 - Per-tool soft deny (`--deny-tool`); `watch` tail; seal auto-upserts index
 - Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
-- Presenter cinema decks (sibling JSON EN/RU; HD plates / media tag pending)
+- Presenter cinema decks (sibling JSON EN/RU; HD plates blocked — see Blocked)
 - MCP `blackbox_policy`; publish workflow OIDC-ready + clean token skip
 - `manifest` inventory (`dup.blackbox.manifest/1`); MCP + console surfaces
 - `pack-verify` offline zip digest check; MCP `blackbox_pack_verify`
@@ -80,10 +80,28 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: call→result latency inventory (≠ soak)
 - Batch: search kind+payload substring (on-demand)
 
-## Next (optional, not scheduled)
+## Tip inventory — CLOSED (saturated at v0.2.67+)
 
-- Presenter BlackBox HD emblem plates + media release (after Media QA `hard_fails=0`)
-- Enable Trusted Publisher on PyPI (`PYPI_TRUSTED_PUBLISHER=true`) when org is ready
+Recorder CLI / MCP / console / seal-export surface for the tip wave is done.
+No further tip batches unless a new defect or explicit new surface is ordered.
+
+## Blocked (operator action — not closable from tip alone)
+
+### 1) Presenter BlackBox HD emblem plates + media release
+
+- Decks JSON exist (`dup-blackbox-cinema-{en,ru}`); `cinema_clip` refused until plates exist.
+- Need BlackBox-own HD emblem orbits (do **not** borrow `dup_09_*` ProofPack / Roomba plates).
+- Exit: plates on disk under Presenter `public/cinema/` → Media QA `hard_fails=0` → media release tag.
+- Blocker: paid Imagine / local plate generation needs an **explicit** operator ask («жги Imagine» or approved free Remotion path).
+
+### 2) PyPI Trusted Publisher first publish
+
+- Workflow OIDC-ready (`.github/workflows/publish.yml`); package **not** on PyPI yet (`pip index` → no match).
+- Repo Actions variables empty; `PYPI_TRUSTED_PUBLISHER` unset (correct — do not flip without PyPI.org row).
+- Exit (org owner):
+  1. Create PyPI project `dup-blackbox` Trusted Publisher → `Gruver87/dup-blackbox` / workflow `publish.yml` / environment (if any).
+  2. Set GitHub Actions variable `PYPI_TRUSTED_PUBLISHER=true`.
+  3. Tag/release → watch Publish upload (not PASS theatre).
 
 ## Explicit non-goals
 

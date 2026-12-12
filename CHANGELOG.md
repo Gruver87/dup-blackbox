@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.68] - 2026-12-12
+
+Target release: v0.2.68
+
+Honesty close-out (docs only — tip inventory saturated):
+
+- ROADMAP: tip wave marked CLOSED; two outside-tip items moved to Blocked with exact exit criteria
+  (Presenter HD plates; PyPI Trusted Publisher first publish).
+- No new recorder surface. Not PASS / not soak / not PyPI live.
+
 ## [0.2.67] - 2026-12-12
 
 Target release: v0.2.67
