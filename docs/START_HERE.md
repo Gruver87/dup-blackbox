@@ -32,6 +32,7 @@ blackbox summary --session <path>    # shallow counts — ≠ PASS
 blackbox kinds --session <path>      # event-kind histogram — ≠ PASS
 blackbox recent --session <path>     # last N events — ≠ PASS
 blackbox pairs --session <path>      # tool call/result pairing — unmatched ≠ PASS
+blackbox failures --session <path>   # tool is_error + *.error — observation ≠ PASS
 blackbox exports --session <path>    # scan inspection files → exports_index (no reseal)
 blackbox seal --session <path> --skip-proofpack   # skip soft ProofPack dry-run
 blackbox doctor --deep               # inventory + notes/gaps/claims aggregates — ≠ PASS

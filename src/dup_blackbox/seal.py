@@ -85,6 +85,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     )
     from dup_blackbox.report import write_report
     from dup_blackbox.kinds import write_kinds
+    from dup_blackbox.failures import write_failures
     from dup_blackbox.pairs import write_pairs
     from dup_blackbox.recent import write_recent
     from dup_blackbox.summary import write_summary
@@ -125,6 +126,8 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
     recent_html = write_recent(journal, journal.root / "recent.html", fmt="html", limit=50)
     pairs_json = write_pairs(journal, journal.root / "pairs.json", fmt="json")
     pairs_html = write_pairs(journal, journal.root / "pairs.html", fmt="html")
+    failures_json = write_failures(journal, journal.root / "failures.json", fmt="json")
+    failures_html = write_failures(journal, journal.root / "failures.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
@@ -228,6 +231,9 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
         "pairs_html": pairs_html.get("written"),
         "pairs_unmatched": int(pairs_json.get("unmatched_calls") or 0),
         "pairs_orphans": int(pairs_json.get("orphan_results") or 0),
+        "failures_json": failures_json.get("written"),
+        "failures_html": failures_html.get("written"),
+        "failures_count": int(failures_json.get("matched") or 0),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),
@@ -239,6 +245,7 @@ def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> di
             "timeline is observation order — not a readiness grade. "
             "notes/claims are annotation/speech inventory only. "
             "gaps inventory capture.gap — continuity contradicted. "
+            "failures inventory tool is_error + *.error kinds — not a grade. "
             "ProofPack bridge is soft sibling dry-run — missing sibling ≠ seal failure."
         ),
     }

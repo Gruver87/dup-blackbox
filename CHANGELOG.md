@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.60] - 2026-12-12
+
+Target release: v0.2.60
+
+Batch (single ship):
+
+- `failures` / MCP `blackbox_failures` / console Failures — tool is_error + `*.error` kinds.
+- Seal exports failures + count; doctor --deep aggregates failures; toast shows count.
+
 ## [0.2.59] - 2026-12-12
 
 Target release: v0.2.59

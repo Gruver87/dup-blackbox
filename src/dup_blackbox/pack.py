@@ -48,6 +48,8 @@ INCLUDE_NAMES = (
     "recent.html",
     "pairs.json",
     "pairs.html",
+    "failures.json",
+    "failures.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

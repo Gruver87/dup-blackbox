@@ -232,6 +232,22 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_failures",
+            "description": (
+                "Inventory tool is_error results and *.error kinds (optional limit/html/out). "
+                "Observation of faults — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -855,6 +871,27 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_pairs(recorder.journal, dest, fmt=fmt)
         return build_pairs(recorder.journal)
+    if name == "blackbox_failures":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.failures import build_failures, write_failures
+
+        try:
+            limit = int(args.get("limit") or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root
+                / ("failures.html" if fmt == "html" else "failures.json")
+            )
+            return write_failures(recorder.journal, dest, fmt=fmt, limit=limit)
+        return build_failures(recorder.journal, limit=limit)
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 
