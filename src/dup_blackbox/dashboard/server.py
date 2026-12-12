@@ -20,6 +20,7 @@ from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
 from dup_blackbox.prune import plan_prune, write_prune_plan
+from dup_blackbox.replay_diff import write_diff
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
 from dup_blackbox.sessions import list_sessions, write_sessions
@@ -159,6 +160,26 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_doctor(self.sessions_root, dest, fmt=fmt, deep=deep))
                     return
                 self._json(200, run_doctor(sessions_root=self.sessions_root, deep=deep))
+                return
+            if parsed.path == "/api/init":
+                label = str(body.get("label") or "console").strip() or "console"
+                agent = str(body.get("agent") or "console").strip() or "console"
+                journal = SessionJournal.create(self.sessions_root, label=label, agent=agent)
+                meta = journal.read_meta()
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "ready": False,
+                        "session": str(journal.root),
+                        "session_id": meta.get("session_id"),
+                        "status": meta.get("status"),
+                        "honesty": (
+                            "New recording session created from console. "
+                            "Init ≠ PASS / ≠ soak / ≠ authentic."
+                        ),
+                    },
+                )
                 return
             if parsed.path == "/api/pack-verify":
                 pack = str(body.get("pack") or "").strip()
@@ -502,6 +523,22 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/pack":
                 dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
                 self._json(200, pack_session(journal, dest))
+                return
+            if parsed.path == "/api/diff":
+                other = str(body.get("other") or body.get("other_session") or "").strip()
+                if not other:
+                    self._json(400, {"ok": False, "error": "other session path required", "ready": False})
+                    return
+                try:
+                    right = SessionJournal.open(Path(other))
+                except Exception as exc:  # noqa: BLE001
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                fmt = str(body.get("format") or "html").lower()
+                if fmt not in ("html", "json"):
+                    fmt = "html"
+                dest = journal.root / ("replay_diff.html" if fmt == "html" else "replay_diff.json")
+                self._json(200, write_diff(journal, right, dest, fmt=fmt))
                 return
             if parsed.path == "/api/manifest":
                 fmt = str(body.get("format") or "").lower()

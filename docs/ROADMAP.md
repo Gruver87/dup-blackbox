@@ -47,6 +47,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP `blackbox_close` + console Close+Seal (optional pack)
 - MCP `blackbox_unpack` + console Pack-verify / Unpack
 - MCP `blackbox_cassette_import` + console Cassette-import (HTML refused)
+- Console Init + Diff (ReplayDiff HTML vs other session)
 
 ## Next (optional, not scheduled)
 

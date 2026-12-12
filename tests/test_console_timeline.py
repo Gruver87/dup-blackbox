@@ -67,6 +67,79 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_init_and_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req_i = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/init",
+                    data=json.dumps({"label": "a", "agent": "test"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_i, timeout=5) as resp:
+                    body_i = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_i.get("ok"))
+                self.assertFalse(body_i.get("ready"))
+                left = Path(body_i["session"])
+                self.assertTrue(left.is_dir())
+
+                req_i2 = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/init",
+                    data=json.dumps({"label": "b"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_i2, timeout=5) as resp:
+                    body_i2 = json.loads(resp.read().decode("utf-8"))
+                right = Path(body_i2["session"])
+                append_note(SessionJournal.open(left), "left note")
+                append_note(SessionJournal.open(right), "right note")
+
+                req_d = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/diff",
+                    data=json.dumps(
+                        {"path": str(left), "other": str(right), "format": "html"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_d, timeout=5) as resp:
+                    body_d = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_d.get("ok"))
+                self.assertFalse(body_d.get("ready"))
+                self.assertEqual(body_d.get("format"), "html")
+                written = Path(body_d["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+
+                bad = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/diff",
+                    data=json.dumps({"path": str(left), "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    urllib.request.urlopen(bad, timeout=5)
+                    self.fail("expected missing other refuse")
+                except urllib.error.HTTPError as exc:
+                    self.assertEqual(exc.code, 400)
+            except urllib.error.URLError as exc:
+                self.fail(f"console init/diff failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_cassette_import(self) -> None:
         from dup_blackbox.cassette import export_cassette
 

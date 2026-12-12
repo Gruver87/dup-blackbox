@@ -62,6 +62,7 @@
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
       <button type="button" onclick="refreshSessions()">Refresh</button>
+      <button type="button" id="btnInit" onclick="doInit()">Init</button>
       <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
       <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
@@ -77,6 +78,7 @@
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
       <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
       <button type="button" id="btnManifest" disabled onclick="doManifest()">Manifest</button>
+      <button type="button" id="btnDiff" disabled onclick="doDiff()">Diff</button>
     </div>
   </header>
   <main>
@@ -124,6 +126,9 @@
         <input id="gapReason" type="text" placeholder="capture.gap reason (unobserved interval)" disabled />
         <button type="button" id="btnGap" disabled onclick="doGap()">Gap</button>
       </div>
+      <div class="row">
+        <input id="diffOther" type="text" placeholder="other session path for ReplayDiff" disabled />
+      </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Hole map</h3>
       <div id="holeCounts" class="sub">—</div>
       <table>
@@ -141,7 +146,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnReady","btnPack","btnManifest"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnReady","btnPack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -158,6 +163,7 @@
     document.getElementById("claimText").disabled = !current || !!on;
     document.getElementById("noteText").disabled = !current || !!on;
     document.getElementById("gapReason").disabled = !current || !!on;
+    document.getElementById("diffOther").disabled = !current || !!on;
   }
   async function refreshHealth() {
     try {
@@ -268,6 +274,10 @@
   function doReadiness() { return post("/api/readiness", { format: "html" }); }
   function doPack() { return post("/api/pack"); }
   function doManifest() { return post("/api/manifest", { format: "html" }); }
+  function doDiff() {
+    const other = document.getElementById("diffOther").value || "";
+    return post("/api/diff", { other: other, format: "html" });
+  }
   function doClaim() {
     const text = document.getElementById("claimText").value || "";
     return post("/api/claim", { text: text }).then(() => {
@@ -285,6 +295,21 @@
     return post("/api/gap", { reason: reason }).then(() => {
       document.getElementById("gapReason").value = "";
     });
+  }
+  async function doInit() {
+    const r = await fetch("/api/init", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: "console", agent: "console" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("init ok · session=" + (d.session || "?") + " · ready=false")
+      : (d.error || "init failed"));
+    if (d.ok) {
+      await refreshSessions();
+      if (d.session) await loadSession(d.session);
+    }
   }
   async function doSessionsExport() {
     const r = await fetch("/api/sessions", {

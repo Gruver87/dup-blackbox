@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.36] - 2026-12-12
+
+Target release: v0.2.36
+
+- Console **Init** — create recording session (`/api/init`).
+- Console **Diff** — ReplayDiff HTML vs other session path (`/api/diff`).
+
 ## [0.2.35] - 2026-12-12
 
 Target release: v0.2.35
