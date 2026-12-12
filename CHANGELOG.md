@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34] - 2026-12-12
+
+Target release: v0.2.34
+
+- MCP `blackbox_unpack` — extract `.bbpack.zip` (inspection only).
+- Console pack path + **Pack-verify** / **Unpack** (`/api/pack-verify`, `/api/unpack`).
+
 ## [0.2.33] - 2026-12-12
 
 Target release: v0.2.33

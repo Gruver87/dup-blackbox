@@ -12,13 +12,13 @@ from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
 from dup_blackbox.doctor import run_doctor, write_doctor
-from dup_blackbox.errors import BlackBoxError, ClaimError
+from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
 from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map, write_holes
 from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
-from dup_blackbox.pack import pack_session
+from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
 from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
@@ -159,6 +159,50 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_doctor(self.sessions_root, dest, fmt=fmt, deep=deep))
                     return
                 self._json(200, run_doctor(sessions_root=self.sessions_root, deep=deep))
+                return
+            if parsed.path == "/api/pack-verify":
+                pack = str(body.get("pack") or "").strip()
+                if not pack:
+                    self._json(400, {"ok": False, "error": "pack path required", "ready": False})
+                    return
+                fmt = str(body.get("format") or "html").lower()
+                zpath = Path(pack)
+                try:
+                    if fmt in ("html", "json"):
+                        dest = zpath.parent / (
+                            zpath.name + (".pack-verify.html" if fmt == "html" else ".pack-verify.json")
+                        )
+                        self._json(200, write_pack_verify(zpath, dest, fmt=fmt))
+                        return
+                    self._json(200, verify_pack(zpath))
+                except BlackBoxError as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                return
+            if parsed.path == "/api/unpack":
+                pack = str(body.get("pack") or "").strip()
+                if not pack:
+                    self._json(400, {"ok": False, "error": "pack path required", "ready": False})
+                    return
+                dest_raw = str(body.get("dest") or "").strip()
+                dest_root = Path(dest_raw) if dest_raw else self.sessions_root
+                try:
+                    journal = unpack_session(Path(pack), dest_root)
+                except (BlackBoxError, SessionError) as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                meta = journal.read_meta()
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "ready": False,
+                        "session": str(journal.root),
+                        "session_id": meta.get("session_id"),
+                        "status": meta.get("status"),
+                        "honesty": meta.get("honesty")
+                        or "Unpacked pack — inspection only, not live replay / not PASS.",
+                    },
+                )
                 return
             if parsed.path == "/api/prune":
                 if bool(body.get("confirm")):

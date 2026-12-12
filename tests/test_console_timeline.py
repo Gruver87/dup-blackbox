@@ -67,6 +67,56 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_pack_verify_and_unpack(self) -> None:
+        from dup_blackbox.pack import pack_session
+        from dup_blackbox.seal import seal_session
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-pack")
+            j.append("session.close", {"reason": "t"})
+            seal_session(j)
+            zpath = sessions / f"{j.root.name}.bbpack.zip"
+            pack_session(j, zpath)
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req_v = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/pack-verify",
+                    data=json.dumps({"pack": str(zpath), "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_v, timeout=5) as resp:
+                    body_v = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_v.get("ok"))
+                self.assertFalse(body_v.get("ready"))
+                self.assertTrue(Path(body_v["written"]).is_file())
+
+                req_u = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/unpack",
+                    data=json.dumps({"pack": str(zpath)}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_u, timeout=5) as resp:
+                    body_u = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_u.get("ok"))
+                self.assertEqual(body_u.get("status"), "unpacked")
+                self.assertTrue(Path(body_u["session"]).is_dir())
+                self.assertIn("not PASS", str(body_u.get("honesty") or ""))
+            except urllib.error.URLError as exc:
+                self.fail(f"console pack-verify/unpack failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_close_seal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

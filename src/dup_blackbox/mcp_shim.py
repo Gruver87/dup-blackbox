@@ -292,6 +292,25 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_unpack",
+            "description": (
+                "Extract a .bbpack.zip into a new session dir under dest (default: sessions root). "
+                "Inspection only — not live replay / not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pack": {"type": "string", "description": "Path to .bbpack.zip"},
+                    "dest": {
+                        "type": "string",
+                        "description": "Parent dir for unpacked session (default: sessions root)",
+                    },
+                },
+                "required": ["pack"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_note",
             "description": (
                 "Append operator.note to the active session. "
@@ -809,6 +828,31 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return verify_pack(zpath)
         except BlackBoxError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_unpack":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError, SessionError
+        from dup_blackbox.pack import unpack_session
+
+        pack = str(args.get("pack") or "").strip()
+        if not pack:
+            return {"ok": False, "error": "refuse: pack path required", "ready": False}
+        dest_raw = str(args.get("dest") or "").strip()
+        dest_root = _Path(dest_raw) if dest_raw else recorder.journal.root.parent
+        try:
+            journal = unpack_session(_Path(pack), dest_root)
+        except (BlackBoxError, SessionError) as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+        meta = journal.read_meta()
+        return {
+            "ok": True,
+            "ready": False,
+            "session": str(journal.root),
+            "session_id": meta.get("session_id"),
+            "status": meta.get("status"),
+            "honesty": meta.get("honesty")
+            or "Unpacked pack — inspection only, not live replay / not PASS.",
+        }
     if name == "blackbox_note":
         from dup_blackbox.notes import NoteError, append_note
 

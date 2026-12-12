@@ -83,6 +83,14 @@
     <section class="panel">
       <div class="sub" style="margin-bottom:0.5rem;">Sessions</div>
       <ul class="sessions" id="sessionList"></ul>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Pack (offline)</h3>
+      <div class="row">
+        <input id="packPath" type="text" placeholder=".bbpack.zip path" />
+      </div>
+      <div class="row">
+        <button type="button" onclick="doPackVerify()">Pack-verify</button>
+        <button type="button" onclick="doUnpack()">Unpack</button>
+      </div>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Index query</h3>
       <div class="row">
         <input id="qTool" type="text" placeholder="tool" />
@@ -314,6 +322,31 @@
     });
     const d = await r.json();
     toast(d.ok ? ("index ok · sessions=" + d.sessions + " · ready=false") : (d.error || "index failed"));
+  }
+  async function doPackVerify() {
+    const pack = document.getElementById("packPath").value || "";
+    const r = await fetch("/api/pack-verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pack: pack, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("pack-verify ok · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "pack-verify failed"));
+  }
+  async function doUnpack() {
+    const pack = document.getElementById("packPath").value || "";
+    const r = await fetch("/api/unpack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pack: pack })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("unpack ok · session=" + (d.session || "?") + " · ready=false")
+      : (d.error || "unpack failed"));
+    if (d.ok) await refreshSessions();
   }
   async function doQuery() {
     const r = await fetch("/api/query", {

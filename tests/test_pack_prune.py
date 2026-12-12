@@ -103,6 +103,18 @@ class TestPackPrune(unittest.TestCase):
             self.assertTrue(mcp_html.get("ok"))
             self.assertFalse(mcp_html.get("ready"))
             self.assertTrue(Path(mcp_html["written"]).is_file())
+            self.assertIn("blackbox_unpack", [t["name"] for t in _stub_tools()])
+            unpacked = _handle_stub(
+                Recorder(j),
+                "blackbox_unpack",
+                {"pack": str(zpath), "dest": str(Path(tmp) / "out")},
+            )
+            self.assertTrue(unpacked.get("ok"))
+            self.assertFalse(unpacked.get("ready"))
+            self.assertEqual(unpacked.get("status"), "unpacked")
+            self.assertTrue(Path(unpacked["session"]).is_dir())
+            refuse = _handle_stub(Recorder(j), "blackbox_unpack", {})
+            self.assertFalse(refuse.get("ok"))
 
     def test_pack_refuses_unsealed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
