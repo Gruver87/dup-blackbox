@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.71] - 2026-12-12
+
+Target release: v0.2.71
+
+TDQS / Glama tool-definition hygiene (not PASS / not soak):
+
+- `mcp_tdqs.py`: long purpose+when/when-not descriptions, MCP annotations
+  (`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`),
+  per-parameter prose, sibling routing for overlapping inventory tools.
+- `mcp_shim._stub_tools()` now returns `enrich_tools(...)` so `tools/list`,
+  doctor catalog, and `blackbox_tools` export all carry the enriched defs.
+- Gate: `hygiene_errors()` + `tests/test_mcp_tdqs.py` (49 tools, min desc length,
+  annotations, param descriptions, sibling names in prose).
+- Operator must re-scan on Glama after PyPI/GitHub tip picks up v0.2.71 — scores
+  were low because prior short/tautological stubs failed Purpose/Usage/Parameter axes.
+
 ## [0.2.70] - 2026-12-12
 
 Target release: v0.2.70

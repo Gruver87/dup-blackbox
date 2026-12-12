@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import threading
@@ -40,6 +39,13 @@ class Recorder:
 
 
 def _stub_tools() -> list[dict[str, Any]]:
+    """MCP tools/list payload with TDQS enrichment (long desc, annotations, param prose)."""
+    from dup_blackbox.mcp_tdqs import enrich_tools
+
+    return enrich_tools(_stub_tools_raw())
+
+
+def _stub_tools_raw() -> list[dict[str, Any]]:
     return [
         {
             "name": "blackbox_doctor",

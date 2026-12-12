@@ -95,8 +95,14 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ### 2) PyPI Trusted Publisher — DONE
 
-- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`).
+- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`); tip ships `0.2.71`.
 - OIDC + `PYPI_TRUSTED_PUBLISHER=true`; author email noreply (not PASS theatre).
+
+### 3) Glama TDQS — tip fix shipped (rescans operator-side)
+
+- Cause: short/tautological `tools/list` stubs → weak Purpose / Usage / Parameter scores (C/D).
+- Tip `0.2.71`: `mcp_tdqs.enrich_tools` on all 49 stubs + hygiene gate. Not PASS.
+- After tag/PyPI: re-run Glama Discovery/TDQS scan; do not invent new letter grades until then.
 
 ## Explicit non-goals
 
