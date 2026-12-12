@@ -23,6 +23,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `operator.note` annotations (`blackbox note` / MCP / console)
 - Enriched `sessions` list (`--deep`/`--status`); MCP `blackbox_sessions`
 - Filtered `timeline` (`--kind`/`--limit`/`--since-seq`); MCP `blackbox_timeline`
+- Redact test hardened against hex substring false positives
 
 ## Next (optional, not scheduled)
 

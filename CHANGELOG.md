@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.12] - 2026-12-12
+
+Target release: v0.2.12
+
+- Fix redact test false-positive when short secret substring appears in event_hash hex.
+
 ## [0.2.11] - 2026-12-12
 
 Target release: v0.2.11

@@ -25,7 +25,9 @@ class TestRedactTools(unittest.TestCase):
     def test_cli_style_tool_digest_hides_secret(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             j = SessionJournal.create(Path(tmp), label="redact")
-            dig = digest_safe_payload({"token": "abc", "ok": True})
+            # Distinctive value — short hex-like tokens can collide with event_hash text.
+            secret = "sk-test-SECRET-VALUE-9f3a"
+            dig = digest_safe_payload({"token": secret, "ok": True})
             j.append(
                 "mcp.tools.call",
                 {"call_id": "c1", "name": "demo", "arguments_digest": dig},
@@ -34,7 +36,8 @@ class TestRedactTools(unittest.TestCase):
             self.assertEqual(ev.payload["arguments_digest"], dig)
             # Raw secret must not appear in journal line.
             text = (j.root / "events.jsonl").read_text(encoding="utf-8")
-            self.assertNotIn("abc", text)
+            self.assertNotIn(secret, text)
+            self.assertNotIn('"token"', text)
 
     def test_stub_tools_nonempty(self) -> None:
         tools = _stub_tools()
