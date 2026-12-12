@@ -538,6 +538,22 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_health(args: argparse.Namespace) -> int:
+    from dup_blackbox.doctor import run_health, write_health
+
+    root = Path(args.dir) if getattr(args, "dir", "") else DEFAULT_SESSIONS
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("health.html" if fmt == "html" else "health.json")
+        )
+        data = write_health(root, dest, fmt=fmt)
+        return _out(data, as_json=args.json)
+    return _out(run_health(sessions_root=root), as_json=args.json)
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     from dup_blackbox.dashboard.server import serve
 
@@ -1070,6 +1086,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write doctor.html under sessions root")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_doctor)
+
+    s = sub.add_parser("health", help="Process liveness + shallow counts (≠ doctor / ≠ PASS)")
+    s.add_argument("--dir", default="", help="Sessions root")
+    s.add_argument("--html", action="store_true", help="Write health.html under sessions root")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_health)
 
     s = sub.add_parser("tools", help="List/export stable MCP stub tool names (≠ PASS)")
     s.add_argument("--html", action="store_true", help="Write tools.html (cwd default)")

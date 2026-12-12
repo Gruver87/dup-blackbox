@@ -55,6 +55,21 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_health",
+            "description": (
+                "Process liveness + shallow session/tool counts. "
+                "Health ≠ doctor --deep / ≠ PASS. Optional html/out write."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_holes",
             "description": "Hole map for the active recording session. Hole map ≠ PASS. Optional html/out write.",
             "inputSchema": {
@@ -590,6 +605,19 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             data = run_doctor(sessions_root=root, deep=deep)
         data["session"] = str(recorder.journal.root)
         return data
+    if name == "blackbox_health":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.doctor import run_health, write_health
+
+        root = recorder.journal.root.parent
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("health.html" if fmt == "html" else "health.json")
+            return write_health(root, dest, fmt=fmt)
+        return run_health(sessions_root=root)
     if name == "blackbox_holes":
         from pathlib import Path as _Path
 

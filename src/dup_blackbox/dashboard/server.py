@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 from dup_blackbox import __version__
 from dup_blackbox.cassette import export_cassette, import_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
-from dup_blackbox.doctor import run_doctor, write_doctor
+from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
 from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map, write_holes
@@ -86,15 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             self._file(STATIC / "index.html")
             return
         if path == "/api/health":
-            self._json(
-                200,
-                {
-                    "ok": True,
-                    "version": __version__,
-                    "ready": False,
-                    "honesty": "Health is process liveness — not PASS.",
-                },
-            )
+            self._json(200, run_health(sessions_root=self.sessions_root))
             return
         if path == "/api/sessions":
             qs = parse_qs(parsed.query)
@@ -192,6 +184,16 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_doctor(self.sessions_root, dest, fmt=fmt, deep=deep))
                     return
                 self._json(200, run_doctor(sessions_root=self.sessions_root, deep=deep))
+                return
+            if parsed.path == "/api/health":
+                fmt = str(body.get("format") or "html").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / (
+                        "health.html" if fmt == "html" else "health.json"
+                    )
+                    self._json(200, write_health(self.sessions_root, dest, fmt=fmt))
+                    return
+                self._json(200, run_health(sessions_root=self.sessions_root))
                 return
             if parsed.path == "/api/init":
                 label = str(body.get("label") or "console").strip() or "console"

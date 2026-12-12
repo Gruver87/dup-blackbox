@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.46] - 2026-12-12
+
+Target release: v0.2.46
+
+- `health` / MCP `blackbox_health` / console Health — liveness + shallow counts (≠ doctor).
+- Console note tag, policy profile, sessions status filter.
+
 ## [0.2.45] - 2026-12-12
 
 Target release: v0.2.45

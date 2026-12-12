@@ -57,6 +57,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `redact` / MCP `blackbox_redact` / console Redact preview (no secret storage)
 - MCP `blackbox_event` / `blackbox_tool` + console Event/Tool (CLI parity)
 - `pack-list` / MCP `blackbox_pack_list` / console Pack-list (inventory ≠ verify)
+- `health` / MCP `blackbox_health`; console note tag / policy profile / sessions filter
 
 ## Next (optional, not scheduled)
 

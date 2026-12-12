@@ -153,3 +153,80 @@ def write_doctor(
     data["written"] = str(dest)
     data["format"] = fmt
     return data
+
+
+def run_health(*, sessions_root: Path) -> dict[str, Any]:
+    """Process liveness + shallow counts. Health ≠ doctor deep / ≠ PASS."""
+    from dup_blackbox.mcp_shim import _stub_tools
+    from dup_blackbox.policy import POLICY_PROFILES
+
+    root = sessions_root.resolve()
+    sessions = 0
+    if root.is_dir():
+        for child in sorted(root.iterdir()):
+            if child.is_dir() and (child / "session.json").is_file():
+                sessions += 1
+    tools = _stub_tools()
+    return {
+        "schema": "dup.blackbox.health/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "ok": True,
+        "ready": False,
+        "version": __version__,
+        "sessions_root": str(root),
+        "sessions_root_exists": root.is_dir(),
+        "sessions": sessions,
+        "tools": len(tools),
+        "policy_profiles": sorted(POLICY_PROFILES.keys()),
+        "honesty": (
+            "Health is process liveness plus shallow session/tool counts. "
+            "Not PASS / not soak / not authentic. Use doctor --deep for inventory scan."
+        ),
+    }
+
+
+def render_health_html(data: dict[str, Any]) -> str:
+    """Minimal HTML health report — honesty banner first; never paints PASS."""
+    profiles = ", ".join(_esc(p) for p in (data.get("policy_profiles") or []))
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox health — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+code{{color:#67e8f9;}}
+</style></head><body>
+<h1>DUP BlackBox health</h1>
+<div class="banner">{_esc(data.get("honesty") or data.get("error"))}</div>
+<p class="muted">generated {_esc(data.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">ok={_esc(data.get("ok"))}</span>
+<span class="pill">v{_esc(data.get("version"))}</span>
+<span class="pill">sessions={_esc(data.get("sessions", 0))}</span>
+<span class="pill">tools={_esc(data.get("tools", 0))}</span></p>
+<p class="muted">sessions root exists={_esc(data.get("sessions_root_exists"))}<br/>
+<code>{_esc(data.get("sessions_root"))}</code></p>
+<p class="muted">policy profiles: {profiles or "—"}</p>
+</body></html>
+"""
+
+
+def write_health(
+    sessions_root: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Write health report as JSON or HTML. Health ≠ PASS."""
+    data = run_health(sessions_root=sessions_root)
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_health_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data

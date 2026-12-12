@@ -64,6 +64,7 @@
       <button type="button" onclick="refreshSessions()">Refresh</button>
       <button type="button" id="btnInit" onclick="doInit()">Init</button>
       <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
+      <button type="button" id="btnHealth" onclick="doHealth()">Health</button>
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
       <button type="button" id="btnPolicy" onclick="doPolicy()">Policy</button>
       <button type="button" id="btnLint" onclick="doLint()">Lint</button>
@@ -92,6 +93,10 @@
   <main>
     <section class="panel">
       <div class="sub" style="margin-bottom:0.5rem;">Sessions</div>
+      <div class="row">
+        <input id="sessionsStatus" type="text" placeholder="status filter (recording|sealed|…)" />
+        <input id="policyProfile" type="text" placeholder="policy profile (default|strict|off)" value="default" />
+      </div>
       <ul class="sessions" id="sessionList"></ul>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Pack / cassette (offline)</h3>
       <div class="row">
@@ -134,6 +139,7 @@
       </div>
       <div class="row">
         <input id="noteText" type="text" placeholder="operator.note text (annotation only — banned PASS vocab)" disabled />
+        <input id="noteTag" type="text" placeholder="optional tag" disabled />
         <button type="button" id="btnNote" disabled onclick="doNote()">Note</button>
       </div>
       <div class="row">
@@ -193,6 +199,7 @@
     });
     document.getElementById("claimText").disabled = !current || !!on;
     document.getElementById("noteText").disabled = !current || !!on;
+    document.getElementById("noteTag").disabled = !current || !!on;
     document.getElementById("gapReason").disabled = !current || !!on;
     document.getElementById("eventKind").disabled = !current || !!on;
     document.getElementById("eventPayload").disabled = !current || !!on;
@@ -210,7 +217,7 @@
       const d = await r.json();
       const p = document.getElementById("healthPill");
       p.className = "pill checked";
-      p.textContent = "console · v" + d.version + " · not PASS";
+      p.textContent = "console · v" + d.version + " · sessions=" + (d.sessions||0) + " · not PASS";
       const vl = document.getElementById("verLabel");
       if (vl) vl.textContent = "v" + d.version;
     } catch (e) {
@@ -219,7 +226,8 @@
     }
   }
   async function refreshSessions() {
-    const r = await fetch("/api/sessions");
+    const status = encodeURIComponent(document.getElementById("sessionsStatus").value || "");
+    const r = await fetch("/api/sessions?deep=1" + (status ? ("&status=" + status) : ""));
     const d = await r.json();
     const ul = document.getElementById("sessionList");
     ul.innerHTML = "";
@@ -357,8 +365,10 @@
   }
   function doNote() {
     const text = document.getElementById("noteText").value || "";
-    return post("/api/note", { text: text }).then(() => {
+    const tag = document.getElementById("noteTag").value || "";
+    return post("/api/note", { text: text, tag: tag }).then(() => {
       document.getElementById("noteText").value = "";
+      document.getElementById("noteTag").value = "";
     });
   }
   function doGap() {
@@ -410,10 +420,11 @@
     }
   }
   async function doSessionsExport() {
+    const status = document.getElementById("sessionsStatus").value || "";
     const r = await fetch("/api/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deep: true, format: "html" })
+      body: JSON.stringify({ deep: true, format: "html", status: status })
     });
     const d = await r.json();
     toast(d.ok
@@ -444,15 +455,28 @@
       : (d.error || "doctor failed"));
   }
   async function doPolicy() {
+    const profile = (document.getElementById("policyProfile").value || "default").trim() || "default";
     const r = await fetch("/api/policy", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ profile: "default", format: "html" })
+      body: JSON.stringify({ profile: profile, format: "html" })
     });
     const d = await r.json();
     toast(d.ok
-      ? ("policy ok · written=" + (d.written || "?") + " · ready=false")
+      ? ("policy ok · profile=" + profile + " · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "policy failed"));
+  }
+  async function doHealth() {
+    const r = await fetch("/api/health", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("health ok · sessions=" + (d.sessions||0) + " · tools=" + (d.tools||0) + " · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "health failed"));
+    await refreshHealth();
   }
   async function doLint() {
     const r = await fetch("/api/lint", {
