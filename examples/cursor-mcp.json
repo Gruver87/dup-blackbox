@@ -2,7 +2,7 @@
   "mcpServers": {
     "dup-blackbox": {
       "command": "dup-blackbox-mcp",
-      "args": ["--rate-limit", "120", "--rate-window", "60"],
+      "args": ["--policy", "default"],
       "env": {}
     }
   },

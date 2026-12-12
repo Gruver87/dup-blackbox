@@ -6,6 +6,25 @@ import time
 from collections import deque
 from typing import Any
 
+# Named presets (still soft-refuse only).
+POLICY_PROFILES: dict[str, dict[str, float | int]] = {
+    "default": {"max_calls": 120, "window_sec": 60.0},
+    "strict": {"max_calls": 30, "window_sec": 60.0},
+    "off": {"max_calls": 0, "window_sec": 60.0},
+}
+
+
+def limiter_from_policy(name: str) -> "RateLimiter | None":
+    """Build a RateLimiter from a profile name, or None when policy is off."""
+    key = (name or "default").strip().lower()
+    if key not in POLICY_PROFILES:
+        raise ValueError(f"unknown policy profile: {name} (use default|strict|off)")
+    cfg = POLICY_PROFILES[key]
+    max_calls = int(cfg["max_calls"])
+    if max_calls <= 0:
+        return None
+    return RateLimiter(max_calls=max_calls, window_sec=float(cfg["window_sec"]))
+
 
 class RateLimiter:
     """Sliding-window limiter for tools/call. Soft refuse (drop/score), not a ban."""

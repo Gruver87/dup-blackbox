@@ -18,7 +18,7 @@ from typing import Any
 
 from dup_blackbox import __version__
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.policy import RateLimiter
+from dup_blackbox.policy import RateLimiter, limiter_from_policy
 from dup_blackbox.redact import digest_safe_payload
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
@@ -95,8 +95,14 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_index",
-            "description": "Rebuild SQLite query index over sessions root. Index ≠ seal authenticity.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "Upsert active session into SQLite index (mode=rebuild for full rescan). Index ≠ seal.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "mode": {"type": "string", "description": "upsert (default) or rebuild"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_query",
@@ -207,9 +213,12 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "honesty": "capture.gap recorded — continuity contradicted, not a grade.",
         }
     if name == "blackbox_index":
-        from dup_blackbox.index import rebuild_index
+        from dup_blackbox.index import rebuild_index, upsert_session
 
-        return rebuild_index(recorder.journal.root.parent)
+        mode = str(args.get("mode") or "upsert").strip().lower()
+        if mode == "rebuild":
+            return rebuild_index(recorder.journal.root.parent)
+        return upsert_session(recorder.journal)
     if name == "blackbox_query":
         from dup_blackbox.index import default_index_path, query_index
 
@@ -542,10 +551,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sessions-dir", default="", help="Create session under this root")
     ap.add_argument("--label", default="mcp-shim")
     ap.add_argument(
+        "--policy",
+        default="default",
+        choices=["default", "strict", "off"],
+        help="Soft rate-limit profile (default=120/min, strict=30/min, off=disabled)",
+    )
+    ap.add_argument(
         "--rate-limit",
         type=int,
-        default=120,
-        help="Soft max tools/call per window (0 disables). Default 120/min.",
+        default=-1,
+        help="Override soft max tools/call per window (0 disables; -1 = use --policy)",
     )
     ap.add_argument(
         "--rate-window",
@@ -564,9 +579,14 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[dup-blackbox-mcp] session={journal.root}\n")
 
     recorder = Recorder(journal)
-    limiter = None
-    if int(args.rate_limit) > 0:
-        limiter = RateLimiter(max_calls=int(args.rate_limit), window_sec=float(args.rate_window))
+    if int(args.rate_limit) >= 0:
+        limiter = (
+            None
+            if int(args.rate_limit) == 0
+            else RateLimiter(max_calls=int(args.rate_limit), window_sec=float(args.rate_window))
+        )
+    else:
+        limiter = limiter_from_policy(args.policy)
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]

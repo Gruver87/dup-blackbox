@@ -11,7 +11,7 @@
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.1**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.2**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -76,8 +76,10 @@ Beginner path: [`docs/START_HERE.md`](docs/START_HERE.md).
 
 ```bash
 dup-blackbox-mcp
-# soft rate-limit (default 120/min); 0 disables:
-dup-blackbox-mcp --rate-limit 60 --rate-window 60
+# soft rate-limit profiles (still soft refuse, never hard ban):
+dup-blackbox-mcp --policy default   # 120/min
+dup-blackbox-mcp --policy strict    # 30/min
+dup-blackbox-mcp --policy off
 # or record an upstream MCP without merging catalogs:
 dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 ```

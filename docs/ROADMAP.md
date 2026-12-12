@@ -13,12 +13,13 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Cursor MCP example, secret-key redaction before digests
 - Stable MCP stub tool list via `blackbox tools`
 - Incremental SQLite upsert (`index --session`); CI sdist/wheel build check
+- MCP policy profiles (`default|strict|off`); optional PyPI publish workflow (token-gated)
 
 ## Next (optional, not scheduled)
 
 - Presenter cinema deck for BlackBox (sibling, not MCP merge)
-- Optional PyPI publish on release (CI already builds artifacts locally)
-- Richer upstream policy profiles (still soft-refuse, never hard ban)
+- Trusted Publisher / OIDC PyPI (when org enables it)
+- Richer per-tool soft refuses beyond rate limits
 
 ## Explicit non-goals
 

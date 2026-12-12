@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2] - 2026-12-12
+
+Target release: v0.2.2
+
+- MCP `--policy default|strict|off` (soft rate-limit presets).
+- `blackbox_index` defaults to session upsert (`mode=rebuild` for full scan).
+- Optional PyPI publish workflow (skips upload when token unset).
+
 ## [0.2.1] - 2026-12-12
 
 Target release: v0.2.1
