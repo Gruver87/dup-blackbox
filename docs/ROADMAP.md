@@ -16,7 +16,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP policy profiles (`default|strict|off`); optional PyPI publish workflow (token-gated)
 - Per-tool soft deny (`--deny-tool`); `watch` tail; seal auto-upserts index
 - Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
-- Presenter cinema decks (sibling JSON EN/RU; HD plates blocked — see Blocked)
+- Presenter cinema decks (sibling JSON EN/RU) + Grok card/emblem + `dup_11_*` HD plates on disk
 - MCP `blackbox_policy`; publish workflow OIDC-ready + clean token skip
 - `manifest` inventory (`dup.blackbox.manifest/1`); MCP + console surfaces
 - `pack-verify` offline zip digest check; MCP `blackbox_pack_verify`
@@ -87,12 +87,11 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ## Blocked (operator action — not closable from tip alone)
 
-### 1) Presenter BlackBox HD emblem plates + media release
+### 1) Presenter BlackBox media release + Tripo GLB
 
-- Decks JSON exist (`dup-blackbox-cinema-{en,ru}`); `cinema_clip` refused until plates exist.
-- Need BlackBox-own HD emblem orbits (do **not** borrow `dup_09_*` ProofPack / Roomba plates).
-- Exit: plates on disk under Presenter `public/cinema/` → Media QA `hard_fails=0` → media release tag.
-- Blocker: paid Imagine / local plate generation needs an **explicit** operator ask («жги Imagine» or approved free Remotion path).
+- Done on disk: Grok card `card-dup-blackbox.png`, emblem crop, HD orbits `dup_11_blackbox_{,b_}hd.mp4`, decks wired to `cinema_clip`.
+- Remaining: interactive Tripo bake (`egress_approve` → `hero_capture_paid.py --bake --ids dup-blackbox`); full deck render + Media QA `hard_fails=0`; media release tag.
+- Do **not** borrow `dup_09_*` / Roomba plates.
 
 ### 2) PyPI Trusted Publisher first publish
 

@@ -1,6 +1,10 @@
 # DUP BlackBox
 
 <p align="center">
+  <img src="docs/media/card-dup-blackbox.png" alt="dup-blackbox — Local MCP Flight Recorder" width="880" />
+</p>
+
+<p align="center">
   <strong>Local flight recorder for multi-MCP agent runs</strong><br/>
   Hash-chained events · seal · hole map · replay timeline
 </p>
@@ -8,10 +12,10 @@
 [![CI](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml/badge.svg)](https://github.com/Gruver87/dup-blackbox/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
-[![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
+[![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.68**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.69**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -24,7 +28,7 @@ Sibling products stay separate:
 
 | Product | Role |
 |---------|------|
-| [`dup-presenter`](https://github.com/Gruver87/dup-presenter) | Local video engine (BlackBox cinema decks EN/RU — JSON ready; HD plates blocked pending Imagine/local plates) |
+| [`dup-presenter`](https://github.com/Gruver87/dup-presenter) | Local video engine (BlackBox cinema decks EN/RU + own `dup_11_*` HD plates; Tripo GLB pending egress) |
 | [`dup-proofpack`](https://github.com/Gruver87/dup-proofpack) | Content-seal + RAS (optional later bridge) |
 | [`dup-agent-roomba`](https://github.com/Gruver87/dup-agent-roomba) | AI junk cleaner |
 | **dup-blackbox** | Agent/MCP flight recorder |

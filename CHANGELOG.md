@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.69] - 2026-12-12
+
+Target release: v0.2.69
+
+Assets / honesty:
+
+- README hero card `docs/media/card-dup-blackbox.png` (Grok) + Glama card/score badge order.
+- ROADMAP: own Presenter `dup_11_*` HD plates + emblem on disk; Tripo GLB still needs
+  interactive egress APPROVE; media tag after Media QA. PyPI Trusted Publisher still blocked.
+
 ## [0.2.68] - 2026-12-12
 
 Target release: v0.2.68
