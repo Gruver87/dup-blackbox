@@ -67,6 +67,15 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     meta["sealed_utc"] = seal["created_utc"]
     meta["residual_count"] = holes["residual_count"]
     journal.write_meta(meta)
+    # Manifest is inventory beside the seal (not a seal asset) — write after status=sealed.
+    from dup_blackbox.manifest import write_manifest
+
+    man = write_manifest(journal, journal.root / "manifest.json")
+    seal["manifest"] = {
+        "path": man.get("written"),
+        "schema": man.get("schema"),
+        "ready": False,
+    }
     return seal
 
 

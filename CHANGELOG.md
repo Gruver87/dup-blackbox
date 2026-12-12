@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.13] - 2026-12-12
+
+Target release: v0.2.13
+
+- `seal` auto-writes `manifest.json` (inventory beside seal; not a seal asset).
+- `close --seal` (+ optional `--reindex`) one-shot close+seal.
+
 ## [0.2.12] - 2026-12-12
 
 Target release: v0.2.12

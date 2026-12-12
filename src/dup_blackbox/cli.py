@@ -92,10 +92,27 @@ def cmd_close(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     ev = journal.append("session.close", {"reason": args.reason or "operator"})
     meta = journal.read_meta()
-    if meta.get("status") != "sealed":
-        meta["status"] = "closed"
-        journal.write_meta(meta)
-    return _out({"ok": True, "seq": ev.seq, "status": meta.get("status")}, as_json=args.json)
+    data: dict = {"ok": True, "seq": ev.seq, "ready": False}
+    if bool(getattr(args, "seal", False)):
+        seal = seal_session(journal)
+        data.update(
+            {
+                "status": "sealed",
+                "seal_sha256": seal.get("seal_sha256"),
+                "manifest": seal.get("manifest"),
+                "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
+            }
+        )
+        if bool(getattr(args, "reindex", False)):
+            from dup_blackbox.index import upsert_session
+
+            data["index"] = upsert_session(journal)
+    else:
+        if meta.get("status") != "sealed":
+            meta["status"] = "closed"
+            journal.write_meta(meta)
+        data["status"] = meta.get("status")
+    return _out(data, as_json=args.json)
 
 
 def cmd_holes(args: argparse.Namespace) -> int:
@@ -130,6 +147,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         "ready": False,
         "honesty": seal["honesty"],
         "path": str(journal.root / "seal.json"),
+        "manifest": seal.get("manifest"),
     }
     if args.reindex:
         from dup_blackbox.index import upsert_session
@@ -674,9 +692,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--is-error", action="store_true", dest="is_error")
     s.set_defaults(func=cmd_tool)
 
-    s = sub.add_parser("close", help="Append session.close")
+    s = sub.add_parser("close", help="Append session.close (optional --seal)")
     s.add_argument("--session", required=True)
     s.add_argument("--reason", default="")
+    s.add_argument("--seal", action="store_true", help="Also seal after close (≠ PASS)")
+    s.add_argument(
+        "--reindex",
+        action="store_true",
+        help="With --seal: upsert SQLite index (cache only)",
+    )
     s.set_defaults(func=cmd_close)
 
     s = sub.add_parser("holes", help="Print hole map (not PASS)")

@@ -286,6 +286,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "seal_sha256": seal.get("seal_sha256"),
             "events": seal.get("events"),
             "residual_count": seal.get("residual_count"),
+            "manifest": seal.get("manifest"),
             "index": index_note,
             "ready": False,
             "honesty": seal.get("honesty"),

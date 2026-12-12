@@ -24,6 +24,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Enriched `sessions` list (`--deep`/`--status`); MCP `blackbox_sessions`
 - Filtered `timeline` (`--kind`/`--limit`/`--since-seq`); MCP `blackbox_timeline`
 - Redact test hardened against hex substring false positives
+- Seal auto-writes `manifest.json`; `close --seal` one-shot
 
 ## Next (optional, not scheduled)
 
