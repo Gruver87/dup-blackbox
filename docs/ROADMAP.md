@@ -93,10 +93,10 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 - Optional later: RU MP4 render + attach to same/sibling media tag.
 - Do **not** borrow `dup_09_*` / Roomba plates.
 
-### 2) PyPI Trusted Publisher — CLOSED at tip once `pip index` shows version
+### 2) PyPI Trusted Publisher — DONE
 
-- OIDC configured; `PYPI_TRUSTED_PUBLISHER=true`; author email fixed for Core Metadata.
-- Verify: `pip index versions dup-blackbox` lists tip (not PASS theatre).
+- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`).
+- OIDC + `PYPI_TRUSTED_PUBLISHER=true`; author email noreply (not PASS theatre).
 
 ## Explicit non-goals
 
