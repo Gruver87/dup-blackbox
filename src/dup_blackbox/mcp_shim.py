@@ -225,8 +225,8 @@ def _stub_tools() -> list[dict[str, Any]]:
         {
             "name": "blackbox_sessions",
             "description": (
-                "List local sessions under the active sessions root. "
-                "Inventory only — not PASS. Optional deep=true for tip/events."
+                "List/export local sessions under the active sessions root. "
+                "Inventory only — not PASS. Optional deep/html/out write."
             ),
             "inputSchema": {
                 "type": "object",
@@ -234,6 +234,8 @@ def _stub_tools() -> list[dict[str, Any]]:
                     "status": {"type": "string"},
                     "limit": {"type": "integer"},
                     "deep": {"type": "boolean"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -486,18 +488,24 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         except NoteError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_sessions":
-        from dup_blackbox.sessions import list_sessions
+        from pathlib import Path as _Path
+
+        from dup_blackbox.sessions import list_sessions, write_sessions
 
         try:
             limit = int(args.get("limit") or 0)
         except (TypeError, ValueError):
             return {"ok": False, "error": "refuse: limit must be int", "ready": False}
-        return list_sessions(
-            recorder.journal.root.parent,
-            status=str(args.get("status") or ""),
-            limit=limit,
-            deep=bool(args.get("deep")),
-        )
+        root = recorder.journal.root.parent
+        status = str(args.get("status") or "")
+        deep = bool(args.get("deep"))
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("sessions.html" if fmt == "html" else "sessions.json")
+            return write_sessions(root, dest, fmt=fmt, status=status, limit=limit, deep=deep)
+        return list_sessions(root, status=status, limit=limit, deep=deep)
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

@@ -442,15 +442,31 @@ def cmd_readiness(args: argparse.Namespace) -> int:
 
 
 def cmd_sessions(args: argparse.Namespace) -> int:
-    from dup_blackbox.sessions import list_sessions
+    from dup_blackbox.sessions import list_sessions, write_sessions
 
     root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
-    data = list_sessions(
-        root,
-        status=str(getattr(args, "status", "") or ""),
-        limit=int(getattr(args, "limit", 0) or 0),
-        deep=bool(getattr(args, "deep", False)),
-    )
+    status = str(getattr(args, "status", "") or "")
+    limit = int(getattr(args, "limit", 0) or 0)
+    deep = bool(getattr(args, "deep", False))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("sessions.html" if fmt == "html" else "sessions.json")
+        )
+        data = write_sessions(root, dest, fmt=fmt, status=status, limit=limit, deep=deep)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"count: {data.get('count')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
+    data = list_sessions(root, status=status, limit=limit, deep=deep)
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
@@ -841,11 +857,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.set_defaults(func=cmd_readiness)
 
-    s = sub.add_parser("sessions", help="List local sessions (inventory ≠ PASS)")
+    s = sub.add_parser("sessions", help="List/export local sessions (inventory ≠ PASS)")
     s.add_argument("--dir", default="")
     s.add_argument("--status", default="", help="Filter by session status")
     s.add_argument("--limit", type=int, default=0, help="Max sessions (0 = all)")
     s.add_argument("--deep", action="store_true", help="Include chain tip/events/notes/gaps")
+    s.add_argument("--html", action="store_true", help="Write sessions.html under --dir")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_sessions)
 
     s = sub.add_parser("cassette-export", help="Export inspection cassette JSON")

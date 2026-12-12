@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.19] - 2026-12-12
+
+Target release: v0.2.19
+
+- `sessions --html` / `--out` — inventory JSON/HTML export (`dup.blackbox.sessions/1`).
+- MCP `blackbox_sessions` write path.
+
 ## [0.2.18] - 2026-12-12
 
 Target release: v0.2.18
