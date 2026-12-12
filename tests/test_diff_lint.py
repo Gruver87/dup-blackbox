@@ -115,6 +115,19 @@ class TestDiffLint(unittest.TestCase):
                 cli_main(["--json", "lint", str(tmp), "--out", str(Path(tmp) / "lint2.html"), "--html"]),
                 1,
             )
+            j = SessionJournal.create(Path(tmp) / "sess", label="lint-mcp")
+            rec = Recorder(j)
+            mcp_bad = _handle_stub(rec, "blackbox_lint", {"text": "Mission PASS after soak"})
+            self.assertFalse(mcp_bad.get("ok"))
+            self.assertFalse(mcp_bad.get("ready"))
+            mcp_good = _handle_stub(
+                rec,
+                "blackbox_lint",
+                {"text": "Seal ≠ PASS / never soak theatre", "html": True},
+            )
+            self.assertTrue(mcp_good.get("ok"))
+            self.assertEqual(mcp_good.get("format"), "html")
+            self.assertTrue(Path(mcp_good["written"]).is_file())
 
 
 if __name__ == "__main__":

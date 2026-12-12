@@ -8,7 +8,7 @@ from pathlib import Path
 
 from dup_blackbox.cli import main as cli_main
 from dup_blackbox.journal import SessionJournal, digest_payload
-from dup_blackbox.mcp_shim import _stub_tools
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
 from dup_blackbox.redact import REDACTED, digest_safe_payload, redact_for_digest
 from dup_blackbox.tools_catalog import build_tools_catalog, write_tools_catalog
 
@@ -48,6 +48,8 @@ class TestRedactTools(unittest.TestCase):
         self.assertIn("blackbox_pack", names)
         self.assertIn("blackbox_cassette", names)
         self.assertIn("blackbox_report", names)
+        self.assertIn("blackbox_lint", names)
+        self.assertIn("blackbox_tools", names)
         self.assertGreaterEqual(len(tools), 10)
         catalog = build_tools_catalog()
         self.assertEqual(catalog.get("schema"), "dup.blackbox.tools/1")
@@ -64,6 +66,13 @@ class TestRedactTools(unittest.TestCase):
                 cli_main(["--json", "tools", "--html", "--out", str(html_path)]),
                 0,
             )
+            j = SessionJournal.create(Path(tmp) / "sess", label="tools-mcp")
+            mcp = _handle_stub(Recorder(j), "blackbox_tools", {"html": True})
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertEqual(mcp.get("format"), "html")
+            self.assertTrue(Path(mcp["written"]).is_file())
+            self.assertIn("blackbox_tools", {t["name"] for t in (mcp.get("tools") or [])})
 
 
 if __name__ == "__main__":

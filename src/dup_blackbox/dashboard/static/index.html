@@ -62,6 +62,7 @@
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
       <button type="button" onclick="refreshSessions()">Refresh</button>
+      <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
@@ -267,6 +268,17 @@
     return post("/api/gap", { reason: reason }).then(() => {
       document.getElementById("gapReason").value = "";
     });
+  }
+  async function doSessionsExport() {
+    const r = await fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deep: true, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("sessions ok · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "sessions export failed"));
   }
   async function doDoctor() {
     const r = await fetch("/api/doctor", {

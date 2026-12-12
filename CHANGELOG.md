@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.31] - 2026-12-12
+
+Target release: v0.2.31
+
+- MCP `blackbox_lint` / `blackbox_tools` — honesty lint + stub catalog (optional html/out).
+- Console **Sessions** button — deep HTML inventory export (`/api/sessions` POST).
+
 ## [0.2.30] - 2026-12-12
 
 Target release: v0.2.30

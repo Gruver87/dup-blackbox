@@ -67,6 +67,42 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_sessions_export_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-sess")
+            append_note(j, "sessions export")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/sessions",
+                    data=json.dumps({"deep": True, "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+            except urllib.error.URLError as exc:
+                self.fail(f"console sessions export failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_doctor_html(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

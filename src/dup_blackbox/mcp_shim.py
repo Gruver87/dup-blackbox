@@ -326,6 +326,42 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_lint",
+            "description": (
+                "Honesty vocabulary lint (bans PASS/soak theatre). "
+                "ok=true means no banned phrases — not product PASS. Optional html/out write."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "paths": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Files/dirs to scan (default: [.])",
+                    },
+                    "text": {"type": "string", "description": "Inline text lint (overrides paths)"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_tools",
+            "description": (
+                "List/export stable MCP stub tool catalog (dup.blackbox.tools/1). "
+                "Listing tools ≠ PASS. Optional html/out write."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -704,6 +740,60 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             dest = _Path(out) if out else root / ("sessions.html" if fmt == "html" else "sessions.json")
             return write_sessions(root, dest, fmt=fmt, status=status, limit=limit, deep=deep)
         return list_sessions(root, status=status, limit=limit, deep=deep)
+    if name == "blackbox_lint":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.honesty_lint import lint_paths, lint_text, write_lint_report
+
+        text = str(args.get("text") or "")
+        if text:
+            findings = lint_text(text, source="<mcp>")
+            data: dict[str, Any] = {
+                "schema": "dup.blackbox.lint/1",
+                "ok": len(findings) == 0,
+                "ready": False,
+                "scanned": 1,
+                "findings": findings,
+                "honesty": "Inline text lint — ok≠PASS / ≠ soak.",
+            }
+        else:
+            raw_paths = args.get("paths")
+            if raw_paths is None:
+                path_list = ["."]
+            elif isinstance(raw_paths, list):
+                path_list = [str(p) for p in raw_paths]
+            else:
+                return {"ok": False, "error": "refuse: paths must be a list", "ready": False}
+            if not path_list:
+                path_list = ["."]
+            data = lint_paths([_Path(p) for p in path_list])
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root.parent / ("lint.html" if fmt == "html" else "lint.json")
+            )
+            return write_lint_report(data, dest, fmt=fmt)
+        return data
+    if name == "blackbox_tools":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.tools_catalog import build_tools_catalog, write_tools_catalog
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root.parent / ("tools.html" if fmt == "html" else "tools.json")
+            )
+            return write_tools_catalog(dest, fmt=fmt)
+        return build_tools_catalog()
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

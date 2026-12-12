@@ -21,7 +21,7 @@ from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
-from dup_blackbox.sessions import list_sessions
+from dup_blackbox.sessions import list_sessions, write_sessions
 from dup_blackbox.timeline import write_timeline
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -122,6 +122,33 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/api/index":
                 self._json(200, rebuild_index(self.sessions_root))
+                return
+            if parsed.path == "/api/sessions":
+                deep = bool(body.get("deep", True))
+                status = str(body.get("status") or "")
+                try:
+                    limit = int(body.get("limit") or 0)
+                except (TypeError, ValueError):
+                    limit = 0
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("sessions.html" if fmt == "html" else "sessions.json")
+                    self._json(
+                        200,
+                        write_sessions(
+                            self.sessions_root,
+                            dest,
+                            fmt=fmt,
+                            status=status,
+                            limit=limit,
+                            deep=deep,
+                        ),
+                    )
+                    return
+                self._json(
+                    200,
+                    list_sessions(self.sessions_root, status=status, limit=limit, deep=deep),
+                )
                 return
             if parsed.path == "/api/doctor":
                 deep = bool(body.get("deep", True))

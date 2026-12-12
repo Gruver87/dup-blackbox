@@ -42,6 +42,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `tools` / `query --html` / `--out` catalog + index reports
 - Console Doctor; `cassette-export --html` (inspection-only)
 - MCP `blackbox_report` html/out; MCP `blackbox_cassette`
+- MCP `blackbox_lint` / `blackbox_tools`; console Sessions HTML export
 
 ## Next (optional, not scheduled)
 
