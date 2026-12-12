@@ -18,6 +18,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
 - Presenter cinema decks (sibling JSON EN/RU; HD plates / media tag pending)
 - MCP `blackbox_policy`; publish workflow OIDC-ready + clean token skip
+- `manifest` inventory (`dup.blackbox.manifest/1`); MCP + console surfaces
 
 ## Next (optional, not scheduled)
 

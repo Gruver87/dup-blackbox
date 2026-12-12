@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.7] - 2026-12-12
+
+Target release: v0.2.7
+
+- `manifest` — compact session inventory (`dup.blackbox.manifest/1`).
+- MCP `blackbox_manifest`; console Manifest button; version label from `/api/health`.
+
 ## [0.2.6] - 2026-12-12
 
 Target release: v0.2.6

@@ -171,6 +171,33 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return _out(result, as_json=args.json)
 
 
+def cmd_manifest(args: argparse.Namespace) -> int:
+    from dup_blackbox.manifest import build_manifest, write_manifest
+
+    journal = SessionJournal.open(Path(args.session))
+    if args.out:
+        data = write_manifest(journal, Path(args.out))
+    else:
+        data = build_manifest(journal)
+    if args.json or args.out:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        sess = data.get("session") or {}
+        chain = data.get("chain") or {}
+        print(f"schema: {data.get('schema')}  ready=false")
+        print(f"session: {sess.get('session_id')}  status={sess.get('status')}")
+        print(f"chain_ok: {chain.get('ok')}  events: {chain.get('events')}  sealed: {data.get('sealed')}")
+        for f in data.get("files") or []:
+            if f.get("present"):
+                print(f"  {f.get('name')}: {f.get('bytes')} B  {str(f.get('sha256') or '')[:16]}…")
+            else:
+                print(f"  {f.get('name')}: absent")
+        if data.get("written"):
+            print(f"written: {data['written']}")
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_timeline(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     rows = [
@@ -630,6 +657,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("verify", help="Verify seal + chain")
     s.add_argument("--session", required=True)
     s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("manifest", help="Compact session inventory JSON (≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--out", default="", help="Write manifest JSON to path")
+    s.set_defaults(func=cmd_manifest)
 
     s = sub.add_parser("timeline", help="List events")
     s.add_argument("--session", required=True)

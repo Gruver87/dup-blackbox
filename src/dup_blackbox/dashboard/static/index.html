@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DUP BlackBox — console 0.2.3</title>
+  <title>DUP BlackBox — console</title>
   <style>
     :root {
       --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
@@ -56,7 +56,7 @@
   <div id="toast"></div>
   <header>
     <div>
-      <h1>DUP BlackBox <span style="color:var(--muted);font-size:0.85rem">v0.2.3</span></h1>
+      <h1>DUP BlackBox <span id="verLabel" style="color:var(--muted);font-size:0.85rem">…</span></h1>
       <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
@@ -69,6 +69,7 @@
       <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
+      <button type="button" id="btnManifest" disabled onclick="doManifest()">Manifest</button>
     </div>
   </header>
   <main>
@@ -115,7 +116,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap","btnReport","btnPack"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnGap","btnReport","btnPack","btnManifest"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -125,6 +126,7 @@
   function setBusy(on) {
     ACTION_BTNS.forEach(id => {
       const b = document.getElementById(id);
+      if (!b) return;
       if (!current) { b.disabled = true; return; }
       b.disabled = !!on;
     });
@@ -138,6 +140,8 @@
       const p = document.getElementById("healthPill");
       p.className = "pill checked";
       p.textContent = "console · v" + d.version + " · not PASS";
+      const vl = document.getElementById("verLabel");
+      if (vl) vl.textContent = "v" + d.version;
     } catch (e) {
       document.getElementById("healthPill").className = "pill err";
       document.getElementById("healthPill").textContent = "offline";
@@ -232,6 +236,13 @@
   function doCassette() { return post("/api/cassette"); }
   function doReport() { return post("/api/report", { format: "html" }); }
   function doPack() { return post("/api/pack"); }
+  function doManifest() {
+    return post("/api/manifest").then(d => {
+      if (!d || !d.ok) return;
+      const files = (d.files || []).filter(f => f.present).map(f => f.name).join(", ");
+      toast("manifest events=" + ((d.chain||{}).events||0) + " sealed=" + !!d.sealed + " [" + files + "] ready=false");
+    });
+  }
   function doClaim() {
     const text = document.getElementById("claimText").value || "";
     return post("/api/claim", { text: text }).then(() => {

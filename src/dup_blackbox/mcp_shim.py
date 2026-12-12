@@ -174,6 +174,14 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_manifest",
+            "description": (
+                "Compact inventory of the active session (files/chain/seal). "
+                "Inventory ≠ PASS / ≠ authentic."
+            ),
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
     ]
 
 
@@ -346,6 +354,10 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 "never hard ban / never PASS."
             ),
         }
+    if name == "blackbox_manifest":
+        from dup_blackbox.manifest import build_manifest
+
+        return build_manifest(recorder.journal)
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

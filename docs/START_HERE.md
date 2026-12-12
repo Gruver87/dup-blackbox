@@ -16,6 +16,7 @@ blackbox close --session <path>
 blackbox holes --session <path>
 blackbox seal --session <path>
 blackbox verify --session <path>
+blackbox manifest --session <path>   # inventory only — ≠ PASS
 ```
 
 Console (loopback only):
