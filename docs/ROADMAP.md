@@ -46,6 +46,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP `blackbox_prune` + console Prune (dry-run plan only)
 - MCP `blackbox_close` + console Close+Seal (optional pack)
 - MCP `blackbox_unpack` + console Pack-verify / Unpack
+- MCP `blackbox_cassette_import` + console Cassette-import (HTML refused)
 
 ## Next (optional, not scheduled)
 

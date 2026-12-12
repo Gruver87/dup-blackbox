@@ -78,6 +78,28 @@ class TestClaimsCassette(unittest.TestCase):
             chain = imported.verify_chain()
             self.assertTrue(chain["ok"])
             self.assertGreaterEqual(chain["events"], 3)
+            from dup_blackbox.errors import BlackBoxError
+            from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
+
+            with self.assertRaises(BlackBoxError):
+                import_cassette(html_path, base / "html-import")
+            self.assertIn("blackbox_cassette_import", [t["name"] for t in _stub_tools()])
+            mcp = _handle_stub(
+                Recorder(j),
+                "blackbox_cassette_import",
+                {"cassette": str(cass), "dest": str(base / "mcp-imported")},
+            )
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertEqual(mcp.get("status"), "imported")
+            self.assertTrue(Path(mcp["session"]).is_dir())
+            mcp_html = _handle_stub(
+                Recorder(j),
+                "blackbox_cassette_import",
+                {"cassette": str(html_path)},
+            )
+            self.assertFalse(mcp_html.get("ok"))
+            self.assertIn("inspection-only", str(mcp_html.get("error") or "").lower())
 
 
 if __name__ == "__main__":

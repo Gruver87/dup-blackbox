@@ -120,6 +120,11 @@ def export_cassette(journal: SessionJournal, dest: Path, *, fmt: str = "json") -
 
 def import_cassette(path: Path, dest_root: Path) -> SessionJournal:
     """Materialize a cassette into a new session directory (inspection only)."""
+    path = Path(path)
+    if path.suffix.lower() in {".html", ".htm"}:
+        raise BlackBoxError(
+            "refuse: HTML cassette is inspection-only — import requires cassette.json"
+        )
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:

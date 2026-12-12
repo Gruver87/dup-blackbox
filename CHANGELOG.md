@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.35] - 2026-12-12
+
+Target release: v0.2.35
+
+- MCP `blackbox_cassette_import` — JSON only; HTML cassette refused.
+- Console **Cassette-import**; `import_cassette` fail-closed on `.html`.
+
 ## [0.2.34] - 2026-12-12
 
 Target release: v0.2.34

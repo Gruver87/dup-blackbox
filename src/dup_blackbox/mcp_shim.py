@@ -204,6 +204,25 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_cassette_import",
+            "description": (
+                "Import cassette.json into a new session dir (default: sessions root). "
+                "HTML refused — inspection-only. Import ≠ live replay / ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cassette": {"type": "string", "description": "Path to cassette.json"},
+                    "dest": {
+                        "type": "string",
+                        "description": "Parent dir for imported session (default: sessions root)",
+                    },
+                },
+                "required": ["cassette"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_diff",
             "description": "Structural ReplayDiff vs another session path. identical ≠ PASS. Optional html/out write.",
             "inputSchema": {
@@ -693,6 +712,31 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             else recorder.journal.root / ("cassette.html" if fmt == "html" else "cassette.json")
         )
         return export_cassette(recorder.journal, dest, fmt=fmt)
+    if name == "blackbox_cassette_import":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.cassette import import_cassette
+        from dup_blackbox.errors import BlackBoxError, SessionError
+
+        cass = str(args.get("cassette") or "").strip()
+        if not cass:
+            return {"ok": False, "error": "refuse: cassette path required", "ready": False}
+        dest_raw = str(args.get("dest") or "").strip()
+        dest_root = _Path(dest_raw) if dest_raw else recorder.journal.root.parent
+        try:
+            journal = import_cassette(_Path(cass), dest_root)
+        except (BlackBoxError, SessionError) as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+        meta = journal.read_meta()
+        return {
+            "ok": True,
+            "ready": False,
+            "session": str(journal.root),
+            "session_id": meta.get("session_id"),
+            "status": meta.get("status"),
+            "honesty": meta.get("honesty")
+            or "Imported for inspection — not live MCP replay / not PASS.",
+        }
     if name == "blackbox_diff":
         from pathlib import Path as _Path
 

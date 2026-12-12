@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from dup_blackbox import __version__
-from dup_blackbox.cassette import export_cassette
+from dup_blackbox.cassette import export_cassette, import_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness, write_readiness
 from dup_blackbox.doctor import run_doctor, write_doctor
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
@@ -201,6 +201,32 @@ class Handler(BaseHTTPRequestHandler):
                         "status": meta.get("status"),
                         "honesty": meta.get("honesty")
                         or "Unpacked pack — inspection only, not live replay / not PASS.",
+                    },
+                )
+                return
+            if parsed.path == "/api/cassette-import":
+                cass = str(body.get("cassette") or "").strip()
+                if not cass:
+                    self._json(400, {"ok": False, "error": "cassette path required", "ready": False})
+                    return
+                dest_raw = str(body.get("dest") or "").strip()
+                dest_root = Path(dest_raw) if dest_raw else self.sessions_root
+                try:
+                    journal = import_cassette(Path(cass), dest_root)
+                except (BlackBoxError, SessionError) as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                meta = journal.read_meta()
+                self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "ready": False,
+                        "session": str(journal.root),
+                        "session_id": meta.get("session_id"),
+                        "status": meta.get("status"),
+                        "honesty": meta.get("honesty")
+                        or "Imported for inspection — not live MCP replay / not PASS.",
                     },
                 )
                 return

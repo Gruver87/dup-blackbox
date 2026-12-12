@@ -67,6 +67,60 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_cassette_import(self) -> None:
+        from dup_blackbox.cassette import export_cassette
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-cass")
+            append_note(j, "for import")
+            j.append("session.close", {"reason": "t"})
+            cass = sessions / "cassette.json"
+            export_cassette(j, cass)
+            html = sessions / "cassette.html"
+            export_cassette(j, html, fmt="html")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/cassette-import",
+                    data=json.dumps({"cassette": str(cass)}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("status"), "imported")
+                self.assertTrue(Path(body["session"]).is_dir())
+
+                bad = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/cassette-import",
+                    data=json.dumps({"cassette": str(html)}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    urllib.request.urlopen(bad, timeout=5)
+                    self.fail("expected HTML cassette refuse")
+                except urllib.error.HTTPError as exc:
+                    self.assertEqual(exc.code, 400)
+                    err = json.loads(exc.read().decode("utf-8"))
+                    self.assertFalse(err.get("ok"))
+                    self.assertIn("inspection-only", str(err.get("error") or "").lower())
+            except urllib.error.URLError as exc:
+                self.fail(f"console cassette-import failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_pack_verify_and_unpack(self) -> None:
         from dup_blackbox.pack import pack_session
         from dup_blackbox.seal import seal_session
