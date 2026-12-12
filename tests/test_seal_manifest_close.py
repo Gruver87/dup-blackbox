@@ -1,4 +1,4 @@
-"""Seal auto-writes manifest; close --seal."""
+"""Seal auto-writes manifest; close --seal; seal/close --pack."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 
 from dup_blackbox.cli import main as cli_main
 from dup_blackbox.journal import SessionJournal
+from dup_blackbox.mcp_shim import Recorder, _handle_stub
+from dup_blackbox.pack import verify_pack
 from dup_blackbox.seal import seal_session, verify_session
 
 
@@ -35,6 +37,35 @@ class TestSealManifestClose(unittest.TestCase):
             self.assertTrue((j.root / "manifest.json").is_file())
             self.assertTrue(verify_session(j)["ok"])
 
+    def test_seal_pack_cli_and_mcp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j = SessionJournal.create(root, label="seal-pack")
+            j.append("session.close", {"reason": "t"})
+            zpath = root / "out.bbpack.zip"
+            rc = cli_main(
+                ["--json", "seal", "--session", str(j.root), "--pack", "--pack-out", str(zpath)]
+            )
+            self.assertEqual(rc, 0)
+            self.assertTrue(zpath.is_file())
+            self.assertTrue(verify_pack(zpath)["ok"])
+
+            j2 = SessionJournal.create(root, label="mcp-pack")
+            j2.append("session.close", {"reason": "t"})
+            out = _handle_stub(Recorder(j2), "blackbox_seal", {"pack": True})
+            self.assertTrue(out.get("ok"))
+            self.assertFalse(out.get("ready"))
+            pack = out.get("pack") or {}
+            self.assertTrue(pack.get("ok"))
+            self.assertTrue(Path(pack["path"]).is_file())
+
+    def test_close_pack_requires_seal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="no-seal-pack")
+            rc = cli_main(["--json", "close", "--session", str(j.root), "--pack"])
+            self.assertEqual(rc, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
+

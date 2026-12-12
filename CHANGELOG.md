@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.15] - 2026-12-12
+
+Target release: v0.2.15
+
+- `seal --pack` / `close --seal --pack` (+ `--pack-out`) one-shot zip after seal.
+- MCP `blackbox_seal` accepts `pack` / `pack_out`.
+
 ## [0.2.14] - 2026-12-12
 
 Target release: v0.2.14

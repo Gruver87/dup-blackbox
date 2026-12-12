@@ -72,8 +72,15 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_seal",
-            "description": "Seal session digests. Seal ≠ PASS / ≠ authentic.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "Seal session digests. Optional pack=true writes .bbpack.zip. Seal ≠ PASS.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "pack": {"type": "boolean"},
+                    "pack_out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_verify",
@@ -272,7 +279,11 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         except ClaimError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_seal":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError
         from dup_blackbox.index import upsert_session
+        from dup_blackbox.pack import pack_session
         from dup_blackbox.seal import seal_session
 
         seal = seal_session(recorder.journal)
@@ -281,7 +292,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             index_note = upsert_session(recorder.journal)
         except Exception as exc:  # noqa: BLE001 — seal already committed; index is cache-only
             index_note = {"ok": False, "error": str(exc), "ready": False}
-        return {
+        out: dict[str, Any] = {
             "ok": True,
             "seal_sha256": seal.get("seal_sha256"),
             "events": seal.get("events"),
@@ -291,6 +302,20 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "ready": False,
             "honesty": seal.get("honesty"),
         }
+        if bool(args.get("pack")):
+            pack_out = str(args.get("pack_out") or "").strip()
+            dest = (
+                _Path(pack_out)
+                if pack_out
+                else recorder.journal.root.parent / f"{recorder.journal.root.name}.bbpack.zip"
+            )
+            try:
+                out["pack"] = pack_session(recorder.journal, dest)
+            except BlackBoxError as exc:
+                out["ok"] = False
+                out["error"] = str(exc)
+                out["pack"] = {"ok": False, "ready": False, "error": str(exc)}
+        return out
     if name == "blackbox_verify":
         from dup_blackbox.errors import SealError
         from dup_blackbox.seal import verify_session

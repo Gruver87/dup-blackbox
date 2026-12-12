@@ -26,6 +26,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Redact test hardened against hex substring false positives
 - Seal auto-writes `manifest.json`; `close --seal` one-shot
 - `watch --kind` / `--since-seq` filtered tail
+- `seal --pack` / `close --seal --pack` one-shot zip
 
 ## Next (optional, not scheduled)
 

@@ -88,6 +88,20 @@ def cmd_tool(args: argparse.Namespace) -> int:
     return _out({"ok": True, "seq": ev.seq, "call_id": call_id, "event_hash": ev.event_hash}, as_json=args.json)
 
 
+def _pack_after_seal(journal: SessionJournal, args: argparse.Namespace, data: dict) -> None:
+    """Optionally zip a just-sealed session. Mutates data in place."""
+    if not bool(getattr(args, "pack", False)):
+        return
+    from dup_blackbox.pack import pack_session
+
+    dest = (
+        Path(args.pack_out)
+        if getattr(args, "pack_out", "")
+        else journal.root.parent / f"{journal.root.name}.bbpack.zip"
+    )
+    data["pack"] = pack_session(journal, dest)
+
+
 def cmd_close(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
     ev = journal.append("session.close", {"reason": args.reason or "operator"})
@@ -107,7 +121,10 @@ def cmd_close(args: argparse.Namespace) -> int:
             from dup_blackbox.index import upsert_session
 
             data["index"] = upsert_session(journal)
+        _pack_after_seal(journal, args, data)
     else:
+        if bool(getattr(args, "pack", False)):
+            raise BlackBoxError("refuse: --pack requires --seal (pack needs a sealed session)")
         if meta.get("status") != "sealed":
             meta["status"] = "closed"
             journal.write_meta(meta)
@@ -153,6 +170,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         from dup_blackbox.index import upsert_session
 
         data["index"] = upsert_session(journal)
+    _pack_after_seal(journal, args, data)
     return _out(data, as_json=args.json)
 
 
@@ -696,7 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--is-error", action="store_true", dest="is_error")
     s.set_defaults(func=cmd_tool)
 
-    s = sub.add_parser("close", help="Append session.close (optional --seal)")
+    s = sub.add_parser("close", help="Append session.close (optional --seal/--pack)")
     s.add_argument("--session", required=True)
     s.add_argument("--reason", default="")
     s.add_argument("--seal", action="store_true", help="Also seal after close (≠ PASS)")
@@ -705,19 +723,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="With --seal: upsert SQLite index (cache only)",
     )
+    s.add_argument("--pack", action="store_true", help="With --seal: also write .bbpack.zip")
+    s.add_argument("--pack-out", default="", dest="pack_out", help="Pack destination path")
     s.set_defaults(func=cmd_close)
 
     s = sub.add_parser("holes", help="Print hole map (not PASS)")
     s.add_argument("--session", required=True)
     s.set_defaults(func=cmd_holes)
 
-    s = sub.add_parser("seal", help="Seal session digests")
+    s = sub.add_parser("seal", help="Seal session digests (optional --pack)")
     s.add_argument("--session", required=True)
     s.add_argument(
         "--reindex",
         action="store_true",
         help="Also rebuild SQLite index for sessions root (cache only, ≠ authenticity)",
     )
+    s.add_argument("--pack", action="store_true", help="Also write .bbpack.zip after seal")
+    s.add_argument("--pack-out", default="", dest="pack_out", help="Pack destination path")
     s.set_defaults(func=cmd_seal)
 
     s = sub.add_parser("report", help="Operator session summary (≠ PASS)")
