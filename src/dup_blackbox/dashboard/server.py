@@ -18,7 +18,10 @@ from dup_blackbox.holes import build_hole_map, write_holes
 from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
+from dup_blackbox.honesty_lint import lint_paths, write_lint_report
 from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
+from dup_blackbox.policy import resolve_runtime_policy, write_policy_report
+from dup_blackbox.proofpack_bridge import ProofPackBridgeError, seal_session_with_proofpack
 from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.replay_diff import write_diff
 from dup_blackbox.report import write_report
@@ -181,6 +184,46 @@ class Handler(BaseHTTPRequestHandler):
                         ),
                     },
                 )
+                return
+            if parsed.path == "/api/policy":
+                profile = str(body.get("profile") or "default").strip() or "default"
+                try:
+                    limiter, deny, spec = resolve_runtime_policy(profile=profile)
+                except (OSError, ValueError) as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                data = {
+                    "ok": True,
+                    "ready": False,
+                    **spec.to_public(),
+                    "limiter": None
+                    if limiter is None
+                    else {"max_calls": limiter.max_calls, "window_sec": limiter.window_sec},
+                    "deny_patterns": list(deny.patterns),
+                    "honesty": (
+                        "Resolved soft MCP policy — policy.refuse, never hard ban / never PASS."
+                    ),
+                }
+                fmt = str(body.get("format") or "html").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("policy.html" if fmt == "html" else "policy.json")
+                    self._json(200, write_policy_report(data, dest, fmt=fmt))
+                    return
+                self._json(200, data)
+                return
+            if parsed.path == "/api/lint":
+                raw_paths = body.get("paths")
+                if isinstance(raw_paths, list) and raw_paths:
+                    path_list = [Path(str(p)) for p in raw_paths]
+                else:
+                    path_list = [self.sessions_root]
+                data = lint_paths(path_list)
+                fmt = str(body.get("format") or "html").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("lint.html" if fmt == "html" else "lint.json")
+                    self._json(200, write_lint_report(data, dest, fmt=fmt))
+                    return
+                self._json(200, data)
                 return
             if parsed.path == "/api/pack-verify":
                 pack = str(body.get("pack") or "").strip()
@@ -567,6 +610,16 @@ class Handler(BaseHTTPRequestHandler):
                         max_events=max_events,
                     ),
                 )
+                return
+            if parsed.path == "/api/proofpack":
+                try:
+                    note = seal_session_with_proofpack(
+                        journal, dry_run=bool(body.get("dry_run"))
+                    )
+                except ProofPackBridgeError as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                    return
+                self._json(200, note)
                 return
             if parsed.path == "/api/manifest":
                 fmt = str(body.get("format") or "").lower()

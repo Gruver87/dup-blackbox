@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.39] - 2026-12-12
+
+Target release: v0.2.39
+
+- Console **Policy** / **Lint** HTML reports; **ProofPack** dry-run (soft refuse).
+- MCP `blackbox_proofpack`; packs may include `watch.*` + `proofpack_bridge.json`.
+
 ## [0.2.38] - 2026-12-12
 
 Target release: v0.2.38

@@ -65,6 +65,8 @@
       <button type="button" id="btnInit" onclick="doInit()">Init</button>
       <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
+      <button type="button" id="btnPolicy" onclick="doPolicy()">Policy</button>
+      <button type="button" id="btnLint" onclick="doLint()">Lint</button>
       <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
@@ -78,6 +80,7 @@
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
       <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
+      <button type="button" id="btnProofpack" disabled onclick="doProofpack()">ProofPack</button>
       <button type="button" id="btnManifest" disabled onclick="doManifest()">Manifest</button>
       <button type="button" id="btnDiff" disabled onclick="doDiff()">Diff</button>
     </div>
@@ -147,7 +150,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -347,6 +350,29 @@
       ? ("doctor ok · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "doctor failed"));
   }
+  async function doPolicy() {
+    const r = await fetch("/api/policy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile: "default", format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("policy ok · written=" + (d.written || "?") + " · ready=false")
+      : (d.error || "policy failed"));
+  }
+  async function doLint() {
+    const r = await fetch("/api/lint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("lint ok · findings=" + ((d.findings||[]).length) + " · written=" + (d.written || "?") + " · ready=false")
+      : ("lint findings · written=" + (d.written || "?") + " · " + (d.error || ("n=" + ((d.findings||[]).length)))));
+  }
+  function doProofpack() { return post("/api/proofpack", { dry_run: true }); }
   async function doIndex() {
     const r = await fetch("/api/index", {
       method: "POST",

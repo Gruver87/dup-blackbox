@@ -67,6 +67,65 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_policy_lint_proofpack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-pol")
+            append_note(j, "policy lint")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req_p = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/policy",
+                    data=json.dumps({"profile": "strict", "format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_p, timeout=5) as resp:
+                    body_p = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body_p.get("ok"))
+                self.assertFalse(body_p.get("ready"))
+                self.assertTrue(Path(body_p["written"]).is_file())
+                self.assertIn("ready=false", Path(body_p["written"]).read_text(encoding="utf-8"))
+
+                req_l = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/lint",
+                    data=json.dumps({"format": "html"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_l, timeout=5) as resp:
+                    body_l = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("written", body_l)
+                self.assertFalse(body_l.get("ready"))
+                self.assertTrue(Path(body_l["written"]).is_file())
+
+                req_pp = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/proofpack",
+                    data=json.dumps({"path": str(j.root), "dry_run": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    urllib.request.urlopen(req_pp, timeout=5)
+                    # May succeed only if sealed + proofpack present — not required.
+                except urllib.error.HTTPError as exc:
+                    self.assertEqual(exc.code, 400)
+                    err = json.loads(exc.read().decode("utf-8"))
+                    self.assertFalse(err.get("ok"))
+                    self.assertFalse(err.get("ready"))
+            except urllib.error.URLError as exc:
+                self.fail(f"console policy/lint/proofpack failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_watch_html(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

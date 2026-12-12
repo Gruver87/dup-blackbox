@@ -36,6 +36,9 @@ INCLUDE_NAMES = (
     "timeline.html",
     "replay_diff.json",
     "replay_diff.html",
+    "watch.json",
+    "watch.html",
+    "proofpack_bridge.json",
 )
 
 PACK_SCHEMA = "dup.blackbox.pack/1"

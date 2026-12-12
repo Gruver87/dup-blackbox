@@ -471,6 +471,20 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_proofpack",
+            "description": (
+                "Optional sibling ProofPack seal of events.jsonl (requires blackbox seal + proofpack on PATH). "
+                "Soft refuse if missing. Sibling ≠ PASS / ≠ merged MCP. Optional dry_run."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "dry_run": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -1096,6 +1110,15 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         return build_watch_snapshot(
             recorder.journal, kind=kind, since_seq=since_seq, max_events=max_events
         )
+    if name == "blackbox_proofpack":
+        from dup_blackbox.proofpack_bridge import ProofPackBridgeError, seal_session_with_proofpack
+
+        try:
+            return seal_session_with_proofpack(
+                recorder.journal, dry_run=bool(args.get("dry_run"))
+            )
+        except ProofPackBridgeError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

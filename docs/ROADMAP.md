@@ -50,6 +50,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Console Init + Diff (ReplayDiff HTML vs other session)
 - MCP `blackbox_init` (sibling; recorder unchanged); console Query → HTML
 - `watch --html/--out` finite snapshot; MCP `blackbox_watch`; console Watch
+- Console Policy/Lint/ProofPack; MCP `blackbox_proofpack` (soft sibling)
 
 ## Next (optional, not scheduled)
 
