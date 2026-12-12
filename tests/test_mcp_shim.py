@@ -13,7 +13,7 @@ from unittest import mock
 from dup_blackbox import __version__
 from dup_blackbox.errors import JournalError
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.mcp_shim import Recorder, _handle_stub, serve_stub
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools, serve_stub
 from dup_blackbox.seal import verify_session
 
 
@@ -28,6 +28,14 @@ class TestMcpShim(unittest.TestCase):
             holes = _handle_stub(rec, "blackbox_holes")
             self.assertIn("still_attackable", holes)
             self.assertFalse(holes.get("ready"))
+            self.assertIn("blackbox_init", [t["name"] for t in _stub_tools()])
+            created = _handle_stub(rec, "blackbox_init", {"label": "sibling"})
+            self.assertTrue(created.get("ok"))
+            self.assertFalse(created.get("ready"))
+            self.assertTrue(Path(created["session"]).is_dir())
+            self.assertEqual(created.get("active_session"), str(j.root))
+            self.assertNotEqual(created.get("session"), str(j.root))
+            self.assertIn("unchanged", str(created.get("honesty") or "").lower())
 
     def test_stub_claim_readiness_seal_verify(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

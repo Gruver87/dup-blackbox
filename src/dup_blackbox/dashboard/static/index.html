@@ -399,7 +399,8 @@
       body: JSON.stringify({
         tool: document.getElementById("qTool").value || "",
         kind: document.getElementById("qKind").value || "",
-        limit: 50
+        limit: 50,
+        format: "html"
       })
     });
     const d = await r.json();
@@ -408,8 +409,11 @@
       " tool=" + (row.tool_name || "-")
     );
     document.getElementById("queryOut").textContent =
-      (d.ok ? ("count=" + (d.count||0) + " · ready=false\n") : ("ERROR: " + (d.error||"") + "\n")) +
+      (d.ok
+        ? ("count=" + (d.count||0) + " · written=" + (d.written || "?") + " · ready=false\n")
+        : ("ERROR: " + (d.error||"") + "\n")) +
       (lines.join("\n") || "(empty)") + "\n" + (d.honesty || "");
+    if (d.ok) toast("query html · written=" + (d.written || "?") + " · ready=false");
   }
   refreshHealth();
   refreshSessions();

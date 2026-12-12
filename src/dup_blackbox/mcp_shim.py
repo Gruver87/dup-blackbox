@@ -89,6 +89,21 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_init",
+            "description": (
+                "Create a sibling recording session under the sessions root. "
+                "Does not switch the active MCP recorder. Init ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "label": {"type": "string"},
+                    "agent": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_seal",
             "description": "Seal session digests. Optional pack=true writes .bbpack.zip. Seal ≠ PASS.",
             "inputSchema": {
@@ -500,6 +515,25 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return assert_claim(recorder.journal, str(args.get("text") or ""))
         except ClaimError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_init":
+        from dup_blackbox.journal import SessionJournal as _SJ
+
+        label = str(args.get("label") or "mcp").strip() or "mcp"
+        agent = str(args.get("agent") or "mcp-shim").strip() or "mcp-shim"
+        created = _SJ.create(recorder.journal.root.parent, label=label, agent=agent)
+        meta = created.read_meta()
+        return {
+            "ok": True,
+            "ready": False,
+            "session": str(created.root),
+            "session_id": meta.get("session_id"),
+            "status": meta.get("status"),
+            "active_session": str(recorder.journal.root),
+            "honesty": (
+                "Sibling session created — active MCP recorder unchanged. "
+                "Init ≠ PASS / ≠ soak / ≠ authentic."
+            ),
+        }
     if name == "blackbox_close":
         from pathlib import Path as _Path
 

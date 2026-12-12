@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.37] - 2026-12-12
+
+Target release: v0.2.37
+
+- MCP `blackbox_init` — sibling session; active recorder unchanged.
+- Console **Query** writes `query.html` (inspection only).
+
 ## [0.2.36] - 2026-12-12
 
 Target release: v0.2.36

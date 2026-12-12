@@ -67,6 +67,60 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_query_html(self) -> None:
+        from dup_blackbox.index import rebuild_index
+        from dup_blackbox.journal import digest_payload
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-q")
+            j.append(
+                "mcp.tools.call",
+                {"call_id": "c1", "name": "demo.echo", "arguments_digest": digest_payload({})},
+            )
+            j.append(
+                "mcp.tools.result",
+                {
+                    "call_id": "c1",
+                    "name": "demo.echo",
+                    "is_error": False,
+                    "result_digest": digest_payload({"ok": True}),
+                },
+            )
+            rebuild_index(sessions)
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/query",
+                    data=json.dumps(
+                        {"tool": "demo.echo", "limit": 20, "format": "html"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("not PASS", text)
+            except urllib.error.URLError as exc:
+                self.fail(f"console query html failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_init_and_diff(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
