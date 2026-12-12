@@ -7,7 +7,13 @@ import unittest
 from pathlib import Path
 
 from dup_blackbox.cli import main as cli_main
-from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
+from dup_blackbox.index import (
+    default_index_path,
+    query_index,
+    rebuild_index,
+    write_index_report,
+    write_query,
+)
 from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.mcp_shim import Recorder, _handle_stub
 from dup_blackbox.seal import seal_session
@@ -74,6 +80,32 @@ class TestIndexQuery(unittest.TestCase):
             data = query_index(missing, tool="x")
             self.assertFalse(data["ok"])
             self.assertFalse(data["ready"])
+
+    def test_index_html_cli_mcp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j = SessionJournal.create(root, label="idx-html")
+            j.append("session.close", {"reason": "t"})
+            built = rebuild_index(root)
+            html_path = root / "index.html"
+            written = write_index_report(built, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(written.get("schema"), "dup.blackbox.index/1")
+            self.assertGreaterEqual(len(written.get("indexed_sessions") or []), 1)
+            self.assertEqual(
+                cli_main(["--json", "index", "--dir", str(root), "--html"]),
+                0,
+            )
+            mcp = _handle_stub(
+                Recorder(j), "blackbox_index", {"mode": "rebuild", "html": True}
+            )
+            self.assertTrue(mcp.get("ok"))
+            self.assertFalse(mcp.get("ready"))
+            self.assertTrue(Path(mcp["written"]).is_file())
 
 
 if __name__ == "__main__":

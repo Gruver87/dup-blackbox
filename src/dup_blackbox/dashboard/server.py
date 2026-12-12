@@ -15,7 +15,13 @@ from dup_blackbox.doctor import run_doctor, write_doctor
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
 from dup_blackbox.notes import NoteError, append_note
 from dup_blackbox.holes import build_hole_map, write_holes
-from dup_blackbox.index import default_index_path, query_index, rebuild_index, write_query
+from dup_blackbox.index import (
+    default_index_path,
+    query_index,
+    rebuild_index,
+    write_index_report,
+    write_query,
+)
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.honesty_lint import lint_paths, write_lint_report
@@ -128,7 +134,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if parsed.path == "/api/index":
-                self._json(200, rebuild_index(self.sessions_root))
+                data = rebuild_index(self.sessions_root)
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / (
+                        "index.html" if fmt == "html" else "index.json"
+                    )
+                    self._json(200, write_index_report(data, dest, fmt=fmt))
+                    return
+                self._json(200, data)
                 return
             if parsed.path == "/api/sessions":
                 deep = bool(body.get("deep", True))

@@ -159,11 +159,16 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_index",
-            "description": "Upsert active session into SQLite index (mode=rebuild for full rescan). Index ≠ seal.",
+            "description": (
+                "Upsert active session into SQLite index (mode=rebuild for full rescan). "
+                "Index ≠ seal. Optional html/out write."
+            ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "mode": {"type": "string", "description": "upsert (default) or rebuild"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -707,12 +712,23 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "honesty": "capture.gap recorded — continuity contradicted, not a grade.",
         }
     if name == "blackbox_index":
-        from dup_blackbox.index import rebuild_index, upsert_session
+        from pathlib import Path as _Path
+
+        from dup_blackbox.index import rebuild_index, upsert_session, write_index_report
 
         mode = str(args.get("mode") or "upsert").strip().lower()
+        root = recorder.journal.root.parent
         if mode == "rebuild":
-            return rebuild_index(recorder.journal.root.parent)
-        return upsert_session(recorder.journal)
+            data = rebuild_index(root)
+        else:
+            data = upsert_session(recorder.journal)
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("index.html" if fmt == "html" else "index.json")
+            return write_index_report(data, dest, fmt=fmt)
+        return data
     if name == "blackbox_query":
         from pathlib import Path as _Path
 

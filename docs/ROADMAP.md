@@ -52,6 +52,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `watch --html/--out` finite snapshot; MCP `blackbox_watch`; console Watch
 - Console Policy/Lint/ProofPack; MCP `blackbox_proofpack` (soft sibling)
 - Console Tools HTML; Close+Seal+Pack; `/api/seal` optional pack
+- `index --html/--out`; MCP/console Index HTML; console Seal+Pack
 
 ## Next (optional, not scheduled)
 

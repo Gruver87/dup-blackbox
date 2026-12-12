@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.41] - 2026-12-12
+
+Target release: v0.2.41
+
+- `index --html/--out`; MCP `blackbox_index` html/out; console Index → HTML.
+- Console **Seal+Pack** button.
+
 ## [0.2.40] - 2026-12-12
 
 Target release: v0.2.40

@@ -899,15 +899,31 @@ def cmd_prune(args: argparse.Namespace) -> int:
 
 
 def cmd_index(args: argparse.Namespace) -> int:
-    from dup_blackbox.index import default_index_path, rebuild_index, upsert_session
+    from dup_blackbox.index import (
+        default_index_path,
+        rebuild_index,
+        upsert_session,
+        write_index_report,
+    )
 
     if args.session:
         journal = SessionJournal.open(Path(args.session))
         db = Path(args.db) if args.db else default_index_path(journal.root.parent)
-        return _out(upsert_session(journal, db_path=db), as_json=args.json)
-    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
-    db = Path(args.db) if args.db else default_index_path(root)
-    return _out(rebuild_index(root, db_path=db), as_json=args.json)
+        data = upsert_session(journal, db_path=db)
+        root = journal.root.parent
+    else:
+        root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+        db = Path(args.db) if args.db else default_index_path(root)
+        data = rebuild_index(root, db_path=db)
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("index.html" if fmt == "html" else "index.json")
+        )
+        data = write_index_report(data, dest, fmt=fmt)
+    return _out(data, as_json=args.json)
 
 
 def cmd_query(args: argparse.Namespace) -> int:
@@ -1171,6 +1187,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dir", default="", help="Sessions root (full rebuild)")
     s.add_argument("--session", default="", help="Upsert one session only (incremental)")
     s.add_argument("--db", default="", help="Index path (default: <dir>/index.sqlite3)")
+    s.add_argument("--html", action="store_true", help="Write index.html under sessions root")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_index)
 
     s = sub.add_parser("query", help="Query indexed events by kind/tool/call_id")
