@@ -13,7 +13,7 @@ from dup_blackbox.journal import SessionJournal, digest_payload
 from dup_blackbox.manifest import write_manifest
 from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
 from dup_blackbox.pack import pack_session, unpack_session, verify_pack, write_pack_verify
-from dup_blackbox.prune import apply_prune, plan_prune
+from dup_blackbox.prune import apply_prune, plan_prune, write_prune_plan
 from dup_blackbox.seal import seal_session, verify_session
 
 
@@ -123,6 +123,33 @@ class TestPackPrune(unittest.TestCase):
             plan = plan_prune(root, older_than_days=1.0, include_sealed=False)
             self.assertEqual(len(plan["candidates"]), 1)
             self.assertFalse(plan["ready"])
+            self.assertEqual(plan.get("schema"), "dup.blackbox.prune/1")
+            html_path = root / "prune.html"
+            written = write_prune_plan(root, html_path, fmt="html", older_than_days=1.0)
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("never PASS", text)
+            self.assertEqual(written.get("format"), "html")
+            self.assertEqual(
+                cli_main(["--json", "prune", "--dir", str(root), "--older-than-days", "1", "--html"]),
+                0,
+            )
+            self.assertEqual(
+                cli_main(
+                    [
+                        "--json",
+                        "prune",
+                        "--dir",
+                        str(root),
+                        "--older-than-days",
+                        "1",
+                        "--html",
+                        "--confirm",
+                    ]
+                ),
+                1,
+            )
             with self.assertRaises(BlackBoxError):
                 apply_prune(plan, confirm=False)
             applied = apply_prune(plan, confirm=True)

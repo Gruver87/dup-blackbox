@@ -81,8 +81,11 @@ def plan_prune(
             }
         )
     return {
+        "schema": "dup.blackbox.prune/1",
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "ok": True,
         "ready": False,
+        "root": str(root),
         "older_than_days": older_than_days,
         "include_sealed": include_sealed,
         "candidates": candidates,
@@ -92,6 +95,102 @@ def plan_prune(
             "Deleting sessions is irreversible local cleanup, never PASS."
         ),
     }
+
+
+def _esc(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def render_prune_html(plan: dict[str, Any]) -> str:
+    """Minimal HTML prune plan — honesty banner first; never paints PASS."""
+    candidates = plan.get("candidates") or []
+    skipped = plan.get("skipped") or []
+    cand_rows = "".join(
+        "<tr>"
+        f"<td>{_esc(c.get('session_id'))}</td>"
+        f"<td>{_esc(c.get('status'))}</td>"
+        f"<td>{_esc(c.get('sealed'))}</td>"
+        f"<td>{_esc(c.get('age_days'))}</td>"
+        f"<td><code>{_esc(c.get('path'))}</code></td>"
+        "</tr>"
+        for c in candidates
+    )
+    skip_rows = "".join(
+        "<tr>"
+        f"<td><code>{_esc(s.get('path'))}</code></td>"
+        f"<td>{_esc(s.get('reason'))}</td>"
+        "</tr>"
+        for s in skipped[:100]
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<title>DUP BlackBox prune plan — not PASS</title>
+<style>
+body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
+.banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
+th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
+code{{color:#67e8f9;font-size:0.75rem;}}
+.muted{{color:#8b9bb0;}}
+.pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
+</style></head><body>
+<h1>DUP BlackBox prune plan</h1>
+<div class="banner">{_esc(plan.get("honesty"))}</div>
+<p class="muted">generated {_esc(plan.get("generated_utc"))} ·
+<span class="pill">ready=false</span>
+<span class="pill">dry_run={_esc(plan.get("dry_run", True))}</span>
+<span class="pill">older_than_days={_esc(plan.get("older_than_days"))}</span>
+<span class="pill">include_sealed={_esc(plan.get("include_sealed"))}</span></p>
+<p class="muted"><code>{_esc(plan.get("root"))}</code></p>
+<p>candidates={_esc(len(candidates))} · skipped={_esc(len(skipped))}</p>
+<h2>candidates (DEL?)</h2>
+<table>
+<thead><tr><th>session_id</th><th>status</th><th>sealed</th><th>age_days</th><th>path</th></tr></thead>
+<tbody>
+{cand_rows or "<tr><td colspan='5' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+<h2>skipped (first 100)</h2>
+<table>
+<thead><tr><th>path</th><th>reason</th></tr></thead>
+<tbody>
+{skip_rows or "<tr><td colspan='2' class='muted'>(none)</td></tr>"}
+</tbody>
+</table>
+</body></html>
+"""
+
+
+def write_prune_plan(
+    sessions_root: Path,
+    dest: Path,
+    *,
+    fmt: str = "json",
+    older_than_days: float = 30.0,
+    include_sealed: bool = False,
+) -> dict[str, Any]:
+    """Build dry-run prune plan and write JSON or HTML. Never deletes."""
+    data = plan_prune(
+        sessions_root,
+        older_than_days=older_than_days,
+        include_sealed=include_sealed,
+    )
+    data["dry_run"] = True
+    dest = Path(dest).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "html":
+        dest.write_text(render_prune_html(data), encoding="utf-8")
+    else:
+        dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["written"] = str(dest)
+    data["format"] = fmt
+    return data
 
 
 def apply_prune(plan: dict[str, Any], *, confirm: bool) -> dict[str, Any]:

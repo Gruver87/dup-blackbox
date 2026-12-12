@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.26] - 2026-12-12
+
+Target release: v0.2.26
+
+- `prune --html` / `--out` — dry-run prune plan export (`dup.blackbox.prune/1`).
+- Refuses `--html/--out` combined with `--confirm` (plan only).
+
 ## [0.2.25] - 2026-12-12
 
 Target release: v0.2.25

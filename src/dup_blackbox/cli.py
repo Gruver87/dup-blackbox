@@ -760,9 +760,37 @@ def cmd_pack_verify(args: argparse.Namespace) -> int:
 
 
 def cmd_prune(args: argparse.Namespace) -> int:
-    from dup_blackbox.prune import apply_prune, plan_prune
+    from dup_blackbox.prune import apply_prune, plan_prune, write_prune_plan
 
     root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    want_write = bool(getattr(args, "out", "") or getattr(args, "html", False))
+    if want_write and bool(args.confirm):
+        print("refuse: prune --html/--out is dry-run plan only — drop --confirm", file=sys.stderr)
+        return 1
+    if want_write:
+        fmt = "html" if bool(getattr(args, "html", False)) else "json"
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else root / ("prune.html" if fmt == "html" else "prune.json")
+        )
+        data = write_prune_plan(
+            root,
+            dest,
+            fmt=fmt,
+            older_than_days=float(args.older_than_days),
+            include_sealed=bool(args.include_sealed),
+        )
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"candidates: {len(data.get('candidates') or [])}  dry_run=true  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
     plan = plan_prune(
         root,
         older_than_days=float(args.older_than_days),
@@ -1047,6 +1075,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--older-than-days", type=float, default=30.0, dest="older_than_days")
     s.add_argument("--include-sealed", action="store_true", dest="include_sealed")
     s.add_argument("--confirm", action="store_true", help="Actually delete candidates")
+    s.add_argument("--html", action="store_true", help="Write prune.html plan (dry-run only)")
+    s.add_argument("--out", default="", help="Write plan path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_prune)
 
     return p
