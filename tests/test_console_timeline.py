@@ -67,6 +67,58 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_close_seal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-close")
+            append_note(j, "before close")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/close",
+                    data=json.dumps(
+                        {"path": str(j.root), "seal": True, "pack": True}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("status"), "sealed")
+                self.assertTrue((j.root / "seal.json").is_file())
+                pack = body.get("pack") or {}
+                self.assertTrue(pack.get("ok"))
+                self.assertTrue(Path(pack["path"]).is_file())
+
+                j2 = SessionJournal.create(sessions, label="ui-close-refuse")
+                bad = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/close",
+                    data=json.dumps({"path": str(j2.root), "pack": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    urllib.request.urlopen(bad, timeout=5)
+                    self.fail("expected pack-without-seal refuse")
+                except urllib.error.HTTPError as exc:
+                    self.assertEqual(exc.code, 400)
+                    err = json.loads(exc.read().decode("utf-8"))
+                    self.assertFalse(err.get("ok"))
+            except urllib.error.URLError as exc:
+                self.fail(f"console close+seal failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_prune_plan_html(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

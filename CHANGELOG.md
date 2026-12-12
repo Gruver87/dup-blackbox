@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.33] - 2026-12-12
+
+Target release: v0.2.33
+
+- MCP `blackbox_close` — optional `seal`/`pack` (pack requires seal).
+- Console **Close+Seal** + `/api/close` body `seal`/`pack` (pack-without-seal refused).
+
 ## [0.2.32] - 2026-12-12
 
 Target release: v0.2.32

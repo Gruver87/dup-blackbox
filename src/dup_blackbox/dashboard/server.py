@@ -263,12 +263,49 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200 if result.get("ok") else 422, result)
                 return
             if parsed.path == "/api/close":
-                journal.append("session.close", {"reason": "console"})
-                meta = journal.read_meta()
-                if meta.get("status") != "sealed":
-                    meta["status"] = "closed"
-                    journal.write_meta(meta)
-                self._json(200, {"ok": True, "status": meta.get("status"), "ready": False})
+                want_seal = bool(body.get("seal"))
+                want_pack = bool(body.get("pack"))
+                if want_pack and not want_seal:
+                    self._json(
+                        400,
+                        {
+                            "ok": False,
+                            "error": "refuse: pack requires seal (pack needs a sealed session)",
+                            "ready": False,
+                        },
+                    )
+                    return
+                reason = str(body.get("reason") or "console").strip() or "console"
+                ev = journal.append("session.close", {"reason": reason})
+                data: dict = {
+                    "ok": True,
+                    "seq": ev.seq,
+                    "ready": False,
+                    "status": "closed",
+                    "honesty": "session.close — not PASS / not soak / not authentic.",
+                }
+                if not want_seal:
+                    meta = journal.read_meta()
+                    if meta.get("status") != "sealed":
+                        meta["status"] = "closed"
+                        journal.write_meta(meta)
+                    data["status"] = meta.get("status")
+                    self._json(200, data)
+                    return
+                seal = seal_session(journal)
+                data.update(
+                    {
+                        "status": "sealed",
+                        "seal": seal,
+                        "seal_sha256": seal.get("seal_sha256"),
+                        "manifest": seal.get("manifest"),
+                        "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
+                    }
+                )
+                if want_pack:
+                    dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
+                    data["pack"] = pack_session(journal, dest)
+                self._json(200, data)
                 return
             if parsed.path == "/api/claim":
                 text = str(body.get("text") or "")

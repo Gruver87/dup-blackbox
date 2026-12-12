@@ -44,6 +44,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - MCP `blackbox_report` html/out; MCP `blackbox_cassette`
 - MCP `blackbox_lint` / `blackbox_tools`; console Sessions HTML export
 - MCP `blackbox_prune` + console Prune (dry-run plan only)
+- MCP `blackbox_close` + console Close+Seal (optional pack)
 
 ## Next (optional, not scheduled)
 

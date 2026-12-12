@@ -69,6 +69,7 @@
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
       <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
+      <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()">Close+Seal</button>
       <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
       <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
       <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
@@ -126,7 +127,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnReady","btnPack","btnManifest"];
+  const ACTION_BTNS = ["btnSeal","btnVerify","btnClose","btnCloseSeal","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnHoles","btnReady","btnPack","btnManifest"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -245,6 +246,7 @@
   function doSeal() { return post("/api/seal"); }
   function doVerify() { return post("/api/verify", { format: "html" }); }
   function doClose() { return post("/api/close"); }
+  function doCloseSeal() { return post("/api/close", { seal: true }); }
   function doCassette() { return post("/api/cassette", { format: "html" }); }
   function doReport() { return post("/api/report", { format: "html" }); }
   function doTimeline() { return post("/api/timeline", { format: "html" }); }

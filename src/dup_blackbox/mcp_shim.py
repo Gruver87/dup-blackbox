@@ -101,6 +101,23 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_close",
+            "description": (
+                "Append session.close on the active session. "
+                "Optional seal=true (and pack=true with seal). Close/seal ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "reason": {"type": "string"},
+                    "seal": {"type": "boolean"},
+                    "pack": {"type": "boolean"},
+                    "pack_out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_verify",
             "description": "Verify seal + chain. ok=true means digests matched — not readiness. Optional html/out write.",
             "inputSchema": {
@@ -445,6 +462,67 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return assert_claim(recorder.journal, str(args.get("text") or ""))
         except ClaimError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_close":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.index import upsert_session
+        from dup_blackbox.pack import pack_session
+        from dup_blackbox.seal import seal_session
+
+        reason = str(args.get("reason") or "mcp").strip() or "mcp"
+        want_seal = bool(args.get("seal"))
+        want_pack = bool(args.get("pack"))
+        if want_pack and not want_seal:
+            return {
+                "ok": False,
+                "error": "refuse: pack requires seal (pack needs a sealed session)",
+                "ready": False,
+            }
+        ev = recorder.journal.append("session.close", {"reason": reason})
+        out_close: dict[str, Any] = {
+            "ok": True,
+            "seq": ev.seq,
+            "ready": False,
+            "status": "closed",
+            "honesty": "session.close — not PASS / not soak / not authentic.",
+        }
+        if not want_seal:
+            meta = recorder.journal.read_meta()
+            if meta.get("status") != "sealed":
+                meta["status"] = "closed"
+                recorder.journal.write_meta(meta)
+            out_close["status"] = meta.get("status")
+            return out_close
+        seal = seal_session(recorder.journal)
+        index_note: dict[str, Any] | None = None
+        try:
+            index_note = upsert_session(recorder.journal)
+        except Exception as exc:  # noqa: BLE001 — seal committed; index is cache-only
+            index_note = {"ok": False, "error": str(exc), "ready": False}
+        out_close.update(
+            {
+                "status": "sealed",
+                "seal_sha256": seal.get("seal_sha256"),
+                "manifest": seal.get("manifest"),
+                "index": index_note,
+                "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
+            }
+        )
+        if want_pack:
+            pack_out = str(args.get("pack_out") or "").strip()
+            dest = (
+                _Path(pack_out)
+                if pack_out
+                else recorder.journal.root.parent / f"{recorder.journal.root.name}.bbpack.zip"
+            )
+            try:
+                out_close["pack"] = pack_session(recorder.journal, dest)
+            except BlackBoxError as exc:
+                out_close["ok"] = False
+                out_close["error"] = str(exc)
+                out_close["pack"] = {"ok": False, "ready": False, "error": str(exc)}
+        return out_close
     if name == "blackbox_seal":
         from pathlib import Path as _Path
 

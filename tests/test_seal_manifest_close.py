@@ -65,6 +65,33 @@ class TestSealManifestClose(unittest.TestCase):
             rc = cli_main(["--json", "close", "--session", str(j.root), "--pack"])
             self.assertEqual(rc, 2)
 
+    def test_mcp_close_seal_pack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j = SessionJournal.create(root, label="mcp-close")
+            closed = _handle_stub(Recorder(j), "blackbox_close", {"reason": "unit"})
+            self.assertTrue(closed.get("ok"))
+            self.assertFalse(closed.get("ready"))
+            self.assertEqual(closed.get("status"), "closed")
+
+            j2 = SessionJournal.create(root, label="mcp-close-seal")
+            sealed = _handle_stub(
+                Recorder(j2), "blackbox_close", {"seal": True, "pack": True}
+            )
+            self.assertTrue(sealed.get("ok"))
+            self.assertEqual(sealed.get("status"), "sealed")
+            self.assertTrue((j2.root / "seal.json").is_file())
+            self.assertTrue((j2.root / "manifest.json").is_file())
+            pack = sealed.get("pack") or {}
+            self.assertTrue(pack.get("ok"))
+            self.assertTrue(Path(pack["path"]).is_file())
+            self.assertTrue(verify_pack(Path(pack["path"]))["ok"])
+
+            j3 = SessionJournal.create(root, label="mcp-close-pack-refuse")
+            refuse = _handle_stub(Recorder(j3), "blackbox_close", {"pack": True})
+            self.assertFalse(refuse.get("ok"))
+            self.assertIn("seal", str(refuse.get("error") or "").lower())
+
 
 if __name__ == "__main__":
     unittest.main()
