@@ -97,6 +97,11 @@
         <input id="sessionsStatus" type="text" placeholder="status filter (recording|sealed|…)" />
         <input id="policyProfile" type="text" placeholder="policy profile (default|strict|off)" value="default" />
       </div>
+      <div class="row">
+        <input id="initLabel" type="text" placeholder="init label" value="console" />
+        <input id="initAgent" type="text" placeholder="init agent" value="console" />
+        <input id="pruneDays" type="text" placeholder="prune older_than_days" value="30" />
+      </div>
       <ul class="sessions" id="sessionList"></ul>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Pack / cassette (offline)</h3>
       <div class="row">
@@ -405,10 +410,12 @@
     });
   }
   async function doInit() {
+    const label = (document.getElementById("initLabel").value || "console").trim() || "console";
+    const agent = (document.getElementById("initAgent").value || "console").trim() || "console";
     const r = await fetch("/api/init", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ label: "console", agent: "console" })
+      body: JSON.stringify({ label: label, agent: agent })
     });
     const d = await r.json();
     toast(d.ok
@@ -432,14 +439,17 @@
       : (d.error || "sessions export failed"));
   }
   async function doPrune() {
+    const daysRaw = document.getElementById("pruneDays").value || "30";
+    let older = parseInt(daysRaw, 10);
+    if (!Number.isFinite(older) || older < 0) older = 30;
     const r = await fetch("/api/prune", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ older_than_days: 30, format: "html" })
+      body: JSON.stringify({ older_than_days: older, format: "html" })
     });
     const d = await r.json();
     toast(d.ok
-      ? ("prune plan · candidates=" + ((d.candidates||[]).length) +
+      ? ("prune plan · days=" + older + " · candidates=" + ((d.candidates||[]).length) +
          " · written=" + (d.written || "?") + " · dry_run · ready=false")
       : (d.error || "prune plan failed"));
   }

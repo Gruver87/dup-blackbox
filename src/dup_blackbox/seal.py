@@ -67,7 +67,9 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     meta["sealed_utc"] = seal["created_utc"]
     meta["residual_count"] = holes["residual_count"]
     journal.write_meta(meta)
-    # Manifest is inventory beside the seal (not a seal asset) — write after status=sealed.
+    # Inspection exports beside the seal (not seal assets) — write after status=sealed.
+    from dup_blackbox.claims import write_readiness
+    from dup_blackbox.holes import render_html as render_holes_html
     from dup_blackbox.manifest import write_manifest
 
     man = write_manifest(journal, journal.root / "manifest.json")
@@ -75,6 +77,21 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "path": man.get("written"),
         "schema": man.get("schema"),
         "ready": False,
+    }
+    # hole_map.json is already a seal asset; HTML is display-only and must not rewrite JSON.
+    holes_html = journal.root / "hole_map.html"
+    holes_html.write_text(render_holes_html(holes), encoding="utf-8")
+    ready_html = write_readiness(journal, journal.root / "readiness.html", fmt="html")
+    ready_json = write_readiness(journal, journal.root / "readiness.json", fmt="json")
+    seal["exports"] = {
+        "hole_map_html": str(holes_html),
+        "readiness_html": ready_html.get("written"),
+        "readiness_json": ready_json.get("written"),
+        "ready": False,
+        "honesty": (
+            "Post-seal HTML/JSON exports are inspection only — not seal assets. "
+            "ready remains false. Seal ≠ PASS."
+        ),
     }
     return seal
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.47] - 2026-12-12
+
+Target release: v0.2.47
+
+- Seal writes inspection exports: `hole_map.html`, `readiness.html`/`json` (not seal assets).
+- Console Init label/agent + Prune `older_than_days` inputs.
+
 ## [0.2.46] - 2026-12-12
 
 Target release: v0.2.46

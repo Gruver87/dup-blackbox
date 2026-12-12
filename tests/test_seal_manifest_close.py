@@ -23,6 +23,16 @@ class TestSealManifestClose(unittest.TestCase):
             man_path = j.root / "manifest.json"
             self.assertTrue(man_path.is_file())
             self.assertTrue((seal.get("manifest") or {}).get("path"))
+            self.assertTrue((j.root / "hole_map.html").is_file())
+            self.assertTrue((j.root / "readiness.html").is_file())
+            self.assertTrue((j.root / "readiness.json").is_file())
+            exports = seal.get("exports") or {}
+            self.assertFalse(exports.get("ready"))
+            self.assertIn("hole_map.html", str(exports.get("hole_map_html") or ""))
+            holes_html = (j.root / "hole_map.html").read_text(encoding="utf-8")
+            self.assertIn("ready=false", holes_html)
+            ready_html = (j.root / "readiness.html").read_text(encoding="utf-8")
+            self.assertIn("ready=false", ready_html)
             v = verify_session(j)
             self.assertTrue(v["ok"])
 
