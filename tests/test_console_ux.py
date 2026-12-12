@@ -1,0 +1,34 @@
+"""Console UX markers — EN/RU, help, banner keys (never PASS)."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+STATIC = (
+    Path(__file__).resolve().parents[1]
+    / "src"
+    / "dup_blackbox"
+    / "dashboard"
+    / "static"
+    / "index.html"
+)
+
+
+class ConsoleUxTests(unittest.TestCase):
+    def test_console_has_i18n_help_and_flash(self) -> None:
+        html = STATIC.read_text(encoding="utf-8")
+        self.assertIn('translate="no"', html)
+        self.assertIn("setLang", html)
+        self.assertIn("banner_selected", html)
+        self.assertIn("banner_empty", html)
+        self.assertIn("helpPanel", html)
+        self.assertIn("button.flash", html)
+        self.assertIn("grp_session", html)
+        self.assertIn('"ru"', html)
+        self.assertIn("Справка", html)
+        self.assertNotIn("Железная дорога", html)
+
+
+if __name__ == "__main__":
+    unittest.main()

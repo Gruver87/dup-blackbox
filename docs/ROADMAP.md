@@ -85,6 +85,9 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 Recorder CLI / MCP / console / seal-export surface for the tip wave is done.
 No further tip batches unless a new defect or explicit new surface is ordered.
 
+- **v0.2.72** (ordered UX): console EN/RU + Help + button groups + live banner + click flash.
+  Still ≠ PASS / ≠ soak.
+
 ## Blocked (operator action — not closable from tip alone)
 
 ### 1) Presenter BlackBox RU media (optional)
@@ -95,7 +98,7 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ### 2) PyPI Trusted Publisher — DONE
 
-- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`); tip ships `0.2.71`.
+- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`); tip ships `0.2.72`.
 - OIDC + `PYPI_TRUSTED_PUBLISHER=true`; author email noreply (not PASS theatre).
 
 ### 3) Glama TDQS — tip fix shipped (rescans operator-side)

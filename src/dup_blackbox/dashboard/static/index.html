@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="google" content="notranslate" />
   <title>DUP BlackBox — console</title>
   <style>
     :root {
@@ -15,10 +16,10 @@
       background: radial-gradient(900px 420px at 8% -10%, #1a3050 0%, var(--bg) 55%);
       min-height:100vh;
     }
-    header { padding:1.2rem 1.5rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    header { padding:1rem 1.5rem 0.5rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
     h1 { margin:0; font-size:1.35rem; }
     .sub { color:var(--muted); font-size:0.9rem; margin-top:0.25rem; }
-    main { padding:0 1.5rem 2rem; display:grid; gap:1rem; grid-template-columns:280px 1fr; }
+    main { padding:0 1.5rem 2rem; display:grid; gap:1rem; grid-template-columns:300px 1fr; }
     @media (max-width:900px){ main { grid-template-columns:1fr; } }
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1rem; }
     button {
@@ -26,11 +27,22 @@
       background:#243140; color:var(--text);
     }
     button.primary { background:var(--accent); color:#041018; font-weight:600; }
+    button.flash { outline:2px solid var(--checked); box-shadow:0 0 0 3px rgba(103,232,249,0.25); }
     button:disabled { opacity:0.45; cursor:not-allowed; }
+    .lang-toggle button.active-lang { background:var(--accent); color:#041018; font-weight:600; }
+    .toolbar { width:100%; display:flex; flex-direction:column; gap:0.45rem; margin-top:0.6rem; }
+    .tb-group {
+      display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center;
+      padding:0.45rem 0.55rem; border:1px solid var(--line); border-radius:10px; background:#121a22;
+    }
+    .tb-label {
+      font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;
+      margin-right:0.25rem; min-width:4.5rem;
+    }
     .pill { display:inline-flex; padding:2px 8px; border-radius:999px; font-size:0.72rem; border:1px solid var(--line); }
     .pill.checked { color:var(--checked); border-color:rgba(103,232,249,0.45); }
     .pill.err { color:var(--danger); border-color:rgba(240,113,120,0.45); }
-    ul.sessions { list-style:none; margin:0; padding:0; max-height:60vh; overflow:auto; }
+    ul.sessions { list-style:none; margin:0; padding:0; max-height:42vh; overflow:auto; }
     ul.sessions li {
       padding:0.55rem 0.6rem; border-radius:8px; border:1px solid transparent; cursor:pointer; margin-bottom:0.35rem;
       font-size:0.82rem;
@@ -43,12 +55,23 @@
     .st-unavailable { color:var(--muted); }
     .ras { background:#101820; border:1px solid var(--line); border-radius:8px; padding:0.55rem 0.7rem; margin:0.35rem 0; font-size:0.82rem; }
     .banner { background:#3a3218; border:1px solid #6b5a22; color:#f5e6b8; border-radius:10px; padding:0.7rem 1rem; }
+    .banner.ok { background:#143024; border-color:#2a6b4a; color:#c6f0d8; }
+    .help {
+      display:none; margin:0.6rem 1.5rem 0; background:var(--panel); border:1px solid var(--line);
+      border-radius:12px; padding:0.9rem 1rem; font-size:0.88rem; line-height:1.45;
+    }
+    .help.open { display:block; }
+    .help ol { margin:0.4rem 0 0 1.1rem; padding:0; }
     .row { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin:0.5rem 0; }
     input[type=text] {
       flex:1; min-width:180px; background:#101820; border:1px solid var(--line); color:var(--text);
       border-radius:8px; padding:0.45rem 0.6rem; font:inherit;
     }
-    #toast { position:fixed; right:1rem; bottom:1rem; background:#1a4a70; padding:0.7rem 1rem; border-radius:10px; display:none; max-width:90vw; }
+    #toast {
+      position:fixed; right:1rem; bottom:1rem; background:#1a4a70; padding:0.85rem 1.1rem;
+      border-radius:10px; display:none; max-width:min(520px,92vw); z-index:40;
+      border:1px solid rgba(61,156,240,0.45); font-size:0.9rem;
+    }
     #toast.on { display:block; }
   </style>
 </head>
@@ -57,175 +80,366 @@
   <header>
     <div>
       <h1>DUP BlackBox <span id="verLabel" style="color:var(--muted);font-size:0.85rem">…</span></h1>
-      <div class="sub">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
+      <div class="sub" data-i18n="subtitle">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       <span id="healthPill" class="pill">…</span>
-      <button type="button" onclick="refreshSessions()">Refresh</button>
-      <button type="button" id="btnInit" onclick="doInit()">Init</button>
-      <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
-      <button type="button" id="btnHealth" onclick="doHealth()">Health</button>
-      <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
-      <button type="button" id="btnPolicy" onclick="doPolicy()">Policy</button>
-      <button type="button" id="btnLint" onclick="doLint()">Lint</button>
-      <button type="button" id="btnTools" onclick="doTools()">Tools</button>
-      <button type="button" id="btnRedact" onclick="doRedact()">Redact</button>
-      <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
-      <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
-      <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
-      <button type="button" id="btnSealPack" disabled onclick="doSealPack()">Seal+Pack</button>
-      <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
-      <button type="button" id="btnClose" disabled onclick="doClose()">Close</button>
-      <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()">Close+Seal</button>
-      <button type="button" id="btnCloseSealPack" disabled onclick="doCloseSealPack()">Close+Seal+Pack</button>
-      <button type="button" id="btnCassette" disabled onclick="doCassette()">Cassette</button>
-      <button type="button" id="btnReport" disabled onclick="doReport()">Report</button>
-      <button type="button" id="btnTimeline" disabled onclick="doTimeline()">Timeline</button>
-      <button type="button" id="btnNotes" disabled onclick="doNotes()">Notes</button>
-      <button type="button" id="btnGaps" disabled onclick="doGaps()">Gaps</button>
-      <button type="button" id="btnClaims" disabled onclick="doClaims()">Claims</button>
-      <button type="button" id="btnSummary" disabled onclick="doSummary()">Summary</button>
-      <button type="button" id="btnKinds" disabled onclick="doKinds()">Kinds</button>
-      <button type="button" id="btnRecent" disabled onclick="doRecent()">Recent</button>
-      <button type="button" id="btnPairs" disabled onclick="doPairs()">Pairs</button>
-      <button type="button" id="btnFailures" disabled onclick="doFailures()">Failures</button>
-      <button type="button" id="btnInvoked" disabled onclick="doInvoked()">Invoked</button>
-      <button type="button" id="btnTags" disabled onclick="doTags()">Tags</button>
-      <button type="button" id="btnSpan" disabled onclick="doSpan()">Span</button>
-      <button type="button" id="btnFind" disabled onclick="doFind()">Find</button>
-      <button type="button" id="btnDupes" disabled onclick="doDupes()">Dupes</button>
-      <button type="button" id="btnLatency" disabled onclick="doLatency()">Latency</button>
-      <button type="button" id="btnSearch" disabled onclick="doSearch()">Search</button>
-      <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
-      <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
-      <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
-      <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
-      <button type="button" id="btnPack" disabled onclick="doPack()">Pack</button>
-      <button type="button" id="btnProofpack" disabled onclick="doProofpack()">ProofPack</button>
-      <button type="button" id="btnManifest" disabled onclick="doManifest()">Manifest</button>
-      <button type="button" id="btnDiff" disabled onclick="doDiff()">Diff</button>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="langEn" onclick="setLang('en')">EN</button>
+        <button type="button" id="langRu" onclick="setLang('ru')">RU</button>
+      </div>
+      <button type="button" id="btnHelp" onclick="toggleHelp()" data-i18n="btn_help">Help</button>
+    </div>
+    <div class="toolbar">
+      <div class="tb-group">
+        <span class="tb-label" data-i18n="grp_session">Session</span>
+        <button type="button" onclick="refreshSessions()" data-i18n="btn_refresh">Refresh</button>
+        <button type="button" id="btnInit" onclick="doInit()" data-i18n="btn_init">Init</button>
+        <button type="button" id="btnSessionsExp" onclick="doSessionsExport()" data-i18n="btn_sessions">Sessions</button>
+        <button type="button" id="btnClose" disabled onclick="doClose()" data-i18n="btn_close">Close</button>
+        <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()" data-i18n="btn_seal">Seal</button>
+        <button type="button" id="btnSealPack" disabled onclick="doSealPack()" data-i18n="btn_seal_pack">Seal+Pack</button>
+        <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()" data-i18n="btn_close_seal">Close+Seal</button>
+        <button type="button" id="btnCloseSealPack" disabled onclick="doCloseSealPack()" data-i18n="btn_close_seal_pack">Close+Seal+Pack</button>
+        <button type="button" id="btnVerify" disabled onclick="doVerify()" data-i18n="btn_verify">Verify</button>
+      </div>
+      <div class="tb-group">
+        <span class="tb-label" data-i18n="grp_view">Look</span>
+        <button type="button" id="btnSummary" disabled onclick="doSummary()" data-i18n="btn_summary">Summary</button>
+        <button type="button" id="btnRecent" disabled onclick="doRecent()" data-i18n="btn_recent">Recent</button>
+        <button type="button" id="btnTimeline" disabled onclick="doTimeline()" data-i18n="btn_timeline">Timeline</button>
+        <button type="button" id="btnPairs" disabled onclick="doPairs()" data-i18n="btn_pairs">Pairs</button>
+        <button type="button" id="btnFailures" disabled onclick="doFailures()" data-i18n="btn_failures">Failures</button>
+        <button type="button" id="btnHoles" disabled onclick="doHoles()" data-i18n="btn_holes">Holes</button>
+        <button type="button" id="btnReport" disabled onclick="doReport()" data-i18n="btn_report">Report</button>
+        <button type="button" id="btnReady" disabled onclick="doReadiness()" data-i18n="btn_ready">Readiness</button>
+        <button type="button" id="btnManifest" disabled onclick="doManifest()" data-i18n="btn_manifest">Manifest</button>
+        <button type="button" id="btnCassette" disabled onclick="doCassette()" data-i18n="btn_cassette">Cassette</button>
+        <button type="button" id="btnWatch" disabled onclick="doWatch()" data-i18n="btn_watch">Watch</button>
+        <button type="button" id="btnKinds" disabled onclick="doKinds()" data-i18n="btn_kinds">Kinds</button>
+        <button type="button" id="btnInvoked" disabled onclick="doInvoked()" data-i18n="btn_invoked">Invoked</button>
+        <button type="button" id="btnTags" disabled onclick="doTags()" data-i18n="btn_tags">Tags</button>
+        <button type="button" id="btnSpan" disabled onclick="doSpan()" data-i18n="btn_span">Span</button>
+        <button type="button" id="btnNotes" disabled onclick="doNotes()" data-i18n="btn_notes">Notes</button>
+        <button type="button" id="btnGaps" disabled onclick="doGaps()" data-i18n="btn_gaps">Gaps</button>
+        <button type="button" id="btnClaims" disabled onclick="doClaims()" data-i18n="btn_claims">Claims</button>
+        <button type="button" id="btnDupes" disabled onclick="doDupes()" data-i18n="btn_dupes">Dupes</button>
+        <button type="button" id="btnLatency" disabled onclick="doLatency()" data-i18n="btn_latency">Latency</button>
+        <button type="button" id="btnExports" disabled onclick="doExports()" data-i18n="btn_exports">Exports</button>
+        <button type="button" id="btnFind" disabled onclick="doFind()" data-i18n="btn_find">Find</button>
+        <button type="button" id="btnSearch" disabled onclick="doSearch()" data-i18n="btn_search">Search</button>
+        <button type="button" id="btnDiff" disabled onclick="doDiff()" data-i18n="btn_diff">Diff</button>
+        <button type="button" id="btnPack" disabled onclick="doPack()" data-i18n="btn_pack">Pack</button>
+        <button type="button" id="btnProofpack" disabled onclick="doProofpack()" data-i18n="btn_proofpack">ProofPack</button>
+      </div>
+      <div class="tb-group">
+        <span class="tb-label" data-i18n="grp_service">Service</span>
+        <button type="button" id="btnHealth" onclick="doHealth()" data-i18n="btn_health">Health</button>
+        <button type="button" id="btnDoctor" onclick="doDoctor()" data-i18n="btn_doctor">Doctor</button>
+        <button type="button" id="btnPolicy" onclick="doPolicy()" data-i18n="btn_policy">Policy</button>
+        <button type="button" id="btnLint" onclick="doLint()" data-i18n="btn_lint">Lint</button>
+        <button type="button" id="btnTools" onclick="doTools()" data-i18n="btn_tools">Tools</button>
+        <button type="button" id="btnRedact" onclick="doRedact()" data-i18n="btn_redact">Redact</button>
+        <button type="button" id="btnPrune" onclick="doPrune()" data-i18n="btn_prune">Prune</button>
+        <button type="button" id="btnIndex" onclick="doIndex()" data-i18n="btn_index">Index</button>
+      </div>
     </div>
   </header>
+  <div id="helpPanel" class="help" translate="no">
+    <strong data-i18n="help_title">How to use (short)</strong>
+    <ol>
+      <li data-i18n="help_1">Click a session on the left (or Init to create one).</li>
+      <li data-i18n="help_2">Look: Summary → Timeline → Pairs → Holes.</li>
+      <li data-i18n="help_3">If status is recording: Close → Seal → Verify.</li>
+      <li data-i18n="help_4">ready=false is normal — never means PASS / soak.</li>
+      <li data-i18n="help_5">After Report/Timeline, HTML files land in the session folder.</li>
+    </ol>
+  </div>
   <main>
     <section class="panel">
-      <div class="sub" style="margin-bottom:0.5rem;">Sessions</div>
+      <div class="sub" style="margin-bottom:0.5rem;" data-i18n="sessions">Sessions</div>
       <div class="row">
-        <input id="sessionsStatus" type="text" placeholder="status filter (recording|sealed|…)" />
-        <input id="policyProfile" type="text" placeholder="policy profile (default|strict|off)" value="default" />
+        <input id="sessionsStatus" type="text" data-i18n-placeholder="ph_status" placeholder="status filter (recording|sealed|…)" />
+        <input id="policyProfile" type="text" data-i18n-placeholder="ph_policy" placeholder="policy profile (default|strict|off)" value="default" />
       </div>
       <div class="row">
-        <input id="initLabel" type="text" placeholder="init label" value="console" />
-        <input id="initAgent" type="text" placeholder="init agent" value="console" />
-        <input id="pruneDays" type="text" placeholder="prune older_than_days" value="30" />
+        <input id="initLabel" type="text" data-i18n-placeholder="ph_label" placeholder="init label" value="console" />
+        <input id="initAgent" type="text" data-i18n-placeholder="ph_agent" placeholder="init agent" value="console" />
+        <input id="pruneDays" type="text" data-i18n-placeholder="ph_prune" placeholder="prune older_than_days" value="30" />
       </div>
       <div class="row">
         <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
           <input id="skipProofpack" type="checkbox" checked />
-          skip ProofPack dry-run on Seal
+          <span data-i18n="chk_skip_pp">skip ProofPack dry-run on Seal</span>
         </label>
         <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
           <input id="doctorDeep" type="checkbox" checked />
-          doctor --deep
+          <span data-i18n="chk_doctor_deep">doctor --deep</span>
         </label>
       </div>
       <ul class="sessions" id="sessionList"></ul>
-      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Pack / cassette (offline)</h3>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);" data-i18n="pack_title">Pack / cassette (offline)</h3>
       <div class="row">
-        <input id="packPath" type="text" placeholder=".bbpack.zip path" />
+        <input id="packPath" type="text" data-i18n-placeholder="ph_pack" placeholder=".bbpack.zip path" />
       </div>
       <div class="row">
-        <button type="button" onclick="doPackVerify()">Pack-verify</button>
-        <button type="button" onclick="doPackList()">Pack-list</button>
-        <button type="button" onclick="doUnpack()">Unpack</button>
+        <button type="button" onclick="doPackVerify()" data-i18n="btn_pack_verify">Pack-verify</button>
+        <button type="button" onclick="doPackList()" data-i18n="btn_pack_list">Pack-list</button>
+        <button type="button" onclick="doUnpack()" data-i18n="btn_unpack">Unpack</button>
       </div>
       <div class="row">
-        <input id="cassettePath" type="text" placeholder="cassette.json path (not HTML)" />
+        <input id="cassettePath" type="text" data-i18n-placeholder="ph_cassette" placeholder="cassette.json path (not HTML)" />
       </div>
       <div class="row">
-        <button type="button" onclick="doCassetteImport()">Cassette-import</button>
+        <button type="button" onclick="doCassetteImport()" data-i18n="btn_cassette_import">Cassette-import</button>
       </div>
-      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Redact preview</h3>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);" data-i18n="redact_title">Redact preview</h3>
       <div class="row">
-        <input id="redactText" type="text" placeholder='{"api_key":"…","ok":true} JSON (preview only)' />
-        <button type="button" onclick="doRedact()">Redact</button>
+        <input id="redactText" type="text" data-i18n-placeholder="ph_redact" placeholder='{"api_key":"…","ok":true} JSON (preview only)' />
+        <button type="button" onclick="doRedact()" data-i18n="btn_redact">Redact</button>
       </div>
-      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Index query</h3>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);" data-i18n="query_title">Index query</h3>
       <div class="row">
-        <input id="qTool" type="text" placeholder="tool" />
-        <input id="qKind" type="text" placeholder="kind" />
+        <input id="qTool" type="text" data-i18n-placeholder="ph_tool" placeholder="tool" />
+        <input id="qKind" type="text" data-i18n-placeholder="ph_kind" placeholder="kind" />
       </div>
       <div class="row">
-        <button type="button" onclick="doQuery()">Query</button>
+        <button type="button" onclick="doQuery()" data-i18n="btn_query">Query</button>
       </div>
       <pre id="queryOut" class="sub" style="white-space:pre-wrap;max-height:28vh;overflow:auto;">—</pre>
     </section>
     <section class="panel">
-      <div class="banner" id="banner">Pick a session. checked = integrity observed — never a quality grade.</div>
+      <div class="banner" id="banner" data-i18n="banner_pick">Pick a session on the left. checked = integrity observed — never a quality grade.</div>
       <div id="meta" class="sub" style="margin:0.75rem 0;"></div>
-      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Readiness</h3>
+      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);" data-i18n="readiness">Readiness</h3>
       <div id="readiness" class="sub">—</div>
       <div class="row">
-        <input id="claimText" type="text" placeholder="claim.assert text (banned: PASS / soak / authentic)" disabled />
-        <button type="button" id="btnClaim" disabled onclick="doClaim()">Claim</button>
+        <input id="claimText" type="text" data-i18n-placeholder="ph_claim" placeholder="claim.assert text (banned: PASS / soak / authentic)" disabled />
+        <button type="button" id="btnClaim" disabled onclick="doClaim()" data-i18n="btn_claim">Claim</button>
       </div>
       <div class="row">
-        <input id="noteText" type="text" placeholder="operator.note text (annotation only — banned PASS vocab)" disabled />
-        <input id="noteTag" type="text" placeholder="optional tag" disabled />
-        <button type="button" id="btnNote" disabled onclick="doNote()">Note</button>
+        <input id="noteText" type="text" data-i18n-placeholder="ph_note" placeholder="operator.note text (annotation only — banned PASS vocab)" disabled />
+        <input id="noteTag" type="text" data-i18n-placeholder="ph_tag" placeholder="optional tag" disabled />
+        <button type="button" id="btnNote" disabled onclick="doNote()" data-i18n="btn_note">Note</button>
       </div>
       <div class="row">
-        <input id="gapReason" type="text" placeholder="capture.gap reason (unobserved interval)" disabled />
-        <button type="button" id="btnGap" disabled onclick="doGap()">Gap</button>
+        <input id="gapReason" type="text" data-i18n-placeholder="ph_gap" placeholder="capture.gap reason (unobserved interval)" disabled />
+        <button type="button" id="btnGap" disabled onclick="doGap()" data-i18n="btn_gap">Gap</button>
       </div>
       <div class="row">
-        <input id="eventKind" type="text" placeholder="event kind" disabled />
-        <input id="eventPayload" type="text" placeholder='event payload JSON (default {})' disabled />
-        <button type="button" id="btnEvent" disabled onclick="doEvent()">Event</button>
+        <input id="eventKind" type="text" data-i18n-placeholder="ph_event_kind" placeholder="event kind" disabled />
+        <input id="eventPayload" type="text" data-i18n-placeholder="ph_event_payload" placeholder='event payload JSON (default {})' disabled />
+        <button type="button" id="btnEvent" disabled onclick="doEvent()" data-i18n="btn_event">Event</button>
       </div>
       <div class="row">
-        <input id="toolPhase" type="text" placeholder="tool phase: call|result" disabled />
-        <input id="toolName" type="text" placeholder="tool name" disabled />
-        <input id="toolArgs" type="text" placeholder='arguments/result JSON' disabled />
-        <button type="button" id="btnTool" disabled onclick="doTool()">Tool</button>
+        <input id="toolPhase" type="text" data-i18n-placeholder="ph_tool_phase" placeholder="tool phase: call|result" disabled />
+        <input id="toolName" type="text" data-i18n-placeholder="ph_tool_name" placeholder="tool name" disabled />
+        <input id="toolArgs" type="text" data-i18n-placeholder="ph_tool_args" placeholder='arguments/result JSON' disabled />
+        <button type="button" id="btnTool" disabled onclick="doTool()" data-i18n="btn_tool">Tool</button>
       </div>
       <div class="row">
-        <input id="findCallId" type="text" placeholder="call_id for Find (lookup ≠ PASS)" disabled />
+        <input id="findCallId" type="text" data-i18n-placeholder="ph_find" placeholder="call_id for Find (lookup ≠ PASS)" disabled />
       </div>
       <div class="row">
-        <input id="searchQuery" type="text" placeholder="search query (kind+payload substring ≠ PASS)" disabled />
+        <input id="searchQuery" type="text" data-i18n-placeholder="ph_search" placeholder="search query (kind+payload substring ≠ PASS)" disabled />
       </div>
       <div class="row">
-        <input id="diffOther" type="text" placeholder="other session path for ReplayDiff" disabled />
+        <input id="diffOther" type="text" data-i18n-placeholder="ph_diff" placeholder="other session path for ReplayDiff" disabled />
       </div>
-      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Timeline / Watch filters</h3>
+      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);" data-i18n="tl_filters">Timeline / Watch filters</h3>
       <div class="row">
-        <input id="tlKind" type="text" placeholder="kind filter" disabled />
-        <input id="tlSince" type="text" placeholder="since_seq" disabled />
-        <input id="tlLimit" type="text" placeholder="limit / max_events" disabled />
+        <input id="tlKind" type="text" data-i18n-placeholder="ph_tl_kind" placeholder="kind filter" disabled />
+        <input id="tlSince" type="text" data-i18n-placeholder="ph_tl_since" placeholder="since_seq" disabled />
+        <input id="tlLimit" type="text" data-i18n-placeholder="ph_tl_limit" placeholder="limit / max_events" disabled />
       </div>
-      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Hole map</h3>
+      <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);" data-i18n="hole_map">Hole map</h3>
+      <div class="sub" data-i18n="hole_hint" style="margin-bottom:0.35rem;">Rails below are residual holes — not a grade / not PASS.</div>
       <div id="holeCounts" class="sub">—</div>
       <table>
-        <thead><tr><th>Rail</th><th>Status</th><th>Detail</th></tr></thead>
+        <thead><tr>
+          <th data-i18n="th_rail">Rail</th>
+          <th data-i18n="th_status">Status</th>
+          <th data-i18n="th_detail">Detail</th>
+        </tr></thead>
         <tbody id="rails"></tbody>
       </table>
       <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">still_attackable</h3>
       <div id="ras"></div>
-      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);">Timeline</h3>
+      <h3 style="margin:0.9rem 0 0.35rem;font-size:0.9rem;color:var(--muted);" data-i18n="timeline">Timeline</h3>
       <table>
-        <thead><tr><th>#</th><th>Kind</th><th>Hash</th></tr></thead>
+        <thead><tr><th>#</th><th data-i18n="th_kind">Kind</th><th>Hash</th></tr></thead>
         <tbody id="timeline"></tbody>
       </table>
     </section>
   </main>
   <script>
   let current = null;
+  let lang = localStorage.getItem("dup.blackbox.console.lang") ||
+    ((navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en");
+  const I18N = {
+    en: {
+      subtitle: "Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false",
+      btn_help: "Help", grp_session: "Session", grp_view: "Look", grp_service: "Service",
+      btn_refresh: "Refresh", btn_init: "Init", btn_sessions: "Sessions", btn_close: "Close",
+      btn_seal: "Seal", btn_seal_pack: "Seal+Pack", btn_close_seal: "Close+Seal",
+      btn_close_seal_pack: "Close+Seal+Pack", btn_verify: "Verify",
+      btn_summary: "Summary", btn_recent: "Recent", btn_timeline: "Timeline", btn_pairs: "Pairs",
+      btn_failures: "Failures", btn_holes: "Holes", btn_report: "Report", btn_ready: "Readiness",
+      btn_manifest: "Manifest", btn_cassette: "Cassette", btn_watch: "Watch", btn_kinds: "Kinds",
+      btn_invoked: "Invoked", btn_tags: "Tags", btn_span: "Span", btn_notes: "Notes",
+      btn_gaps: "Gaps", btn_claims: "Claims", btn_dupes: "Dupes", btn_latency: "Latency",
+      btn_exports: "Exports", btn_find: "Find", btn_search: "Search", btn_diff: "Diff",
+      btn_pack: "Pack", btn_proofpack: "ProofPack",
+      btn_health: "Health", btn_doctor: "Doctor", btn_policy: "Policy", btn_lint: "Lint",
+      btn_tools: "Tools", btn_redact: "Redact", btn_prune: "Prune", btn_index: "Index",
+      help_title: "How to use (short)",
+      help_1: "Click a session on the left (or Init to create one).",
+      help_2: "Look: Summary → Timeline → Pairs → Holes.",
+      help_3: "If status is recording: Close → Seal → Verify.",
+      help_4: "ready=false is normal — never means PASS / soak.",
+      help_5: "After Report/Timeline, HTML files land in the session folder.",
+      sessions: "Sessions",
+      chk_skip_pp: "skip ProofPack dry-run on Seal",
+      chk_doctor_deep: "doctor --deep",
+      pack_title: "Pack / cassette (offline)",
+      btn_pack_verify: "Pack-verify", btn_pack_list: "Pack-list", btn_unpack: "Unpack",
+      btn_cassette_import: "Cassette-import",
+      redact_title: "Redact preview", query_title: "Index query", btn_query: "Query",
+      banner_pick: "Pick a session on the left. checked = integrity observed — never a quality grade.",
+      banner_selected: "Session selected. ready=false is normal. Buttons flash when clicked; result is the toast (bottom-right).",
+      banner_empty: "No sessions yet. Press Init (Session group) to create one — then click it on the left.",
+      readiness: "Readiness", btn_claim: "Claim", btn_note: "Note", btn_gap: "Gap",
+      btn_event: "Event", btn_tool: "Tool",
+      tl_filters: "Timeline / Watch filters",
+      hole_map: "Hole map",
+      hole_hint: "Rails below are residual holes — not a grade / not PASS.",
+      th_rail: "Rail", th_status: "Status", th_detail: "Detail", timeline: "Timeline", th_kind: "Kind",
+      empty_sessions: "No sessions yet — press Init above",
+      ph_status: "status filter (recording|sealed|…)",
+      ph_policy: "policy profile (default|strict|off)",
+      ph_label: "init label", ph_agent: "init agent", ph_prune: "prune older_than_days",
+      ph_pack: ".bbpack.zip path", ph_cassette: "cassette.json path (not HTML)",
+      ph_redact: '{"api_key":"…","ok":true} JSON (preview only)',
+      ph_tool: "tool", ph_kind: "kind",
+      ph_claim: "claim.assert text (banned: PASS / soak / authentic)",
+      ph_note: "operator.note text (annotation only — banned PASS vocab)",
+      ph_tag: "optional tag", ph_gap: "capture.gap reason (unobserved interval)",
+      ph_event_kind: "event kind", ph_event_payload: "event payload JSON (default {})",
+      ph_tool_phase: "tool phase: call|result", ph_tool_name: "tool name",
+      ph_tool_args: "arguments/result JSON",
+      ph_find: "call_id for Find (lookup ≠ PASS)",
+      ph_search: "search query (kind+payload substring ≠ PASS)",
+      ph_diff: "other session path for ReplayDiff",
+      ph_tl_kind: "kind filter", ph_tl_since: "since_seq", ph_tl_limit: "limit / max_events"
+    },
+    ru: {
+      subtitle: "Местный борт-самописец · карта дыр ≠ PASS · печать ≠ подлинность · ready всегда false",
+      btn_help: "Справка", grp_session: "Сессия", grp_view: "Смотреть", grp_service: "Сервис",
+      btn_refresh: "Обновить", btn_init: "Инициация", btn_sessions: "Сессии", btn_close: "Закрыть",
+      btn_seal: "Печать", btn_seal_pack: "Печать+Пакет", btn_close_seal: "Закрыть+Печать",
+      btn_close_seal_pack: "Закрыть+Печать+Пакет", btn_verify: "Проверить",
+      btn_summary: "Сводка", btn_recent: "Недавние", btn_timeline: "Хронология", btn_pairs: "Пары",
+      btn_failures: "Сбои", btn_holes: "Дыры", btn_report: "Отчёт", btn_ready: "Готовность",
+      btn_manifest: "Манифест", btn_cassette: "Кассета", btn_watch: "Наблюдение", btn_kinds: "Виды",
+      btn_invoked: "Вызовы", btn_tags: "Теги", btn_span: "Интервал", btn_notes: "Заметки",
+      btn_gaps: "Разрывы", btn_claims: "Утверждения", btn_dupes: "Дубли", btn_latency: "Задержки",
+      btn_exports: "Экспорты", btn_find: "Найти", btn_search: "Поиск", btn_diff: "Сравнение",
+      btn_pack: "Пакет", btn_proofpack: "ProofPack",
+      btn_health: "Здоровье", btn_doctor: "Доктор", btn_policy: "Политика", btn_lint: "Линт",
+      btn_tools: "Инструменты", btn_redact: "Редакция", btn_prune: "Очистка", btn_index: "Индекс",
+      help_title: "Как пользоваться (коротко)",
+      help_1: "Кликни сессию слева (или Инициация — создать новую).",
+      help_2: "Смотри: Сводка → Хронология → Пары → Дыры.",
+      help_3: "Если статус «запись»: Закрыть → Печать → Проверить.",
+      help_4: "ready=false — нормально, это не PASS и не soak.",
+      help_5: "После Отчёта/Хронологии HTML лежит в папке сессии.",
+      sessions: "Сессии",
+      chk_skip_pp: "пропустить пробный ProofPack на Печати",
+      chk_doctor_deep: "Доктор — глубокий",
+      pack_title: "Упаковка / кассета (офлайн)",
+      btn_pack_verify: "Проверка пакета", btn_pack_list: "Список пакетов", btn_unpack: "Распаковать",
+      btn_cassette_import: "Импорт кассеты",
+      redact_title: "Превью редакции", query_title: "Запрос индекса", btn_query: "Запрос",
+      banner_pick: "Выбери сессию слева. «проверено» = целостность байтов — не оценка качества.",
+      banner_selected: "Сессия выбрана. ready=false — нормально. Кнопка мигает при клике; ответ — тост справа внизу.",
+      banner_empty: "Сессий пока нет. Нажми Инициация (группа Сессия), потом кликни новую слева.",
+      readiness: "Готовность", btn_claim: "Утверждение", btn_note: "Заметка", btn_gap: "Разрыв",
+      btn_event: "Событие", btn_tool: "Инструмент",
+      tl_filters: "Фильтры хронологии / наблюдения",
+      hole_map: "Карта дыр",
+      hole_hint: "Ниже — остаточные дыры, не оценка и не PASS.",
+      th_rail: "Рельс", th_status: "Статус", th_detail: "Детали", timeline: "Хронология", th_kind: "Вид",
+      empty_sessions: "Сессий нет — нажми Инициация сверху",
+      ph_status: "фильтр статуса (recording|sealed|…)",
+      ph_policy: "профиль политики (default|strict|off)",
+      ph_label: "метка init", ph_agent: "агент init", ph_prune: "очистка older_than_days",
+      ph_pack: "путь к .bbpack.zip", ph_cassette: "путь к cassette.json (не HTML)",
+      ph_redact: '{"api_key":"…","ok":true} JSON (только превью)',
+      ph_tool: "инструмент", ph_kind: "вид",
+      ph_claim: "текст claim.assert (запрещено: PASS / soak / authentic)",
+      ph_note: "текст operator.note (только заметка — без PASS)",
+      ph_tag: "необязательный тег", ph_gap: "причина capture.gap (ненаблюдаемый интервал)",
+      ph_event_kind: "вид события", ph_event_payload: "payload JSON (по умолчанию {})",
+      ph_tool_phase: "фаза: call|result", ph_tool_name: "имя инструмента",
+      ph_tool_args: "arguments/result JSON",
+      ph_find: "call_id для Найти (≠ PASS)",
+      ph_search: "поисковый запрос (вид+payload ≠ PASS)",
+      ph_diff: "путь другой сессии для ReplayDiff",
+      ph_tl_kind: "фильтр вида", ph_tl_since: "since_seq", ph_tl_limit: "limit / max_events"
+    }
+  };
+  function t(key) {
+    const pack = I18N[lang] || I18N.en;
+    return pack[key] || I18N.en[key] || key;
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.setAttribute("translate", "no");
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.setAttribute("placeholder", t(key));
+    });
+    document.getElementById("langEn").className = lang === "en" ? "active-lang" : "";
+    document.getElementById("langRu").className = lang === "ru" ? "active-lang" : "";
+    const banner = document.getElementById("banner");
+    if (!current) {
+      const hasSessions = document.querySelectorAll("#sessionList li[data-path]").length > 0;
+      setBanner(hasSessions ? "banner_pick" : "banner_empty", !hasSessions);
+    } else {
+      setBanner("banner_selected", false);
+    }
+  }
+  function setLang(next) {
+    lang = next === "ru" ? "ru" : "en";
+    localStorage.setItem("dup.blackbox.console.lang", lang);
+    applyLang();
+    refreshSessions();
+  }
+  function toggleHelp() {
+    document.getElementById("helpPanel").classList.toggle("open");
+  }
+  function setBanner(key, warn) {
+    const el = document.getElementById("banner");
+    el.textContent = t(key);
+    el.className = warn ? "banner" : "banner ok";
+  }
   const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnSearch","btnExports"];
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    document.querySelectorAll("button.flash").forEach(x => x.classList.remove("flash"));
+    b.classList.add("flash");
+    setTimeout(() => b.classList.remove("flash"), 1400);
+  });
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.className = "on";
-    setTimeout(() => { el.className = ""; }, 3500);
+    setTimeout(() => { el.className = ""; }, 4500);
   }
   function setBusy(on) {
     ACTION_BTNS.forEach(id => {
@@ -234,21 +448,10 @@
       if (!current) { b.disabled = true; return; }
       b.disabled = !!on;
     });
-    document.getElementById("claimText").disabled = !current || !!on;
-    document.getElementById("noteText").disabled = !current || !!on;
-    document.getElementById("noteTag").disabled = !current || !!on;
-    document.getElementById("gapReason").disabled = !current || !!on;
-    document.getElementById("eventKind").disabled = !current || !!on;
-    document.getElementById("eventPayload").disabled = !current || !!on;
-    document.getElementById("toolPhase").disabled = !current || !!on;
-    document.getElementById("toolName").disabled = !current || !!on;
-    document.getElementById("toolArgs").disabled = !current || !!on;
-    document.getElementById("findCallId").disabled = !current || !!on;
-    document.getElementById("searchQuery").disabled = !current || !!on;
-    document.getElementById("diffOther").disabled = !current || !!on;
-    document.getElementById("tlKind").disabled = !current || !!on;
-    document.getElementById("tlSince").disabled = !current || !!on;
-    document.getElementById("tlLimit").disabled = !current || !!on;
+    ["claimText","noteText","noteTag","gapReason","eventKind","eventPayload","toolPhase","toolName","toolArgs","findCallId","searchQuery","diffOther","tlKind","tlSince","tlLimit"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = !current || !!on;
+    });
   }
   async function refreshHealth() {
     try {
@@ -272,6 +475,7 @@
     ul.innerHTML = "";
     (d.sessions || []).forEach(s => {
       const li = document.createElement("li");
+      li.setAttribute("data-path", s.path || "");
       li.textContent = (s.session_id || "") + " · " + (s.status || "?");
       if (s.sealed) li.textContent += " · sealed";
       if (s.label) li.textContent += " · " + s.label;
@@ -281,8 +485,11 @@
     });
     if (!(d.sessions || []).length) {
       const li = document.createElement("li");
-      li.textContent = "No sessions yet — run: blackbox init";
+      li.textContent = t("empty_sessions");
       ul.appendChild(li);
+      if (!current) setBanner("banner_empty", true);
+    } else if (!current) {
+      setBanner("banner_pick", true);
     }
   }
   async function loadSession(path, li) {
@@ -290,6 +497,7 @@
     document.querySelectorAll("#sessionList li").forEach(x => x.className = "");
     if (li) li.className = "active";
     setBusy(false);
+    setBanner("banner_selected", false);
     const r = await fetch("/api/session?path=" + encodeURIComponent(path));
     const d = await r.json();
     if (!d.ok) { toast(d.error || "load failed"); return; }
@@ -809,6 +1017,8 @@
       (lines.join("\n") || "(empty)") + "\n" + (d.honesty || "");
     if (d.ok) toast("query html · written=" + (d.written || "?") + " · ready=false");
   }
+
+  applyLang();
   refreshHealth();
   refreshSessions();
   </script>

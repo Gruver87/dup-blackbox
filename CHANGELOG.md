@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.72] - 2026-12-12
+
+Target release: v0.2.72
+
+Console UX (loopback UI — not PASS / not soak):
+
+- Built-in **EN/RU** toggle (`localStorage`, `translate=no` to avoid Chrome mangling).
+- **Help** panel with short click path; toolbar grouped Session / Look / Service.
+- Banner updates on empty / pick / selected; clicked buttons **flash**; longer toast.
+- Hole-map hint: rails = residual holes, not a grade. Test: `tests/test_console_ux.py`.
+
 ## [0.2.71] - 2026-12-12
 
 Target release: v0.2.71
