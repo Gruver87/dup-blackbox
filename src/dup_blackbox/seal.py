@@ -20,8 +20,11 @@ def _file_digest(path: Path) -> dict[str, Any]:
     return {"name": path.name, "bytes": len(data), "sha256": sha256_hex(data)}
 
 
-def seal_session(journal: SessionJournal) -> dict[str, Any]:
-    """Write seal.json + hole_map.json. Refuses if chain broken."""
+def seal_session(journal: SessionJournal, *, skip_proofpack: bool = False) -> dict[str, Any]:
+    """Write seal.json + hole_map.json. Refuses if chain broken.
+
+    skip_proofpack: skip soft sibling dry-run (faster; still writes refuse note).
+    """
     chain = journal.verify_chain()
     holes = build_hole_map(journal)
     (journal.root / HOLES_NAME).write_text(
@@ -81,6 +84,7 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         write_proofpack_report,
     )
     from dup_blackbox.report import write_report
+    from dup_blackbox.summary import write_summary
     from dup_blackbox.timeline import write_timeline
 
     man = write_manifest(journal, journal.root / "manifest.json")
@@ -110,30 +114,21 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
     gaps_html = write_gaps(journal, journal.root / "gaps.html", fmt="html")
     claims_json = write_claims(journal, journal.root / "claims.json", fmt="json")
     claims_html = write_claims(journal, journal.root / "claims.html", fmt="html")
+    summary_json = write_summary(journal, journal.root / "summary.json", fmt="json")
+    summary_html = write_summary(journal, journal.root / "summary.html", fmt="html")
 
     # Soft sibling: dry-run ProofPack bridge — refuse must not fail BlackBox seal.
     proofpack_meta: dict[str, Any]
-    try:
-        pp_note = seal_session_with_proofpack(journal, dry_run=True)
-        pp_html = write_proofpack_report(
-            pp_note, journal.root / "proofpack_bridge.html", fmt="html"
-        )
-        proofpack_meta = {
-            "ok": bool(pp_note.get("ok")),
-            "dry_run": True,
-            "json": pp_note.get("written_json"),
-            "html": pp_html.get("written"),
-            "ready": False,
-        }
-    except ProofPackBridgeError as exc:
+    if skip_proofpack:
         refuse = {
             "ok": False,
             "ready": False,
             "dry_run": True,
-            "error": str(exc),
+            "skipped": True,
+            "error": "skip_proofpack=true — soft bridge not attempted",
             "honesty": (
-                "ProofPack soft bridge refused — BlackBox seal still valid. "
-                "Sibling ≠ PASS / ≠ merged MCP."
+                "ProofPack soft bridge skipped by operator flag. "
+                "BlackBox seal still valid. Sibling ≠ PASS / ≠ merged MCP."
             ),
         }
         pp_json = write_proofpack_report(
@@ -145,11 +140,49 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         proofpack_meta = {
             "ok": False,
             "dry_run": True,
-            "error": str(exc),
+            "skipped": True,
             "json": pp_json.get("written"),
             "html": pp_html.get("written"),
             "ready": False,
         }
+    else:
+        try:
+            pp_note = seal_session_with_proofpack(journal, dry_run=True)
+            pp_html = write_proofpack_report(
+                pp_note, journal.root / "proofpack_bridge.html", fmt="html"
+            )
+            proofpack_meta = {
+                "ok": bool(pp_note.get("ok")),
+                "dry_run": True,
+                "json": pp_note.get("written_json"),
+                "html": pp_html.get("written"),
+                "ready": False,
+            }
+        except ProofPackBridgeError as exc:
+            refuse = {
+                "ok": False,
+                "ready": False,
+                "dry_run": True,
+                "error": str(exc),
+                "honesty": (
+                    "ProofPack soft bridge refused — BlackBox seal still valid. "
+                    "Sibling ≠ PASS / ≠ merged MCP."
+                ),
+            }
+            pp_json = write_proofpack_report(
+                refuse, journal.root / "proofpack_bridge.json", fmt="json"
+            )
+            pp_html = write_proofpack_report(
+                refuse, journal.root / "proofpack_bridge.html", fmt="html"
+            )
+            proofpack_meta = {
+                "ok": False,
+                "dry_run": True,
+                "error": str(exc),
+                "json": pp_json.get("written"),
+                "html": pp_html.get("written"),
+                "ready": False,
+            }
 
     exports: dict[str, Any] = {
         "hole_map_html": str(holes_html),
@@ -174,6 +207,8 @@ def seal_session(journal: SessionJournal) -> dict[str, Any]:
         "claims_json": claims_json.get("written"),
         "claims_html": claims_html.get("written"),
         "claims_count": int(claims_json.get("matched") or 0),
+        "summary_json": summary_json.get("written"),
+        "summary_html": summary_html.get("written"),
         "proofpack_bridge_json": proofpack_meta.get("json"),
         "proofpack_bridge_html": proofpack_meta.get("html"),
         "proofpack_ok": bool(proofpack_meta.get("ok")),

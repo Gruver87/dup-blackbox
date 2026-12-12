@@ -40,6 +40,8 @@ INCLUDE_NAMES = (
     "gaps.html",
     "claims.json",
     "claims.html",
+    "summary.json",
+    "summary.html",
     "exports_index.json",
     "exports_index.html",
     "replay_diff.json",

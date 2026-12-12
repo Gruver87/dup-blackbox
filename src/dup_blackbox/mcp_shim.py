@@ -136,12 +136,16 @@ def _stub_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "blackbox_seal",
-            "description": "Seal session digests. Optional pack=true writes .bbpack.zip. Seal ≠ PASS.",
+            "description": (
+                "Seal session digests. Optional pack=true writes .bbpack.zip. "
+                "Optional skip_proofpack=true skips soft sibling dry-run. Seal ≠ PASS."
+            ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "pack": {"type": "boolean"},
                     "pack_out": {"type": "string"},
+                    "skip_proofpack": {"type": "boolean"},
                 },
                 "additionalProperties": False,
             },
@@ -150,7 +154,7 @@ def _stub_tools() -> list[dict[str, Any]]:
             "name": "blackbox_close",
             "description": (
                 "Append session.close on the active session. "
-                "Optional seal=true (and pack=true with seal). Close/seal ≠ PASS."
+                "Optional seal=true (and pack=true with seal; skip_proofpack with seal). Close/seal ≠ PASS."
             ),
             "inputSchema": {
                 "type": "object",
@@ -159,6 +163,37 @@ def _stub_tools() -> list[dict[str, Any]]:
                     "seal": {"type": "boolean"},
                     "pack": {"type": "boolean"},
                     "pack_out": {"type": "string"},
+                    "skip_proofpack": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_summary",
+            "description": (
+                "Shallow session inventory counts (events/notes/gaps/claims + seal presence). "
+                "Optional html/out write. Summary ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_exports",
+            "description": (
+                "Scan on-disk inspection files and write exports_index (no reseal). "
+                "Optional html/out. Exports index ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
                 },
                 "additionalProperties": False,
             },
@@ -699,6 +734,37 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_readiness(recorder.journal, dest, fmt=fmt)
         return evaluate_readiness(recorder.journal)
+    if name == "blackbox_summary":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.summary import build_summary, write_summary
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("summary.html" if fmt == "html" else "summary.json")
+            )
+            return write_summary(recorder.journal, dest, fmt=fmt)
+        return build_summary(recorder.journal)
+    if name == "blackbox_exports":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.exports_index import write_session_exports_index
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        fmt = "html" if want_html or (out and out.lower().endswith(".html")) else "json"
+        dest = (
+            _Path(out)
+            if out
+            else recorder.journal.root
+            / ("exports_index.html" if fmt == "html" else "exports_index.json")
+        )
+        return write_session_exports_index(recorder.journal, dest, fmt=fmt)
     if name == "blackbox_claim":
         from dup_blackbox.claims import assert_claim
         from dup_blackbox.errors import ClaimError
@@ -778,7 +844,9 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 recorder.journal.write_meta(meta)
             out_close["status"] = meta.get("status")
             return out_close
-        seal = seal_session(recorder.journal)
+        seal = seal_session(
+            recorder.journal, skip_proofpack=bool(args.get("skip_proofpack"))
+        )
         index_note: dict[str, Any] | None = None
         try:
             index_note = upsert_session(recorder.journal)
@@ -789,6 +857,8 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
                 "status": "sealed",
                 "seal_sha256": seal.get("seal_sha256"),
                 "manifest": seal.get("manifest"),
+                "exports": seal.get("exports"),
+                "proofpack": seal.get("proofpack"),
                 "index": index_note,
                 "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
             }
@@ -815,7 +885,9 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
         from dup_blackbox.pack import pack_session
         from dup_blackbox.seal import seal_session
 
-        seal = seal_session(recorder.journal)
+        seal = seal_session(
+            recorder.journal, skip_proofpack=bool(args.get("skip_proofpack"))
+        )
         index_note: dict[str, Any] | None = None
         try:
             index_note = upsert_session(recorder.journal)
@@ -828,6 +900,7 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "residual_count": seal.get("residual_count"),
             "manifest": seal.get("manifest"),
             "exports": seal.get("exports"),
+            "proofpack": seal.get("proofpack"),
             "index": index_note,
             "ready": False,
             "honesty": seal.get("honesty"),

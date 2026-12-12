@@ -17,6 +17,8 @@ from dup_blackbox.claims import (
     write_claims,
     write_readiness,
 )
+from dup_blackbox.exports_index import write_session_exports_index
+from dup_blackbox.summary import build_summary, write_summary
 from dup_blackbox.doctor import run_doctor, run_health, write_doctor, write_health
 from dup_blackbox.errors import BlackBoxError, ClaimError, SessionError
 from dup_blackbox.gaps import list_gaps, write_gaps
@@ -483,7 +485,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             journal = SessionJournal.open(Path(sp))
             if parsed.path == "/api/seal":
-                seal = seal_session(journal)
+                seal = seal_session(
+                    journal, skip_proofpack=bool(body.get("skip_proofpack"))
+                )
                 data = {
                     "ok": True,
                     "seal": seal,
@@ -491,6 +495,8 @@ class Handler(BaseHTTPRequestHandler):
                     "status": "sealed",
                     "seal_sha256": seal.get("seal_sha256"),
                     "manifest": seal.get("manifest"),
+                    "exports": seal.get("exports"),
+                    "proofpack": seal.get("proofpack"),
                     "honesty": "seal — seal ≠ PASS / ≠ authentic.",
                 }
                 if bool(body.get("pack")):
@@ -538,13 +544,17 @@ class Handler(BaseHTTPRequestHandler):
                     data["status"] = meta.get("status")
                     self._json(200, data)
                     return
-                seal = seal_session(journal)
+                seal = seal_session(
+                    journal, skip_proofpack=bool(body.get("skip_proofpack"))
+                )
                 data.update(
                     {
                         "status": "sealed",
                         "seal": seal,
                         "seal_sha256": seal.get("seal_sha256"),
                         "manifest": seal.get("manifest"),
+                        "exports": seal.get("exports"),
+                        "proofpack": seal.get("proofpack"),
                         "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
                     }
                 )
@@ -564,6 +574,23 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_claims(journal, dest, fmt=fmt, limit=limit))
                     return
                 self._json(200, list_claims(journal, limit=limit))
+                return
+            if parsed.path == "/api/summary":
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = journal.root / ("summary.html" if fmt == "html" else "summary.json")
+                    self._json(200, write_summary(journal, dest, fmt=fmt))
+                    return
+                self._json(200, build_summary(journal))
+                return
+            if parsed.path == "/api/exports":
+                fmt = str(body.get("format") or "html").lower()
+                if fmt not in ("html", "json"):
+                    fmt = "html"
+                dest = journal.root / (
+                    "exports_index.html" if fmt == "html" else "exports_index.json"
+                )
+                self._json(200, write_session_exports_index(journal, dest, fmt=fmt))
                 return
             if parsed.path == "/api/claim":
                 text = str(body.get("text") or "")

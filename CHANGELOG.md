@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.56] - 2026-12-12
+
+Target release: v0.2.56
+
+Batch (single ship):
+
+- `summary` / MCP `blackbox_summary` / console Summary — shallow counts (≠ PASS).
+- `exports` / MCP `blackbox_exports` / console Exports — scan on-disk inspection files, no reseal.
+- `seal --skip-proofpack` (+ close/MCP/console) skips soft sibling dry-run; seal still writes summary.
+
 ## [0.2.55] - 2026-12-12
 
 Target release: v0.2.55

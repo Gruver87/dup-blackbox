@@ -101,12 +101,16 @@ def cmd_close(args: argparse.Namespace) -> int:
     meta = journal.read_meta()
     data: dict = {"ok": True, "seq": ev.seq, "ready": False}
     if bool(getattr(args, "seal", False)):
-        seal = seal_session(journal)
+        seal = seal_session(
+            journal, skip_proofpack=bool(getattr(args, "skip_proofpack", False))
+        )
         data.update(
             {
                 "status": "sealed",
                 "seal_sha256": seal.get("seal_sha256"),
                 "manifest": seal.get("manifest"),
+                "exports": seal.get("exports"),
+                "proofpack": seal.get("proofpack"),
                 "honesty": "session.close + seal — seal ≠ PASS / ≠ authentic.",
             }
         )
@@ -168,7 +172,7 @@ def cmd_holes(args: argparse.Namespace) -> int:
 
 def cmd_seal(args: argparse.Namespace) -> int:
     journal = SessionJournal.open(Path(args.session))
-    seal = seal_session(journal)
+    seal = seal_session(journal, skip_proofpack=bool(getattr(args, "skip_proofpack", False)))
     data: dict = {
         "ok": True,
         "seal_sha256": seal["seal_sha256"],
@@ -179,6 +183,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         "path": str(journal.root / "seal.json"),
         "manifest": seal.get("manifest"),
         "exports": seal.get("exports"),
+        "proofpack": seal.get("proofpack"),
     }
     if args.reindex:
         from dup_blackbox.index import upsert_session
@@ -610,6 +615,54 @@ def cmd_claims(args: argparse.Namespace) -> int:
     for c in data.get("claims") or []:
         print(f"  #{c.get('seq')}  {c.get('text')}")
     print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
+def cmd_summary(args: argparse.Namespace) -> int:
+    from dup_blackbox.summary import build_summary, write_summary
+
+    journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("summary.html" if fmt == "html" else "summary.json")
+        )
+        data = write_summary(journal, dest, fmt=fmt)
+        if args.json:
+            return _out(data, as_json=True)
+        print(data.get("honesty") or "")
+        print(f"written: {data.get('written')}")
+        return 0 if data.get("ok") else 1
+    data = build_summary(journal)
+    if args.json:
+        return _out(data, as_json=True)
+    counts = data.get("counts") or {}
+    print(
+        f"summary: status={data.get('status')} sealed={data.get('sealed')} "
+        f"verify_ok={data.get('verify_ok')} events={counts.get('events')} "
+        f"notes={counts.get('notes')} gaps={counts.get('gaps')} claims={counts.get('claims')}"
+    )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
+def cmd_exports(args: argparse.Namespace) -> int:
+    from dup_blackbox.exports_index import write_session_exports_index
+
+    journal = SessionJournal.open(Path(args.session))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    dest = (
+        Path(args.out)
+        if getattr(args, "out", "")
+        else Path(args.session) / ("exports_index.html" if fmt == "html" else "exports_index.json")
+    )
+    data = write_session_exports_index(journal, dest, fmt=fmt)
+    if args.json:
+        return _out(data, as_json=True)
+    print(data.get("honesty") or "")
+    print(f"written: {data.get('written')}  files={data.get('file_count')}")
     return 0 if data.get("ok") else 1
 
 
@@ -1245,6 +1298,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     s.add_argument("--pack", action="store_true", help="With --seal: also write .bbpack.zip")
     s.add_argument("--pack-out", default="", dest="pack_out", help="Pack destination path")
+    s.add_argument(
+        "--skip-proofpack",
+        action="store_true",
+        dest="skip_proofpack",
+        help="With --seal: skip soft ProofPack dry-run",
+    )
     s.set_defaults(func=cmd_close)
 
     s = sub.add_parser("holes", help="Print/export hole map (not PASS)")
@@ -1262,6 +1321,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     s.add_argument("--pack", action="store_true", help="Also write .bbpack.zip after seal")
     s.add_argument("--pack-out", default="", dest="pack_out", help="Pack destination path")
+    s.add_argument(
+        "--skip-proofpack",
+        action="store_true",
+        dest="skip_proofpack",
+        help="Skip soft ProofPack dry-run sibling bridge",
+    )
     s.set_defaults(func=cmd_seal)
 
     s = sub.add_parser("report", help="Operator session summary (≠ PASS)")
@@ -1318,6 +1383,21 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write claims.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_claims)
+
+    s = sub.add_parser("summary", help="Shallow session inventory counts (≠ PASS)")
+    s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Write summary.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_summary)
+
+    s = sub.add_parser(
+        "exports",
+        help="Scan on-disk inspection files and write exports_index (no reseal; ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--html", action="store_true", help="Primary write as HTML (also refreshes JSON)")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_exports)
 
     s = sub.add_parser("note", help="Record operator.note (bans PASS/soak vocabulary)")
     s.add_argument("--session", required=True)

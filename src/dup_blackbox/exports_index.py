@@ -7,6 +7,70 @@ import time
 from pathlib import Path
 from typing import Any
 
+from dup_blackbox.journal import SessionJournal
+
+# Known inspection filenames beside a session (not necessarily seal assets).
+_SCAN_NAMES: tuple[tuple[str, str], ...] = (
+    ("hole_map.html", "hole_map_html"),
+    ("manifest.json", "manifest_json"),
+    ("manifest.html", "manifest_html"),
+    ("readiness.json", "readiness_json"),
+    ("readiness.html", "readiness_html"),
+    ("report.json", "report_json"),
+    ("report.html", "report_html"),
+    ("verify.json", "verify_json"),
+    ("verify.html", "verify_html"),
+    ("cassette.json", "cassette_json"),
+    ("cassette.html", "cassette_html"),
+    ("timeline.json", "timeline_json"),
+    ("timeline.html", "timeline_html"),
+    ("notes.json", "notes_json"),
+    ("notes.html", "notes_html"),
+    ("gaps.json", "gaps_json"),
+    ("gaps.html", "gaps_html"),
+    ("claims.json", "claims_json"),
+    ("claims.html", "claims_html"),
+    ("proofpack_bridge.json", "proofpack_bridge_json"),
+    ("proofpack_bridge.html", "proofpack_bridge_html"),
+    ("summary.json", "summary_json"),
+    ("summary.html", "summary_html"),
+    ("exports_index.json", "exports_index_json"),
+    ("exports_index.html", "exports_index_html"),
+)
+
+
+def scan_session_exports(journal: SessionJournal) -> dict[str, Any]:
+    """Build an exports map from files present on disk (no reseal)."""
+    exports: dict[str, Any] = {"ready": False}
+    root = journal.root
+    for name, key in _SCAN_NAMES:
+        p = root / name
+        if p.is_file():
+            exports[key] = str(p.resolve())
+    # Prefer counts from existing exports_index.json / notes.json when present.
+    for count_file, count_key, field in (
+        ("notes.json", "notes_count", "matched"),
+        ("gaps.json", "gaps_count", "matched"),
+        ("claims.json", "claims_count", "matched"),
+        ("verify.json", "verify_ok", "ok"),
+    ):
+        p = root / count_file
+        if not p.is_file():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if count_key == "verify_ok":
+            exports[count_key] = bool(data.get(field))
+        else:
+            exports[count_key] = int(data.get(field) or 0)
+    exports["honesty"] = (
+        "Scanned on-disk inspection files — not a reseal. "
+        "ready remains false. Seal ≠ PASS."
+    )
+    return exports
+
 
 def _esc(value: Any) -> str:
     text = "" if value is None else str(value)
@@ -109,4 +173,37 @@ def write_exports_index(
         dest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     data["written"] = str(dest)
     data["format"] = fmt
+    return data
+
+
+def write_session_exports_index(
+    journal: SessionJournal,
+    dest: Path | None = None,
+    *,
+    fmt: str = "json",
+) -> dict[str, Any]:
+    """Scan session dir and write exports_index (JSON and/or via dest)."""
+    exports = scan_session_exports(journal)
+    meta = journal.read_meta()
+    if dest is None:
+        dest = journal.root / ("exports_index.html" if fmt == "html" else "exports_index.json")
+    data = write_exports_index(
+        exports,
+        dest,
+        fmt=fmt,
+        session_id=str(meta.get("session_id") or ""),
+        path=str(journal.root),
+    )
+    # Always refresh the pair so operators get both views.
+    other_fmt = "json" if fmt == "html" else "html"
+    other_dest = journal.root / ("exports_index.html" if other_fmt == "html" else "exports_index.json")
+    other = write_exports_index(
+        exports,
+        other_dest,
+        fmt=other_fmt,
+        session_id=str(meta.get("session_id") or ""),
+        path=str(journal.root),
+    )
+    data["pair_written"] = other.get("written")
+    data["scanned"] = True
     return data

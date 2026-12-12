@@ -84,6 +84,8 @@
       <button type="button" id="btnNotes" disabled onclick="doNotes()">Notes</button>
       <button type="button" id="btnGaps" disabled onclick="doGaps()">Gaps</button>
       <button type="button" id="btnClaims" disabled onclick="doClaims()">Claims</button>
+      <button type="button" id="btnSummary" disabled onclick="doSummary()">Summary</button>
+      <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
       <button type="button" id="btnReady" disabled onclick="doReadiness()">Readiness</button>
@@ -191,7 +193,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -440,6 +442,8 @@
   }
   function doGaps() { return post("/api/gaps", { format: "html" }); }
   function doClaims() { return post("/api/claims", { format: "html" }); }
+  function doSummary() { return post("/api/summary", { format: "html" }); }
+  function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";
     return post("/api/gap", { reason: reason }).then(() => {

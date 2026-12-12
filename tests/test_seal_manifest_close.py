@@ -41,6 +41,8 @@ class TestSealManifestClose(unittest.TestCase):
             self.assertTrue((j.root / "gaps.html").is_file())
             self.assertTrue((j.root / "claims.json").is_file())
             self.assertTrue((j.root / "claims.html").is_file())
+            self.assertTrue((j.root / "summary.json").is_file())
+            self.assertTrue((j.root / "summary.html").is_file())
             self.assertTrue((j.root / "exports_index.json").is_file())
             self.assertTrue((j.root / "exports_index.html").is_file())
             self.assertTrue((j.root / "proofpack_bridge.json").is_file())

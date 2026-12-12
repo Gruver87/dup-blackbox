@@ -28,6 +28,9 @@ blackbox health                      # liveness + shallow counts — ≠ doctor 
 blackbox notes --session <path>      # list operator.note — annotation ≠ PASS
 blackbox gaps --session <path>       # list capture.gap — continuity contradicted ≠ PASS
 blackbox claims --session <path>     # list claim.assert — speech ≠ verification / ≠ PASS
+blackbox summary --session <path>    # shallow counts — ≠ PASS
+blackbox exports --session <path>    # scan inspection files → exports_index (no reseal)
+blackbox seal --session <path> --skip-proofpack   # skip soft ProofPack dry-run
 ```
 
 Console (loopback only):
