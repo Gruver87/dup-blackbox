@@ -26,8 +26,7 @@
       border:0; border-radius:8px; padding:0.45rem 0.8rem; font:inherit; cursor:pointer;
       background:#243140; color:var(--text);
     }
-    button.primary { background:var(--accent); color:#041018; font-weight:600; }
-    button.flash { outline:2px solid var(--checked); box-shadow:0 0 0 3px rgba(103,232,249,0.25); }
+    button.selected { background:var(--accent); color:#041018; font-weight:600; }
     button:disabled { opacity:0.45; cursor:not-allowed; }
     .lang-toggle button.active-lang { background:var(--accent); color:#041018; font-weight:600; }
     .toolbar { width:100%; display:flex; flex-direction:column; gap:0.45rem; margin-top:0.6rem; }
@@ -97,7 +96,7 @@
         <button type="button" id="btnInit" onclick="doInit()" data-i18n="btn_init">Init</button>
         <button type="button" id="btnSessionsExp" onclick="doSessionsExport()" data-i18n="btn_sessions">Sessions</button>
         <button type="button" id="btnClose" disabled onclick="doClose()" data-i18n="btn_close">Close</button>
-        <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()" data-i18n="btn_seal">Seal</button>
+        <button type="button" id="btnSeal" disabled onclick="doSeal()" data-i18n="btn_seal">Seal</button>
         <button type="button" id="btnSealPack" disabled onclick="doSealPack()" data-i18n="btn_seal_pack">Seal+Pack</button>
         <button type="button" id="btnCloseSeal" disabled onclick="doCloseSeal()" data-i18n="btn_close_seal">Close+Seal</button>
         <button type="button" id="btnCloseSealPack" disabled onclick="doCloseSealPack()" data-i18n="btn_close_seal_pack">Close+Seal+Pack</button>
@@ -306,7 +305,7 @@
       btn_cassette_import: "Cassette-import",
       redact_title: "Redact preview", query_title: "Index query", btn_query: "Query",
       banner_pick: "Pick a session on the left. checked = integrity observed — never a quality grade.",
-      banner_selected: "Session selected. ready=false is normal. Buttons flash when clicked; result is the toast (bottom-right).",
+      banner_selected: "Session selected. ready=false is normal. Last clicked button stays lit; result is the toast (bottom-right).",
       banner_empty: "No sessions yet. Press Init (Session group) to create one — then click it on the left.",
       readiness: "Readiness", btn_claim: "Claim", btn_note: "Note", btn_gap: "Gap",
       btn_event: "Event", btn_tool: "Tool",
@@ -361,7 +360,7 @@
       btn_cassette_import: "Импорт кассеты",
       redact_title: "Превью редакции", query_title: "Запрос индекса", btn_query: "Запрос",
       banner_pick: "Выбери сессию слева. «проверено» = целостность байтов — не оценка качества.",
-      banner_selected: "Сессия выбрана. ready=false — нормально. Кнопка мигает при клике; ответ — тост справа внизу.",
+      banner_selected: "Сессия выбрана. ready=false — нормально. Горит последняя нажатая кнопка; ответ — тост справа внизу.",
       banner_empty: "Сессий пока нет. Нажми Инициация (группа Сессия), потом кликни новую слева.",
       readiness: "Готовность", btn_claim: "Утверждение", btn_note: "Заметка", btn_gap: "Разрыв",
       btn_event: "Событие", btn_tool: "Инструмент",
@@ -431,9 +430,10 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
-    document.querySelectorAll("button.flash").forEach(x => x.classList.remove("flash"));
-    b.classList.add("flash");
-    setTimeout(() => b.classList.remove("flash"), 1400);
+    // Language toggle keeps its own active-lang; still mark as last action.
+    if (b.id === "langEn" || b.id === "langRu") return;
+    document.querySelectorAll("button.selected").forEach(x => x.classList.remove("selected"));
+    b.classList.add("selected");
   });
   function toast(msg) {
     const el = document.getElementById("toast");
