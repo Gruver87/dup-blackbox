@@ -64,6 +64,17 @@ dup-blackbox-mcp --upstream -- python /path/to/other_mcp.py
 
 Default profile exposes `blackbox_doctor` + `blackbox_holes` only.
 
+## Optional ProofPack sibling
+
+After `blackbox seal` (not instead of it):
+
+```bash
+blackbox proofpack --session <path>
+# or: blackbox proofpack --session <path> --dry-run
+```
+
+Requires `proofpack` on PATH (`pip install dup-proofpack`). Soft refuse if missing. Sibling artifact only — does not override BlackBox verify / never PASS.
+
 ## Honesty contract
 
 | Signal | Means |

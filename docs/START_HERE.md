@@ -37,3 +37,12 @@ dup-blackbox-mcp
 # or proxy an upstream:
 dup-blackbox-mcp --upstream -- python path/to/other_mcp.py
 ```
+
+## Optional ProofPack
+
+```bash
+blackbox seal --session <path>
+blackbox proofpack --session <path>   # needs dup-proofpack on PATH
+```
+
+Refuse if ProofPack missing — BlackBox itself still works.

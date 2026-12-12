@@ -1,0 +1,56 @@
+"""MCP stub shim records tools/call + result."""
+
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from dup_blackbox.journal import SessionJournal
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, serve_stub
+
+
+class TestMcpShim(unittest.TestCase):
+    def test_stub_doctor_and_holes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="shim")
+            rec = Recorder(j)
+            doc = _handle_stub(rec, "blackbox_doctor")
+            self.assertTrue(doc.get("ok"))
+            self.assertFalse(doc.get("ready"))
+            holes = _handle_stub(rec, "blackbox_holes")
+            self.assertIn("still_attackable", holes)
+            self.assertFalse(holes.get("ready"))
+
+    def test_serve_stub_tools_call_records_pair(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="shim-rpc")
+            rec = Recorder(j)
+            reqs = [
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {"name": "blackbox_doctor", "arguments": {}},
+                    }
+                )
+                + "\n"
+            ]
+            buf = io.StringIO()
+            with mock.patch("sys.stdin", io.StringIO("".join(reqs))), redirect_stdout(buf):
+                serve_stub(rec)
+            kinds = [e.kind for e in j.iter_events()]
+            self.assertIn("mcp.tools.call", kinds)
+            self.assertIn("mcp.tools.result", kinds)
+            out = buf.getvalue()
+            self.assertIn('"isError": false', out)
+            self.assertIn("0.1.0", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

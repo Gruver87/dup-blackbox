@@ -162,6 +162,14 @@ def cmd_ui(args: argparse.Namespace) -> int:
     return serve(host=args.host, port=args.port, sessions_root=Path(args.dir) if args.dir else DEFAULT_SESSIONS)
 
 
+def cmd_proofpack(args: argparse.Namespace) -> int:
+    from dup_blackbox.proofpack_bridge import seal_session_with_proofpack
+
+    journal = SessionJournal.open(Path(args.session))
+    note = seal_session_with_proofpack(journal, dry_run=bool(args.dry_run))
+    return _out(note, as_json=args.json)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dup-blackbox", description="DUP BlackBox — local MCP flight recorder")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -220,6 +228,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--dir", default="")
     s.set_defaults(func=cmd_ui)
+
+    s = sub.add_parser(
+        "proofpack",
+        help="Optional sibling: seal events.jsonl with ProofPack (after blackbox seal)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--dry-run", action="store_true", dest="dry_run")
+    s.set_defaults(func=cmd_proofpack)
 
     return p
 
