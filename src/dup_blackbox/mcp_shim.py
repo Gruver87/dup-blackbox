@@ -344,6 +344,26 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_search",
+            "description": (
+                "Substring search over kind + payload JSON (requires query; optional kind/limit/html/out). "
+                "On-demand observation — not PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "kind": {"type": "string"},
+                    "limit": {"type": "integer"},
+                    "case_sensitive": {"type": "boolean"},
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_exports",
             "description": (
                 "Scan on-disk inspection files and write exports_index (no reseal). "
@@ -1107,6 +1127,47 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_latency(recorder.journal, dest, fmt=fmt, limit=limit)
         return build_latency(recorder.journal, limit=limit)
+    if name == "blackbox_search":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.search import SearchError, build_search, write_search
+
+        query = str(args.get("query") or "")
+        kind = str(args.get("kind") or "")
+        try:
+            limit = int(args.get("limit") or 50)
+        except (TypeError, ValueError):
+            limit = 50
+        case_sensitive = bool(args.get("case_sensitive"))
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        try:
+            if want_html or out:
+                fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+                dest = (
+                    _Path(out)
+                    if out
+                    else recorder.journal.root
+                    / ("search.html" if fmt == "html" else "search.json")
+                )
+                return write_search(
+                    recorder.journal,
+                    dest,
+                    query,
+                    fmt=fmt,
+                    kind=kind,
+                    limit=limit,
+                    case_sensitive=case_sensitive,
+                )
+            return build_search(
+                recorder.journal,
+                query,
+                kind=kind,
+                limit=limit,
+                case_sensitive=case_sensitive,
+            )
+        except SearchError as exc:
+            return {"ok": False, "ready": False, "error": str(exc)}
     if name == "blackbox_exports":
         from pathlib import Path as _Path
 

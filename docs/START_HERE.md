@@ -39,6 +39,7 @@ blackbox span --session <path>       # first→last event wall-clock — ≠ PAS
 blackbox find --session <path> --call-id <id>  # lookup + pair_status — ≠ PASS
 blackbox dupes --session <path>      # reused call_id inventory — ≠ PASS
 blackbox latency --session <path>    # call→result deltas — ≠ PASS / ≠ soak
+blackbox search --session <path> --query <text>  # kind+payload substring — ≠ PASS
 blackbox exports --session <path>    # scan inspection files → exports_index (no reseal)
 blackbox seal --session <path> --skip-proofpack   # skip soft ProofPack dry-run
 blackbox doctor --deep               # inventory + notes/gaps/claims aggregates — ≠ PASS

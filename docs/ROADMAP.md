@@ -78,6 +78,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Batch: find by call_id (pair_status lookup; on-demand)
 - Batch: dupes reused call_id inventory
 - Batch: call→result latency inventory (≠ soak)
+- Batch: search kind+payload substring (on-demand)
 
 ## Next (optional, not scheduled)
 

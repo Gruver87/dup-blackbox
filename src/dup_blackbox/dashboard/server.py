@@ -26,6 +26,7 @@ from dup_blackbox.invoked import build_invoked, write_invoked
 from dup_blackbox.latency import build_latency, write_latency
 from dup_blackbox.pairs import build_pairs, write_pairs
 from dup_blackbox.recent import build_recent, write_recent
+from dup_blackbox.search import SearchError, build_search, write_search
 from dup_blackbox.span import build_span, write_span
 from dup_blackbox.summary import build_summary, write_summary
 from dup_blackbox.tags import build_tags, write_tags
@@ -715,6 +716,46 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_latency(journal, dest, fmt=fmt, limit=limit))
                     return
                 self._json(200, build_latency(journal, limit=limit))
+                return
+            if parsed.path == "/api/search":
+                query = str(body.get("query") or "")
+                kind = str(body.get("kind") or "")
+                try:
+                    limit = int(body.get("limit") or 50)
+                except (TypeError, ValueError):
+                    limit = 50
+                case_sensitive = bool(body.get("case_sensitive"))
+                fmt = str(body.get("format") or "").lower()
+                try:
+                    if fmt in ("html", "json"):
+                        dest = journal.root / (
+                            "search.html" if fmt == "html" else "search.json"
+                        )
+                        self._json(
+                            200,
+                            write_search(
+                                journal,
+                                dest,
+                                query,
+                                fmt=fmt,
+                                kind=kind,
+                                limit=limit,
+                                case_sensitive=case_sensitive,
+                            ),
+                        )
+                        return
+                    self._json(
+                        200,
+                        build_search(
+                            journal,
+                            query,
+                            kind=kind,
+                            limit=limit,
+                            case_sensitive=case_sensitive,
+                        ),
+                    )
+                except SearchError as exc:
+                    self._json(422, {"ok": False, "error": str(exc), "ready": False})
                 return
             if parsed.path == "/api/exports":
                 fmt = str(body.get("format") or "html").lower()

@@ -54,6 +54,8 @@ _SCAN_NAMES: tuple[tuple[str, str], ...] = (
     ("dupes.html", "dupes_html"),
     ("latency.json", "latency_json"),
     ("latency.html", "latency_html"),
+    ("search.json", "search_json"),
+    ("search.html", "search_html"),
     ("exports_index.json", "exports_index_json"),
     ("exports_index.html", "exports_index_html"),
 )

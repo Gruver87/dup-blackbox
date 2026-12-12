@@ -897,6 +897,58 @@ def cmd_latency(args: argparse.Namespace) -> int:
     return 0 if data.get("ok") else 1
 
 
+def cmd_search(args: argparse.Namespace) -> int:
+    from dup_blackbox.search import SearchError, build_search, write_search
+
+    journal = SessionJournal.open(Path(args.session))
+    query = str(getattr(args, "query", "") or "")
+    kind = str(getattr(args, "kind", "") or "")
+    limit = int(getattr(args, "limit", 50) or 50)
+    case_sensitive = bool(getattr(args, "case_sensitive", False))
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    try:
+        if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+            dest = (
+                Path(args.out)
+                if getattr(args, "out", "")
+                else Path(args.session) / ("search.html" if fmt == "html" else "search.json")
+            )
+            data = write_search(
+                journal,
+                dest,
+                query,
+                fmt=fmt,
+                kind=kind,
+                limit=limit,
+                case_sensitive=case_sensitive,
+            )
+            if args.json:
+                return _out(data, as_json=True)
+            print(data.get("honesty") or "")
+            print(f"written: {data.get('written')}")
+            return 0 if data.get("ok") else 1
+        data = build_search(
+            journal, query, kind=kind, limit=limit, case_sensitive=case_sensitive
+        )
+    except SearchError as exc:
+        if args.json:
+            return _out({"ok": False, "ready": False, "error": str(exc)}, as_json=True)
+        print(str(exc))
+        return 1
+    if args.json:
+        return _out(data, as_json=True)
+    print(
+        f"search: query={data.get('query')!r} matched={data.get('matched')} "
+        f"returned={data.get('returned')} scanned={data.get('scanned')}"
+    )
+    for row in (data.get("hits") or [])[:20]:
+        print(
+            f"  {row.get('seq')}  {row.get('kind')}  where={','.join(row.get('where') or [])}"
+        )
+    print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_recent(args: argparse.Namespace) -> int:
     from dup_blackbox.recent import build_recent, write_recent
 
@@ -1803,6 +1855,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write latency.html beside session")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_latency)
+
+    s = sub.add_parser(
+        "search",
+        help="substring search kind+payload (on-demand ≠ PASS)",
+    )
+    s.add_argument("--session", required=True)
+    s.add_argument("--query", required=True, help="Substring to find")
+    s.add_argument("--kind", default="", help="Optional kind filter (exact or fnmatch)")
+    s.add_argument("--limit", type=int, default=50, help="Max hits returned (default 50)")
+    s.add_argument(
+        "--case-sensitive",
+        action="store_true",
+        dest="case_sensitive",
+        help="Case-sensitive match (default off)",
+    )
+    s.add_argument("--html", action="store_true", help="Write search.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
+    s.set_defaults(func=cmd_search)
 
     s = sub.add_parser("recent", help="Last N journal events (observation ≠ PASS)")
     s.add_argument("--session", required=True)

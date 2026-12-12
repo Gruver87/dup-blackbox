@@ -95,6 +95,7 @@
       <button type="button" id="btnFind" disabled onclick="doFind()">Find</button>
       <button type="button" id="btnDupes" disabled onclick="doDupes()">Dupes</button>
       <button type="button" id="btnLatency" disabled onclick="doLatency()">Latency</button>
+      <button type="button" id="btnSearch" disabled onclick="doSearch()">Search</button>
       <button type="button" id="btnExports" disabled onclick="doExports()">Exports</button>
       <button type="button" id="btnWatch" disabled onclick="doWatch()">Watch</button>
       <button type="button" id="btnHoles" disabled onclick="doHoles()">Holes</button>
@@ -191,6 +192,9 @@
         <input id="findCallId" type="text" placeholder="call_id for Find (lookup ≠ PASS)" disabled />
       </div>
       <div class="row">
+        <input id="searchQuery" type="text" placeholder="search query (kind+payload substring ≠ PASS)" disabled />
+      </div>
+      <div class="row">
         <input id="diffOther" type="text" placeholder="other session path for ReplayDiff" disabled />
       </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Timeline / Watch filters</h3>
@@ -216,7 +220,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnExports"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnSearch","btnExports"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -240,6 +244,7 @@
     document.getElementById("toolName").disabled = !current || !!on;
     document.getElementById("toolArgs").disabled = !current || !!on;
     document.getElementById("findCallId").disabled = !current || !!on;
+    document.getElementById("searchQuery").disabled = !current || !!on;
     document.getElementById("diffOther").disabled = !current || !!on;
     document.getElementById("tlKind").disabled = !current || !!on;
     document.getElementById("tlSince").disabled = !current || !!on;
@@ -542,6 +547,31 @@
   }
   function doDupes() { return post("/api/dupes", { format: "html" }); }
   function doLatency() { return post("/api/latency", { format: "html" }); }
+  async function doSearch() {
+    if (!current) return;
+    const query = (document.getElementById("searchQuery").value || "").trim();
+    if (!query) { toast("refuse: empty query"); return; }
+    const kind = (document.getElementById("tlKind").value || "").trim();
+    setBusy(true);
+    try {
+      const r = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: current, query: query, kind: kind, format: "html" })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        toast(d.error || "search failed");
+        return;
+      }
+      toast(
+        "search · matched=" + (d.matched != null ? d.matched : "?") +
+        " · returned=" + (d.returned != null ? d.returned : "?") +
+        " · ready=false"
+      );
+      await loadSession(current);
+    } finally { setBusy(false); }
+  }
   function doExports() { return post("/api/exports", { format: "html" }); }
   function doGap() {
     const reason = document.getElementById("gapReason").value || "";

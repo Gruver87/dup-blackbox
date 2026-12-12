@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.67] - 2026-12-12
+
+Target release: v0.2.67
+
+Batch (single ship):
+
+- `search` / MCP `blackbox_search` / console Search — substring over kind+payload (on-demand).
+- Empty query refused; pack/exports_index include search.json/html when written.
+
 ## [0.2.66] - 2026-12-12
 
 Target release: v0.2.66
