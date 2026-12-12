@@ -17,11 +17,12 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Per-tool soft deny (`--deny-tool`); `watch` tail; seal auto-upserts index
 - Structured policy files (`dup.blackbox.policy/1` YAML/JSON); `--policy-file`; `blackbox policy`
 - Presenter cinema decks (sibling JSON EN/RU; HD plates / media tag pending)
+- MCP `blackbox_policy`; publish workflow OIDC-ready + clean token skip
 
 ## Next (optional, not scheduled)
 
 - Presenter BlackBox HD emblem plates + media release (after Media QA `hard_fails=0`)
-- Trusted Publisher / OIDC PyPI (when org enables it)
+- Enable Trusted Publisher on PyPI (`PYPI_TRUSTED_PUBLISHER=true`) when org is ready
 
 ## Explicit non-goals
 

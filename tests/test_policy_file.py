@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 from dup_blackbox.cli import main as cli_main
+from dup_blackbox.journal import SessionJournal
+from dup_blackbox.mcp_shim import Recorder, _handle_stub, _stub_tools
 from dup_blackbox.policy import (
     POLICY_SCHEMA,
     load_policy_file,
@@ -79,6 +81,25 @@ class TestPolicyFile(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         rc = cli_main(["--json", "policy", "--file", str(root / "examples" / "policy.strict.yaml")])
         self.assertEqual(rc, 0)
+
+    def test_mcp_blackbox_policy_tool(self) -> None:
+        self.assertIn("blackbox_policy", [t["name"] for t in _stub_tools()])
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="pol")
+            out = _handle_stub(
+                Recorder(j),
+                "blackbox_policy",
+                {
+                    "policy_file": str(root / "examples" / "policy.strict.yaml"),
+                    "deny_tools": ["cli.extra"],
+                },
+            )
+            self.assertTrue(out.get("ok"))
+            self.assertFalse(out.get("ready"))
+            self.assertEqual(out.get("profile"), "strict")
+            self.assertIn("dangerous.*", out.get("deny_patterns") or [])
+            self.assertIn("cli.extra", out.get("deny_patterns") or [])
 
 
 if __name__ == "__main__":

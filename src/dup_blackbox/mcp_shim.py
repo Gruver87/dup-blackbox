@@ -143,6 +143,37 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_policy",
+            "description": (
+                "Resolve soft policy profile and/or policy file (dup.blackbox.policy/1). "
+                "Inspection only — policy.refuse, never hard ban / never PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "profile": {
+                        "type": "string",
+                        "description": "default|strict|off (base profile)",
+                    },
+                    "policy_file": {
+                        "type": "string",
+                        "description": "Path to YAML/JSON policy file",
+                    },
+                    "rate_limit": {
+                        "type": "integer",
+                        "description": "Override max calls (-1 keep file/profile)",
+                    },
+                    "rate_window": {"type": "number"},
+                    "deny_tools": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Extra soft-deny patterns (union with file)",
+                    },
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -272,6 +303,49 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             return pack_session(recorder.journal, dest)
         except BlackBoxError as exc:
             return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_policy":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.policy import resolve_runtime_policy
+
+        profile = str(args.get("profile") or "default").strip() or "default"
+        policy_file = str(args.get("policy_file") or "").strip()
+        rate_limit = args.get("rate_limit", -1)
+        try:
+            rate_limit_i = int(rate_limit) if rate_limit is not None else -1
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: rate_limit must be int", "ready": False}
+        rate_window = args.get("rate_window", 60.0)
+        try:
+            rate_window_f = float(rate_window) if rate_window is not None else 60.0
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: rate_window must be number", "ready": False}
+        deny_raw = args.get("deny_tools") or []
+        if deny_raw and not isinstance(deny_raw, list):
+            return {"ok": False, "error": "refuse: deny_tools must be a list", "ready": False}
+        try:
+            limiter, deny, spec = resolve_runtime_policy(
+                profile=profile,
+                policy_file=_Path(policy_file) if policy_file else None,
+                rate_limit=rate_limit_i,
+                rate_window=rate_window_f,
+                deny_tools=[str(x) for x in deny_raw],
+            )
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+        return {
+            "ok": True,
+            "ready": False,
+            **spec.to_public(),
+            "limiter": None
+            if limiter is None
+            else {"max_calls": limiter.max_calls, "window_sec": limiter.window_sec},
+            "deny_patterns": list(deny.patterns),
+            "honesty": (
+                "Resolved soft policy for inspection only — policy.refuse, "
+                "never hard ban / never PASS."
+            ),
+        }
     return {"ok": False, "error": f"unknown tool {name}", "ready": False}
 
 

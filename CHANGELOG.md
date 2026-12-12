@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.6] - 2026-12-12
+
+Target release: v0.2.6
+
+- MCP `blackbox_policy` — resolve profile / policy file (inspection only).
+- Publish workflow: Trusted Publisher OIDC (`PYPI_TRUSTED_PUBLISHER=true`) +
+  token path that skips cleanly when unset (no red theatre on empty secret).
+
 ## [0.2.5] - 2026-12-12
 
 Target release: v0.2.5
