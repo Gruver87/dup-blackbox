@@ -103,6 +103,52 @@ class TestMcpShim(unittest.TestCase):
             self.assertIn('"isError": false', out)
             self.assertIn(__version__, out)
 
+    def test_post_seal_claim_returns_json_not_crash(self) -> None:
+        """After seal, mutating tools must JSON-refuse — stdio must stay alive."""
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="shim-post-seal")
+            rec = Recorder(j)
+            seal_req = (
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "blackbox_seal",
+                            "arguments": {"skip_proofpack": True},
+                        },
+                    }
+                )
+                + "\n"
+            )
+            claim_req = (
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "blackbox_claim",
+                            "arguments": {"text": "post seal should refuse"},
+                        },
+                    }
+                )
+                + "\n"
+            )
+            buf = io.StringIO()
+            with mock.patch("sys.stdin", io.StringIO(seal_req + claim_req)), redirect_stdout(
+                buf
+            ):
+                code = serve_stub(rec)
+            self.assertEqual(code, 0)
+            out = buf.getvalue()
+            self.assertIn('"id": 2', out)
+            self.assertIn("isError", out)
+            self.assertIn("sealed", out.lower())
+            lines = [ln for ln in out.splitlines() if ln.strip().startswith("{")]
+            self.assertGreaterEqual(len(lines), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

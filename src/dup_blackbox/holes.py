@@ -118,14 +118,12 @@ def build_hole_map(journal: SessionJournal) -> dict[str, Any]:
             }
         )
     else:
+        # Absence of capture.gap is not coverage — stay unavailable (never paint satisfied).
         rails["capture_continuity"] = {
-            "status": "unavailable" if not tool_calls else "satisfied",
+            "status": "unavailable",
             "detail": "no capture.gap events (absence ≠ proof of full coverage)",
         }
-        if tool_calls:
-            proves.append("No explicit capture.gap events recorded")
-        else:
-            does_not.append("Proof of continuous capture")
+        does_not.append("Proof of continuous capture")
 
     # Rail: errors observed
     if errors:

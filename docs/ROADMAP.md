@@ -87,6 +87,9 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 - **v0.2.72** (ordered UX): console EN/RU + Help + button groups + live banner + click flash.
   Still ≠ PASS / ≠ soak.
+- **v0.2.73** (audit harden): post-seal MCP JSON-refuse, upstream error pairing,
+  capture_continuity unavailable-without-gap, console Tool call_id/is_error,
+  ProofPack dry-run honesty, session-delete CLI/console. Still ≠ PASS / ≠ soak.
 
 ## Blocked (operator action — not closable from tip alone)
 
@@ -98,7 +101,7 @@ No further tip batches unless a new defect or explicit new surface is ordered.
 
 ### 2) PyPI Trusted Publisher — DONE
 
-- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`); tip ships `0.2.72`.
+- Live on PyPI: `dup-blackbox==0.2.70` (`pip index versions dup-blackbox`); tip ships `0.2.73`.
 - OIDC + `PYPI_TRUSTED_PUBLISHER=true`; author email noreply (not PASS theatre).
 
 ### 3) Glama TDQS — tip fix shipped (rescans operator-side)

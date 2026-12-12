@@ -31,6 +31,11 @@ class ConsoleUxTests(unittest.TestCase):
         self.assertIn('"ru"', html)
         self.assertIn("Справка", html)
         self.assertNotIn("Железная дорога", html)
+        self.assertIn("toolCallId", html)
+        self.assertIn("chk_tool_error", html)
+        self.assertIn("pp=dry-run", html)
+        self.assertIn("/api/session-delete", html)
+        self.assertIn("ProofPack (dry-run)", html)
 
 
 if __name__ == "__main__":

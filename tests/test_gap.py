@@ -13,6 +13,19 @@ from dup_blackbox.mcp_shim import Recorder, _handle_stub
 
 
 class TestCaptureGap(unittest.TestCase):
+    def test_no_gap_stays_unavailable_not_satisfied(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            j = SessionJournal.create(Path(tmp), label="no-gap")
+            j.append("note", {"text": "quiet session"})
+            holes = build_hole_map(j)
+            self.assertEqual(
+                holes["rails"]["capture_continuity"]["status"], "unavailable"
+            )
+            self.assertNotEqual(
+                holes["rails"]["capture_continuity"]["status"], "satisfied"
+            )
+            self.assertFalse(holes["ready"])
+
     def test_gap_contradicts_continuity_and_readiness(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             j = SessionJournal.create(Path(tmp), label="gap")

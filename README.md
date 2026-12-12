@@ -15,7 +15,7 @@
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 
-**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.72**
+**Org:** [DUP Labs](https://github.com/Gruver87) · **Author:** Uladzimir Dabranski · **v0.2.73**
 
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > A green chain / seal means **these bytes were observed** — never that a mission is ready.
@@ -89,6 +89,7 @@ blackbox pack-verify --pack <path>.bbpack.zip
 blackbox pack-verify --pack <path>.bbpack.zip --html
 blackbox prune --older-than-days 30          # dry-run
 blackbox prune --older-than-days 30 --html
+blackbox session-delete --session <path> --confirm   # remove one session dir from disk
 blackbox index
 blackbox index --session <path>   # incremental upsert
 blackbox query --tool demo.echo
@@ -120,16 +121,10 @@ blackbox watch --session <path> --once --kind 'operator.*' --since-seq 2
 blackbox watch --session <path> --once --html
 ```
 
-Stub tools: `blackbox_doctor`, `blackbox_holes`, `blackbox_readiness`, `blackbox_claim`,
-`blackbox_seal`, `blackbox_init`, `blackbox_close`, `blackbox_verify`, `blackbox_gap`,
-`blackbox_index`, `blackbox_query`, `blackbox_report`, `blackbox_cassette`,
-`blackbox_cassette_import`, `blackbox_diff`,
-`blackbox_pack`, `blackbox_policy`, `blackbox_manifest`, `blackbox_pack_verify`,
-`blackbox_unpack`, `blackbox_note`, `blackbox_sessions`, `blackbox_timeline`,
-`blackbox_lint`, `blackbox_tools`, `blackbox_prune`, `blackbox_watch`,
-`blackbox_proofpack`, `blackbox_redact`, `blackbox_event`, `blackbox_tool`,
-`blackbox_pack_list`, `blackbox_health`
-(claim bans PASS/soak vocabulary; readiness always false; gap contradicts continuity).
+Stable MCP surface: **49** tools — run `blackbox tools` (or `blackbox tools --html`) for the
+live list. Do not treat the old short stub list as complete. Claim bans PASS/soak vocabulary;
+readiness always false; gap contradicts continuity. Console **Delete** / CLI `session-delete
+--confirm` remove a session directory from disk (explicit only — never silent).
 
 Cursor MCP sample: [`examples/cursor-mcp.json`](examples/cursor-mcp.json).  
 Roadmap (honest, never PASS): [`docs/ROADMAP.md`](docs/ROADMAP.md).

@@ -236,9 +236,17 @@
         <button type="button" id="btnEvent" disabled onclick="doEvent()" data-i18n="btn_event">Event</button>
       </div>
       <div class="row">
-        <input id="toolPhase" type="text" data-i18n-placeholder="ph_tool_phase" placeholder="tool phase: call|result" disabled />
+        <select id="toolPhase" disabled style="background:#101820;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:0.45rem 0.6rem;font:inherit;">
+          <option value="call">call</option>
+          <option value="result">result</option>
+        </select>
         <input id="toolName" type="text" data-i18n-placeholder="ph_tool_name" placeholder="tool name" disabled />
+        <input id="toolCallId" type="text" data-i18n-placeholder="ph_tool_call_id" placeholder="call_id (same for call+result)" disabled />
         <input id="toolArgs" type="text" data-i18n-placeholder="ph_tool_args" placeholder='arguments/result JSON' disabled />
+        <label class="sub" style="display:flex;align-items:center;gap:0.35rem;">
+          <input id="toolIsError" type="checkbox" disabled />
+          <span data-i18n="chk_tool_error">is_error</span>
+        </label>
         <button type="button" id="btnTool" disabled onclick="doTool()" data-i18n="btn_tool">Tool</button>
       </div>
       <div class="row">
@@ -295,15 +303,15 @@
       btn_invoked: "Invoked", btn_tags: "Tags", btn_span: "Span", btn_notes: "Notes",
       btn_gaps: "Gaps", btn_claims: "Claims", btn_dupes: "Dupes", btn_latency: "Latency",
       btn_exports: "Exports", btn_find: "Find", btn_search: "Search", btn_diff: "Diff",
-      btn_pack: "Pack", btn_proofpack: "ProofPack",
+      btn_pack: "Pack", btn_proofpack: "ProofPack (dry-run)",
       btn_health: "Health", btn_doctor: "Doctor", btn_policy: "Policy", btn_lint: "Lint",
       btn_tools: "Tools", btn_redact: "Redact", btn_prune: "Prune", btn_index: "Index",
       help_title: "How to use (short)",
       help_1: "Click a session on the left (or Init to create one).",
       help_2: "Look: Summary → Timeline → Pairs → Holes.",
-      help_3: "If status is recording: Close → Seal → Verify.",
-      help_4: "ready=false is normal — never means PASS / soak.",
-      help_5: "After Report/Timeline, HTML files land in the session folder.",
+      help_3: "If status is recording: Close → Seal → Verify. Delete removes the folder from disk (confirm).",
+      help_4: "ready=false is normal — never means PASS / soak. ProofPack button is dry-run only.",
+      help_5: "Tool call+result need the same call_id. After Report/Timeline, HTML is in the session folder.",
       sessions: "Sessions",
       chk_skip_pp: "skip ProofPack dry-run on Seal",
       chk_doctor_deep: "doctor --deep",
@@ -331,8 +339,11 @@
       ph_note: "operator.note text (annotation only — banned PASS vocab)",
       ph_tag: "optional tag", ph_gap: "capture.gap reason (unobserved interval)",
       ph_event_kind: "event kind", ph_event_payload: "event payload JSON (default {})",
-      ph_tool_phase: "tool phase: call|result", ph_tool_name: "tool name",
+      ph_tool_name: "tool name",
+      ph_tool_call_id: "call_id (same for call+result)",
       ph_tool_args: "arguments/result JSON",
+      chk_tool_error: "is_error",
+      btn_proofpack: "ProofPack (dry-run)",
       ph_find: "call_id for Find (lookup ≠ PASS)",
       ph_search: "search query (kind+payload substring ≠ PASS)",
       ph_diff: "other session path for ReplayDiff",
@@ -352,15 +363,15 @@
       btn_invoked: "Вызовы", btn_tags: "Теги", btn_span: "Интервал", btn_notes: "Заметки",
       btn_gaps: "Разрывы", btn_claims: "Утверждения", btn_dupes: "Дубли", btn_latency: "Задержки",
       btn_exports: "Экспорты", btn_find: "Найти", btn_search: "Поиск", btn_diff: "Сравнение",
-      btn_pack: "Пакет", btn_proofpack: "ProofPack",
+      btn_pack: "Пакет", btn_proofpack: "ProofPack (dry-run)",
       btn_health: "Здоровье", btn_doctor: "Доктор", btn_policy: "Политика", btn_lint: "Линт",
       btn_tools: "Инструменты", btn_redact: "Редакция", btn_prune: "Очистка", btn_index: "Индекс",
       help_title: "Как пользоваться (коротко)",
       help_1: "Кликни сессию слева (или Инициация — создать новую).",
       help_2: "Смотри: Сводка → Хронология → Пары → Дыры.",
-      help_3: "Если статус «запись»: Закрыть → Печать → Проверить.",
-      help_4: "ready=false — нормально, это не PASS и не soak.",
-      help_5: "После Отчёта/Хронологии HTML лежит в папке сессии.",
+      help_3: "Если статус «запись»: Закрыть → Печать → Проверить. Удалить сносит папку с диска (с подтверждением).",
+      help_4: "ready=false — нормально, не PASS/soak. Кнопка ProofPack — только dry-run.",
+      help_5: "У Tool call+result один и тот же call_id. После Отчёта/Хронологии HTML в папке сессии.",
       sessions: "Сессии",
       chk_skip_pp: "пропустить пробный ProofPack на Печати",
       chk_doctor_deep: "Доктор — глубокий",
@@ -388,8 +399,11 @@
       ph_note: "текст operator.note (только заметка — без PASS)",
       ph_tag: "необязательный тег", ph_gap: "причина capture.gap (ненаблюдаемый интервал)",
       ph_event_kind: "вид события", ph_event_payload: "payload JSON (по умолчанию {})",
-      ph_tool_phase: "фаза: call|result", ph_tool_name: "имя инструмента",
+      ph_tool_name: "имя инструмента",
+      ph_tool_call_id: "call_id (один для call+result)",
       ph_tool_args: "arguments/result JSON",
+      chk_tool_error: "is_error",
+      btn_proofpack: "ProofPack (dry-run)",
       ph_find: "call_id для Найти (≠ PASS)",
       ph_search: "поисковый запрос (вид+payload ≠ PASS)",
       ph_diff: "путь другой сессии для ReplayDiff",
@@ -463,7 +477,7 @@
       if (!current) { b.disabled = true; return; }
       b.disabled = !!on;
     });
-    ["claimText","noteText","noteTag","gapReason","eventKind","eventPayload","toolPhase","toolName","toolArgs","findCallId","searchQuery","diffOther","tlKind","tlSince","tlLimit"].forEach(id => {
+    ["claimText","noteText","noteTag","gapReason","eventKind","eventPayload","toolPhase","toolName","toolCallId","toolArgs","toolIsError","findCallId","searchQuery","diffOther","tlKind","tlSince","tlLimit"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.disabled = !current || !!on;
     });
@@ -629,7 +643,11 @@
       const ex = (d.seal && d.seal.exports) || d.exports || {};
       const pp = (d.seal && d.seal.proofpack) || d.proofpack || {};
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
-      const ppBit = pp.skipped ? " · pp=skip" : (pp.ok ? " · pp=ok" : " · pp=refuse");
+      const ppBit = pp.skipped
+        ? " · pp=skip"
+        : (pp.dry_run || pp.dry_run === true
+          ? " · pp=dry-run"
+          : (pp.ok ? " · pp=ok" : " · pp=refuse"));
       toast(
         "seal ok · verify_ok=" + !!ex.verify_ok +
         " · notes=" + (ex.notes_count != null ? ex.notes_count : "?") +
@@ -673,7 +691,11 @@
       const pp = (d.seal && d.seal.proofpack) || d.proofpack || {};
       const packBit = d.pack && d.pack.path ? (" · pack=" + d.pack.path) : "";
       const ppBit = sealed
-        ? (pp.skipped ? " · pp=skip" : (pp.ok ? " · pp=ok" : " · pp=refuse"))
+        ? (pp.skipped
+          ? " · pp=skip"
+          : (pp.dry_run || pp.dry_run === true
+            ? " · pp=dry-run"
+            : (pp.ok ? " · pp=ok" : " · pp=refuse")))
         : "";
       const sealBit = sealed
         ? (" · sealed · verify_ok=" + !!ex.verify_ok +
@@ -849,16 +871,22 @@
   function doTool() {
     const phase = (document.getElementById("toolPhase").value || "call").trim();
     const name = document.getElementById("toolName").value || "";
+    const callId = (document.getElementById("toolCallId").value || "").trim();
+    const isError = !!(document.getElementById("toolIsError") && document.getElementById("toolIsError").checked);
     const raw = document.getElementById("toolArgs").value || "{}";
     let obj = {};
     try { obj = JSON.parse(raw || "{}"); } catch (e) {
       toast("refuse: invalid tool JSON");
       return;
     }
-    const body = { phase: phase, name: name };
+    if (!callId) { toast("refuse: empty call_id (reuse same id for call+result)"); return; }
+    const body = { phase: phase, name: name, call_id: callId, is_error: isError };
     if (phase === "result") body.result = obj; else body.arguments = obj;
     return post("/api/tool", body).then(() => {
       document.getElementById("toolArgs").value = "";
+      if (phase === "call") {
+        document.getElementById("toolPhase").value = "result";
+      }
     });
   }
   async function doInit() {
@@ -979,7 +1007,22 @@
       ? ("redact ok · digest=" + String(d.digest||"").slice(0,16) + "… · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "redact failed"));
   }
-  function doProofpack() { return post("/api/proofpack", { dry_run: true, format: "html" }); }
+  async function doProofpack() {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/proofpack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: current, dry_run: true, format: "html" })
+      });
+      const d = await r.json();
+      toast(d.ok
+        ? ("proofpack dry-run ok · ready=false")
+        : (d.error || "proofpack dry-run failed"));
+      await loadSession(current);
+    } finally { setBusy(false); }
+  }
   async function doIndex() {
     const r = await fetch("/api/index", {
       method: "POST",

@@ -1,7 +1,7 @@
 """Minimal MCP stdio shim that records tools/call into a BlackBox session.
 
 Does not merge sibling MCP servers. Proxies JSON-RPC lines to an upstream command
-when --upstream is set; otherwise acts as a recorder-only stub server with doctor tool.
+when --upstream is set; otherwise serves the full BlackBox MCP tool surface (recorder).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from dup_blackbox import __version__
+from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.policy import RateLimiter, ToolDenyList, resolve_runtime_policy
 from dup_blackbox.redact import digest_safe_payload
@@ -2120,8 +2121,11 @@ def serve_stub(
                 )
                 continue
             if sealed:
-                # Read-only after seal — do not append (would break digests).
-                data = _handle_stub(recorder, name, arguments)
+                # Read-only after seal — mutating tools must JSON-refuse, never kill stdio.
+                try:
+                    data = _handle_stub(recorder, name, arguments)
+                except BlackBoxError as exc:
+                    data = {"ok": False, "error": str(exc), "ready": False}
                 is_err = bool(data.get("ok") is False and "error" in data)
                 _write(
                     {
@@ -2157,10 +2161,16 @@ def serve_stub(
                         "result_digest": digest_safe_payload({"action": "blackbox_seal"}),
                     },
                 )
-                data = _handle_stub(recorder, name, arguments)
+                try:
+                    data = _handle_stub(recorder, name, arguments)
+                except BlackBoxError as exc:
+                    data = {"ok": False, "error": str(exc), "ready": False}
                 is_err = bool(data.get("ok") is False and "error" in data)
             else:
-                data = _handle_stub(recorder, name, arguments)
+                try:
+                    data = _handle_stub(recorder, name, arguments)
+                except BlackBoxError as exc:
+                    data = {"ok": False, "error": str(exc), "ready": False}
                 is_err = bool(data.get("ok") is False and "error" in data)
                 recorder.event(
                     "mcp.tools.result",
@@ -2224,15 +2234,22 @@ def serve_upstream(
                 sys.stdout.write(line + "\n")
                 sys.stdout.flush()
                 continue
-            if "id" in msg and msg["id"] in pending and "result" in msg:
+            if "id" in msg and msg["id"] in pending and ("result" in msg or "error" in msg):
                 meta = pending.pop(msg["id"])
+                if "error" in msg:
+                    is_error = True
+                    digest_src: Any = msg.get("error")
+                else:
+                    result = msg.get("result") or {}
+                    is_error = bool(result.get("isError"))
+                    digest_src = result
                 recorder.event(
                     "mcp.tools.result",
                     {
                         "call_id": meta["call_id"],
                         "name": meta["name"],
-                        "is_error": bool((msg.get("result") or {}).get("isError")),
-                        "result_digest": digest_safe_payload(msg.get("result")),
+                        "is_error": is_error,
+                        "result_digest": digest_safe_payload(digest_src),
                     },
                 )
             sys.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")

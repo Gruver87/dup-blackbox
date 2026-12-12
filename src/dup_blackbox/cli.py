@@ -1084,6 +1084,31 @@ def cmd_readiness(args: argparse.Namespace) -> int:
     return _out(evaluate_readiness(journal), as_json=args.json)
 
 
+def cmd_session_delete(args: argparse.Namespace) -> int:
+    from dup_blackbox.errors import BlackBoxError, SessionError
+    from dup_blackbox.sessions import delete_session
+
+    root = Path(args.dir) if args.dir else DEFAULT_SESSIONS
+    try:
+        data = delete_session(
+            Path(args.session),
+            root,
+            confirm=bool(args.confirm),
+        )
+    except (BlackBoxError, SessionError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"ok: true  deleted: {data.get('deleted')}  "
+            f"session_id: {data.get('session_id')}  ready=false"
+        )
+        print(data.get("honesty") or "")
+    return 0 if data.get("ok") else 1
+
+
 def cmd_sessions(args: argparse.Namespace) -> int:
     from dup_blackbox.sessions import list_sessions, write_sessions
 
@@ -1932,6 +1957,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--html", action="store_true", help="Write sessions.html under --dir")
     s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_sessions)
+
+    s = sub.add_parser(
+        "session-delete",
+        help="Delete one session directory from disk (requires --confirm)",
+    )
+    s.add_argument("--session", required=True, help="Session directory path")
+    s.add_argument("--dir", default="", help="Sessions root (safety boundary)")
+    s.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Actually delete (refuse without this flag)",
+    )
+    s.set_defaults(func=cmd_session_delete)
 
     s = sub.add_parser("cassette-export", help="Export inspection cassette (JSON importable / HTML view)")
     s.add_argument("--session", required=True)

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.73] - 2026-12-12
+
+Target release: v0.2.73
+
+Audit harden (recorder honesty — not PASS / not soak):
+
+- MCP stub: catch `BlackBoxError` after seal so mutating tools JSON-refuse instead of killing stdio.
+- Upstream proxy: JSON-RPC `error` closes the pending call pair (`is_error=true`).
+- Hole map: `capture_continuity` stays **unavailable** when no `capture.gap` (absence ≠ satisfied).
+- Console: Tool `call_id` + `is_error` + phase; ProofPack toast/`pp=` chip say **dry-run**; Delete confirm.
+- CLI: `session-delete --confirm`; README lists 49 tools + delete path.
+- Tests: post-seal claim, upstream error pair, gap unavailable, console UX markers.
+
 ## [0.2.72] - 2026-12-12
 
 Target release: v0.2.72
