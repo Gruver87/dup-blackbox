@@ -362,6 +362,27 @@ def _stub_tools() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "blackbox_prune",
+            "description": (
+                "Dry-run prune plan for the sessions root (dup.blackbox.prune/1). "
+                "MCP never deletes — confirm/apply refused. Optional html/out write. Prune ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "older_than_days": {"type": "number"},
+                    "include_sealed": {"type": "boolean"},
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Must be false/omitted — MCP refuses delete",
+                    },
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -794,6 +815,38 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             )
             return write_tools_catalog(dest, fmt=fmt)
         return build_tools_catalog()
+    if name == "blackbox_prune":
+        from pathlib import Path as _Path
+
+        from dup_blackbox.prune import plan_prune, write_prune_plan
+
+        if bool(args.get("confirm")):
+            return {
+                "ok": False,
+                "error": "refuse: MCP blackbox_prune is dry-run plan only — confirm/delete not allowed",
+                "ready": False,
+            }
+        try:
+            older = float(args.get("older_than_days") if args.get("older_than_days") is not None else 30.0)
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "refuse: older_than_days must be number", "ready": False}
+        include_sealed = bool(args.get("include_sealed"))
+        root = recorder.journal.root.parent
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = _Path(out) if out else root / ("prune.html" if fmt == "html" else "prune.json")
+            return write_prune_plan(
+                root,
+                dest,
+                fmt=fmt,
+                older_than_days=older,
+                include_sealed=include_sealed,
+            )
+        plan = plan_prune(root, older_than_days=older, include_sealed=include_sealed)
+        plan["dry_run"] = True
+        return plan
     if name == "blackbox_timeline":
         from pathlib import Path as _Path
 

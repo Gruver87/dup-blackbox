@@ -67,6 +67,63 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_prune_plan_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-prune")
+            j.append("session.close", {"reason": "t"})
+            meta = j.read_meta()
+            meta["status"] = "closed"
+            meta["created_utc"] = "2020-01-01T00:00:00Z"
+            j.write_meta(meta)
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/prune",
+                    data=json.dumps(
+                        {"older_than_days": 1, "format": "html"}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(body.get("ok"))
+                self.assertFalse(body.get("ready"))
+                self.assertEqual(body.get("format"), "html")
+                written = Path(body["written"])
+                self.assertTrue(written.is_file())
+                text = written.read_text(encoding="utf-8")
+                self.assertIn("ready=false", text)
+                self.assertIn("never PASS", text)
+
+                bad = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/prune",
+                    data=json.dumps({"confirm": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    urllib.request.urlopen(bad, timeout=5)
+                    self.fail("expected confirm refuse")
+                except urllib.error.HTTPError as exc:
+                    self.assertEqual(exc.code, 400)
+                    err = json.loads(exc.read().decode("utf-8"))
+                    self.assertFalse(err.get("ok"))
+                    self.assertIn("dry-run", str(err.get("error") or "").lower())
+            except urllib.error.URLError as exc:
+                self.fail(f"console prune plan failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
     def test_api_sessions_export_html(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

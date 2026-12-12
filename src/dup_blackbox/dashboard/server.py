@@ -19,6 +19,7 @@ from dup_blackbox.index import default_index_path, query_index, rebuild_index, w
 from dup_blackbox.journal import SessionJournal
 from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session
+from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session, write_verify
 from dup_blackbox.sessions import list_sessions, write_sessions
@@ -158,6 +159,49 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, write_doctor(self.sessions_root, dest, fmt=fmt, deep=deep))
                     return
                 self._json(200, run_doctor(sessions_root=self.sessions_root, deep=deep))
+                return
+            if parsed.path == "/api/prune":
+                if bool(body.get("confirm")):
+                    self._json(
+                        400,
+                        {
+                            "ok": False,
+                            "error": "refuse: console prune is dry-run plan only — drop confirm",
+                            "ready": False,
+                        },
+                    )
+                    return
+                try:
+                    older = float(
+                        body.get("older_than_days")
+                        if body.get("older_than_days") is not None
+                        else 30.0
+                    )
+                except (TypeError, ValueError):
+                    self._json(400, {"ok": False, "error": "older_than_days must be number", "ready": False})
+                    return
+                include_sealed = bool(body.get("include_sealed"))
+                fmt = str(body.get("format") or "").lower()
+                if fmt in ("html", "json"):
+                    dest = self.sessions_root / ("prune.html" if fmt == "html" else "prune.json")
+                    self._json(
+                        200,
+                        write_prune_plan(
+                            self.sessions_root,
+                            dest,
+                            fmt=fmt,
+                            older_than_days=older,
+                            include_sealed=include_sealed,
+                        ),
+                    )
+                    return
+                plan = plan_prune(
+                    self.sessions_root,
+                    older_than_days=older,
+                    include_sealed=include_sealed,
+                )
+                plan["dry_run"] = True
+                self._json(200, plan)
                 return
             if parsed.path == "/api/query":
                 db = default_index_path(self.sessions_root)

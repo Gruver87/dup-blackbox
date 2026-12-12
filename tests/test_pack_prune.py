@@ -152,6 +152,18 @@ class TestPackPrune(unittest.TestCase):
             )
             with self.assertRaises(BlackBoxError):
                 apply_prune(plan, confirm=False)
+            self.assertIn("blackbox_prune", [t["name"] for t in _stub_tools()])
+            rec = Recorder(j)
+            mcp_plan = _handle_stub(
+                rec, "blackbox_prune", {"older_than_days": 1.0, "html": True}
+            )
+            self.assertTrue(mcp_plan.get("ok"))
+            self.assertFalse(mcp_plan.get("ready"))
+            self.assertEqual(mcp_plan.get("format"), "html")
+            self.assertTrue(Path(mcp_plan["written"]).is_file())
+            mcp_refuse = _handle_stub(rec, "blackbox_prune", {"confirm": True})
+            self.assertFalse(mcp_refuse.get("ok"))
+            self.assertIn("dry-run", str(mcp_refuse.get("error") or "").lower())
             applied = apply_prune(plan, confirm=True)
             self.assertTrue(applied["ok"])
             self.assertEqual(len(applied["deleted"]), 1)

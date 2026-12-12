@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32] - 2026-12-12
+
+Target release: v0.2.32
+
+- MCP `blackbox_prune` — dry-run plan only (`confirm` refused); optional html/out.
+- Console **Prune** button — dry-run HTML plan (`/api/prune`); delete refused.
+
 ## [0.2.31] - 2026-12-12
 
 Target release: v0.2.31

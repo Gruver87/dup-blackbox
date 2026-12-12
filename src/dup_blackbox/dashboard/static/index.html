@@ -64,6 +64,7 @@
       <button type="button" onclick="refreshSessions()">Refresh</button>
       <button type="button" id="btnSessionsExp" onclick="doSessionsExport()">Sessions</button>
       <button type="button" id="btnDoctor" onclick="doDoctor()">Doctor</button>
+      <button type="button" id="btnPrune" onclick="doPrune()">Prune</button>
       <button type="button" id="btnIndex" onclick="doIndex()">Index</button>
       <button type="button" class="primary" id="btnSeal" disabled onclick="doSeal()">Seal</button>
       <button type="button" id="btnVerify" disabled onclick="doVerify()">Verify</button>
@@ -279,6 +280,18 @@
     toast(d.ok
       ? ("sessions ok · written=" + (d.written || "?") + " · ready=false")
       : (d.error || "sessions export failed"));
+  }
+  async function doPrune() {
+    const r = await fetch("/api/prune", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ older_than_days: 30, format: "html" })
+    });
+    const d = await r.json();
+    toast(d.ok
+      ? ("prune plan · candidates=" + ((d.candidates||[]).length) +
+         " · written=" + (d.written || "?") + " · dry_run · ready=false")
+      : (d.error || "prune plan failed"));
   }
   async function doDoctor() {
     const r = await fetch("/api/doctor", {

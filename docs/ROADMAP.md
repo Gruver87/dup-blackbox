@@ -43,6 +43,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - Console Doctor; `cassette-export --html` (inspection-only)
 - MCP `blackbox_report` html/out; MCP `blackbox_cassette`
 - MCP `blackbox_lint` / `blackbox_tools`; console Sessions HTML export
+- MCP `blackbox_prune` + console Prune (dry-run plan only)
 
 ## Next (optional, not scheduled)
 
