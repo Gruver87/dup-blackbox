@@ -32,6 +32,7 @@ from dup_blackbox.proofpack_bridge import (
     seal_session_with_proofpack,
     write_proofpack_report,
 )
+from dup_blackbox.record import append_event, record_tool
 from dup_blackbox.redact import preview_redact, write_redact_report
 from dup_blackbox.prune import plan_prune, write_prune_plan
 from dup_blackbox.replay_diff import write_diff
@@ -538,6 +539,53 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(422, {"ok": False, "error": str(exc), "ready": False})
                     return
                 self._json(200, result)
+                return
+            if parsed.path == "/api/event":
+                kind = str(body.get("kind") or "")
+                payload = body.get("payload")
+                if payload is None:
+                    payload = {}
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload or "{}")
+                    except json.JSONDecodeError as exc:
+                        self._json(
+                            400,
+                            {"ok": False, "error": f"refuse: invalid payload JSON: {exc}", "ready": False},
+                        )
+                        return
+                if not isinstance(payload, dict):
+                    self._json(400, {"ok": False, "error": "refuse: payload must be object", "ready": False})
+                    return
+                try:
+                    self._json(
+                        200,
+                        append_event(
+                            journal,
+                            kind,
+                            payload=payload,
+                            digest_of=body.get("digest_of"),
+                        ),
+                    )
+                except BlackBoxError as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
+                return
+            if parsed.path == "/api/tool":
+                try:
+                    self._json(
+                        200,
+                        record_tool(
+                            journal,
+                            phase=str(body.get("phase") or ""),
+                            name=str(body.get("name") or ""),
+                            call_id=str(body.get("call_id") or ""),
+                            arguments=body.get("arguments"),
+                            result=body.get("result"),
+                            is_error=bool(body.get("is_error")),
+                        ),
+                    )
+                except BlackBoxError as exc:
+                    self._json(400, {"ok": False, "error": str(exc), "ready": False})
                 return
             if parsed.path == "/api/gap":
                 reason = str(body.get("reason") or "").strip()

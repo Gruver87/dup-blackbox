@@ -158,6 +158,43 @@ def _stub_tools() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "blackbox_event",
+            "description": (
+                "Append a raw journal event on the active session. "
+                "Observation only — never PASS. Optional payload object; optional digest_of for nested digest."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string"},
+                    "payload": {"description": "JSON object payload (default {})"},
+                    "digest_of": {"description": "Optional value hashed into payload.digest"},
+                },
+                "required": ["kind"],
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "blackbox_tool",
+            "description": (
+                "Record mcp.tools.call or mcp.tools.result with redacted digests. "
+                "Tool record ≠ PASS."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "phase": {"type": "string", "description": "call or result"},
+                    "name": {"type": "string"},
+                    "call_id": {"type": "string"},
+                    "arguments": {"description": "Call-phase arguments object/JSON"},
+                    "result": {"description": "Result-phase object/JSON"},
+                    "is_error": {"type": "boolean"},
+                },
+                "required": ["phase", "name"],
+                "additionalProperties": False,
+            },
+        },
+        {
             "name": "blackbox_index",
             "description": (
                 "Upsert active session into SQLite index (mode=rebuild for full rescan). "
@@ -735,6 +772,41 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             "ready": False,
             "honesty": "capture.gap recorded — continuity contradicted, not a grade.",
         }
+    if name == "blackbox_event":
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.record import append_event
+
+        kind = str(args.get("kind") or "")
+        payload = args.get("payload")
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            return {"ok": False, "error": "refuse: payload must be object", "ready": False}
+        try:
+            return append_event(
+                recorder.journal,
+                kind,
+                payload=payload,
+                digest_of=args.get("digest_of"),
+            )
+        except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
+    if name == "blackbox_tool":
+        from dup_blackbox.errors import BlackBoxError
+        from dup_blackbox.record import record_tool
+
+        try:
+            return record_tool(
+                recorder.journal,
+                phase=str(args.get("phase") or ""),
+                name=str(args.get("name") or ""),
+                call_id=str(args.get("call_id") or ""),
+                arguments=args.get("arguments"),
+                result=args.get("result"),
+                is_error=bool(args.get("is_error")),
+            )
+        except BlackBoxError as exc:
+            return {"ok": False, "error": str(exc), "ready": False}
     if name == "blackbox_index":
         from pathlib import Path as _Path
 

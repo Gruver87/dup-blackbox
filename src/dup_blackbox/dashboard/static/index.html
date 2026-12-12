@@ -140,6 +140,17 @@
         <button type="button" id="btnGap" disabled onclick="doGap()">Gap</button>
       </div>
       <div class="row">
+        <input id="eventKind" type="text" placeholder="event kind" disabled />
+        <input id="eventPayload" type="text" placeholder='event payload JSON (default {})' disabled />
+        <button type="button" id="btnEvent" disabled onclick="doEvent()">Event</button>
+      </div>
+      <div class="row">
+        <input id="toolPhase" type="text" placeholder="tool phase: call|result" disabled />
+        <input id="toolName" type="text" placeholder="tool name" disabled />
+        <input id="toolArgs" type="text" placeholder='arguments/result JSON' disabled />
+        <button type="button" id="btnTool" disabled onclick="doTool()">Tool</button>
+      </div>
+      <div class="row">
         <input id="diffOther" type="text" placeholder="other session path for ReplayDiff" disabled />
       </div>
       <h3 style="margin:0.5rem 0;font-size:0.9rem;color:var(--muted);">Timeline / Watch filters</h3>
@@ -165,7 +176,7 @@
   </main>
   <script>
   let current = null;
-  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnGap","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
+  const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnNote","btnGap","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff"];
   function toast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -182,6 +193,11 @@
     document.getElementById("claimText").disabled = !current || !!on;
     document.getElementById("noteText").disabled = !current || !!on;
     document.getElementById("gapReason").disabled = !current || !!on;
+    document.getElementById("eventKind").disabled = !current || !!on;
+    document.getElementById("eventPayload").disabled = !current || !!on;
+    document.getElementById("toolPhase").disabled = !current || !!on;
+    document.getElementById("toolName").disabled = !current || !!on;
+    document.getElementById("toolArgs").disabled = !current || !!on;
     document.getElementById("diffOther").disabled = !current || !!on;
     document.getElementById("tlKind").disabled = !current || !!on;
     document.getElementById("tlSince").disabled = !current || !!on;
@@ -348,6 +364,33 @@
     const reason = document.getElementById("gapReason").value || "";
     return post("/api/gap", { reason: reason }).then(() => {
       document.getElementById("gapReason").value = "";
+    });
+  }
+  function doEvent() {
+    const kind = document.getElementById("eventKind").value || "";
+    const payloadRaw = document.getElementById("eventPayload").value || "{}";
+    let payload = {};
+    try { payload = JSON.parse(payloadRaw || "{}"); } catch (e) {
+      toast("refuse: invalid event payload JSON");
+      return;
+    }
+    return post("/api/event", { kind: kind, payload: payload }).then(() => {
+      document.getElementById("eventPayload").value = "";
+    });
+  }
+  function doTool() {
+    const phase = (document.getElementById("toolPhase").value || "call").trim();
+    const name = document.getElementById("toolName").value || "";
+    const raw = document.getElementById("toolArgs").value || "{}";
+    let obj = {};
+    try { obj = JSON.parse(raw || "{}"); } catch (e) {
+      toast("refuse: invalid tool JSON");
+      return;
+    }
+    const body = { phase: phase, name: name };
+    if (phase === "result") body.result = obj; else body.arguments = obj;
+    return post("/api/tool", body).then(() => {
+      document.getElementById("toolArgs").value = "";
     });
   }
   async function doInit() {

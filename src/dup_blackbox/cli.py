@@ -10,8 +10,7 @@ from pathlib import Path
 from dup_blackbox import __version__
 from dup_blackbox.errors import BlackBoxError
 from dup_blackbox.holes import build_hole_map
-from dup_blackbox.journal import SessionJournal, digest_payload
-from dup_blackbox.redact import digest_safe_payload
+from dup_blackbox.journal import SessionJournal
 from dup_blackbox.seal import seal_session, verify_session
 
 DEFAULT_SESSIONS = Path.home() / ".dup-blackbox" / "sessions"
@@ -53,39 +52,33 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_event(args: argparse.Namespace) -> int:
+    from dup_blackbox.record import append_event
+
     journal = SessionJournal.open(Path(args.session))
-    payload = {}
-    if args.payload:
-        payload = json.loads(args.payload)
-    if args.digest_of:
-        payload["digest"] = digest_payload(json.loads(args.digest_of))
-    ev = journal.append(args.kind, payload)
-    return _out({"ok": True, "seq": ev.seq, "event_hash": ev.event_hash, "kind": ev.kind}, as_json=args.json)
+    payload = json.loads(args.payload) if args.payload else {}
+    digest_of = json.loads(args.digest_of) if args.digest_of else None
+    return _out(
+        append_event(journal, args.kind, payload=payload, digest_of=digest_of),
+        as_json=args.json,
+    )
 
 
 def cmd_tool(args: argparse.Namespace) -> int:
+    from dup_blackbox.record import record_tool
+
     journal = SessionJournal.open(Path(args.session))
-    call_id = args.call_id or f"c{journal.verify_chain()['events'] + 1}"
-    if args.phase == "call":
-        ev = journal.append(
-            "mcp.tools.call",
-            {
-                "call_id": call_id,
-                "name": args.name,
-                "arguments_digest": digest_safe_payload(json.loads(args.arguments or "{}")),
-            },
-        )
-    else:
-        ev = journal.append(
-            "mcp.tools.result",
-            {
-                "call_id": call_id,
-                "name": args.name,
-                "is_error": bool(args.is_error),
-                "result_digest": digest_safe_payload(json.loads(args.result or "{}")),
-            },
-        )
-    return _out({"ok": True, "seq": ev.seq, "call_id": call_id, "event_hash": ev.event_hash}, as_json=args.json)
+    return _out(
+        record_tool(
+            journal,
+            phase=args.phase,
+            name=args.name,
+            call_id=args.call_id or "",
+            arguments=args.arguments or "{}",
+            result=args.result or "{}",
+            is_error=bool(args.is_error),
+        ),
+        as_json=args.json,
+    )
 
 
 def _pack_after_seal(journal: SessionJournal, args: argparse.Namespace, data: dict) -> None:

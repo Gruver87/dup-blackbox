@@ -55,6 +55,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `index --html/--out`; MCP/console Index HTML; console Seal+Pack
 - ProofPack bridge HTML; pack `proofpack_bridge.html`; console Timeline/Watch filters
 - `redact` / MCP `blackbox_redact` / console Redact preview (no secret storage)
+- MCP `blackbox_event` / `blackbox_tool` + console Event/Tool (CLI parity)
 
 ## Next (optional, not scheduled)
 

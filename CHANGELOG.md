@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.44] - 2026-12-12
+
+Target release: v0.2.44
+
+- MCP `blackbox_event` / `blackbox_tool` + console Event/Tool (CLI parity).
+- Shared `record` helpers; tool digests stay redacted.
+
 ## [0.2.43] - 2026-12-12
 
 Target release: v0.2.43
