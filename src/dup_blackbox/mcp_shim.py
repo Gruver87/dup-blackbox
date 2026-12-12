@@ -196,9 +196,16 @@ def _stub_tools() -> list[dict[str, Any]]:
             "name": "blackbox_manifest",
             "description": (
                 "Compact inventory of the active session (files/chain/seal). "
-                "Inventory ≠ PASS / ≠ authentic."
+                "Inventory ≠ PASS / ≠ authentic. Optional html/out write."
             ),
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "html": {"type": "boolean"},
+                    "out": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
         },
         {
             "name": "blackbox_pack_verify",
@@ -479,8 +486,20 @@ def _handle_stub(recorder: Recorder, name: str, arguments: dict[str, Any] | None
             ),
         }
     if name == "blackbox_manifest":
-        from dup_blackbox.manifest import build_manifest
+        from pathlib import Path as _Path
 
+        from dup_blackbox.manifest import build_manifest, write_manifest
+
+        want_html = bool(args.get("html"))
+        out = str(args.get("out") or "").strip()
+        if want_html or out:
+            fmt = "html" if want_html or out.lower().endswith(".html") else "json"
+            dest = (
+                _Path(out)
+                if out
+                else recorder.journal.root / ("manifest.html" if fmt == "html" else "manifest.json")
+            )
+            return write_manifest(recorder.journal, dest, fmt=fmt)
         return build_manifest(recorder.journal)
     if name == "blackbox_pack_verify":
         from pathlib import Path as _Path

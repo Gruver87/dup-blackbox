@@ -32,6 +32,7 @@ Honesty first: nothing here is PASS / soak / authentic / mainnet-ready.
 - `diff --html` / `--out` ReplayDiff export
 - `sessions --html` / `--out` inventory export
 - `holes --html` / `--out` hole map export
+- `manifest --html` / `--out`; console Holes + Manifest HTML write
 
 ## Next (optional, not scheduled)
 

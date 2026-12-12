@@ -35,6 +35,13 @@ class TestManifest(unittest.TestCase):
             self.assertEqual(written.get("written"), str(out.resolve()))
             loaded = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(loaded["schema"], MANIFEST_SCHEMA)
+            html_path = root / "manifest.html"
+            html_written = write_manifest(j, html_path, fmt="html")
+            self.assertTrue(html_path.is_file())
+            text = html_path.read_text(encoding="utf-8")
+            self.assertIn("ready=false", text)
+            self.assertIn("not PASS", text)
+            self.assertEqual(html_written.get("format"), "html")
 
     def test_cli_and_mcp(self) -> None:
         self.assertIn("blackbox_manifest", [t["name"] for t in _stub_tools()])
@@ -47,6 +54,10 @@ class TestManifest(unittest.TestCase):
             self.assertTrue(out.get("ok"))
             self.assertFalse(out.get("ready"))
             self.assertEqual(out.get("schema"), MANIFEST_SCHEMA)
+            self.assertEqual(cli_main(["--json", "manifest", "--session", str(j.root), "--html"]), 0)
+            mcp_html = _handle_stub(Recorder(j), "blackbox_manifest", {"html": True})
+            self.assertFalse(mcp_html.get("ready"))
+            self.assertTrue(Path(mcp_html["written"]).is_file())
 
 
 if __name__ == "__main__":

@@ -13,10 +13,10 @@ from dup_blackbox.cassette import export_cassette
 from dup_blackbox.claims import assert_claim, evaluate_readiness
 from dup_blackbox.errors import BlackBoxError, ClaimError
 from dup_blackbox.notes import NoteError, append_note
-from dup_blackbox.holes import build_hole_map
+from dup_blackbox.holes import build_hole_map, write_holes
 from dup_blackbox.index import default_index_path, query_index, rebuild_index
 from dup_blackbox.journal import SessionJournal
-from dup_blackbox.manifest import build_manifest
+from dup_blackbox.manifest import build_manifest, write_manifest
 from dup_blackbox.pack import pack_session
 from dup_blackbox.report import write_report
 from dup_blackbox.seal import seal_session, verify_session
@@ -258,11 +258,29 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                 )
                 return
+            if parsed.path == "/api/holes":
+                fmt = str(body.get("format") or "html").lower()
+                if fmt == "json":
+                    dest = journal.root / "hole_map.json"
+                    self._json(200, write_holes(journal, dest, fmt="json"))
+                    return
+                dest = journal.root / "hole_map.html"
+                self._json(200, write_holes(journal, dest, fmt="html"))
+                return
             if parsed.path == "/api/pack":
                 dest = journal.root.parent / f"{journal.root.name}.bbpack.zip"
                 self._json(200, pack_session(journal, dest))
                 return
             if parsed.path == "/api/manifest":
+                fmt = str(body.get("format") or "").lower()
+                if fmt == "html":
+                    dest = journal.root / "manifest.html"
+                    self._json(200, write_manifest(journal, dest, fmt="html"))
+                    return
+                if fmt == "json":
+                    dest = journal.root / "manifest.json"
+                    self._json(200, write_manifest(journal, dest, fmt="json"))
+                    return
                 self._json(200, build_manifest(journal))
                 return
         except Exception as exc:  # noqa: BLE001

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.21] - 2026-12-12
+
+Target release: v0.2.21
+
+- `manifest --html` / `--out` — inventory HTML export; MCP write path; packs may include `manifest.html`.
+- Console `/api/holes` + **Holes** button; Manifest button writes HTML.
+
 ## [0.2.20] - 2026-12-12
 
 Target release: v0.2.20

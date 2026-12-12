@@ -231,11 +231,26 @@ def cmd_manifest(args: argparse.Namespace) -> int:
     from dup_blackbox.manifest import build_manifest, write_manifest
 
     journal = SessionJournal.open(Path(args.session))
-    if args.out:
-        data = write_manifest(journal, Path(args.out))
-    else:
-        data = build_manifest(journal)
-    if args.json or args.out:
+    fmt = "html" if bool(getattr(args, "html", False)) else "json"
+    if getattr(args, "out", "") or bool(getattr(args, "html", False)):
+        dest = (
+            Path(args.out)
+            if getattr(args, "out", "")
+            else Path(args.session) / ("manifest.html" if fmt == "html" else "manifest.json")
+        )
+        data = write_manifest(journal, dest, fmt=fmt)
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"ok: true  format: {data.get('format')}  written: {data.get('written')}  "
+                f"sealed: {data.get('sealed')}  ready=false"
+            )
+            print(data.get("honesty") or "")
+        return 0 if data.get("ok") else 1
+
+    data = build_manifest(journal)
+    if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
         sess = data.get("session") or {}
@@ -248,8 +263,6 @@ def cmd_manifest(args: argparse.Namespace) -> int:
                 print(f"  {f.get('name')}: {f.get('bytes')} B  {str(f.get('sha256') or '')[:16]}…")
             else:
                 print(f"  {f.get('name')}: absent")
-        if data.get("written"):
-            print(f"written: {data['written']}")
         print(data.get("honesty") or "")
     return 0 if data.get("ok") else 1
 
@@ -836,9 +849,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--session", required=True)
     s.set_defaults(func=cmd_verify)
 
-    s = sub.add_parser("manifest", help="Compact session inventory JSON (≠ PASS)")
+    s = sub.add_parser("manifest", help="Compact session inventory (≠ PASS)")
     s.add_argument("--session", required=True)
-    s.add_argument("--out", default="", help="Write manifest JSON to path")
+    s.add_argument("--html", action="store_true", help="Write manifest.html beside session")
+    s.add_argument("--out", default="", help="Write path (JSON default; with --html → HTML)")
     s.set_defaults(func=cmd_manifest)
 
     s = sub.add_parser("timeline", help="List/export events (optional --kind/--html/--out)")

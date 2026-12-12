@@ -67,6 +67,41 @@ class TestConsoleTimeline(unittest.TestCase):
                 httpd.shutdown()
                 httpd.server_close()
 
+    def test_api_holes_and_manifest_html(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sessions = root / "sessions"
+            sessions.mkdir()
+            j = SessionJournal.create(sessions, label="ui-holes")
+            append_note(j, "holes export")
+
+            Handler.sessions_root = sessions.resolve()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for path, key in (("/api/holes", "written"), ("/api/manifest", "written")):
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{port}{path}",
+                        data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        body = json.loads(resp.read().decode("utf-8"))
+                    self.assertFalse(body.get("ready"))
+                    written = Path(body[key])
+                    self.assertTrue(written.is_file())
+                    text = written.read_text(encoding="utf-8")
+                    self.assertIn("ready=false", text)
+                    self.assertIn("not PASS", text)
+            except urllib.error.URLError as exc:
+                self.fail(f"console holes/manifest request failed: {exc}")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
