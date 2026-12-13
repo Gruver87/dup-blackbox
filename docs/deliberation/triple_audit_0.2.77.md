@@ -10,7 +10,7 @@
 
 ## Disk
 
-pytest 122 passed. Console screenshots `docs/console/`. CSRF `X-BlackBox-Token`. `ready` always false **by contract**. Soak not run. Not tagged / not PyPI this turn until commit lands.
+pytest 122 passed. Console screenshots `docs/console/`. CSRF `X-BlackBox-Token`. `ready` always false **by contract**. Long run not done (not soak). Not tagged / not PyPI until this commit.
 
 ## Voices
 
@@ -32,11 +32,11 @@ ES/PT/DE chrome is partial (fallback EN). Honesty-of-UI, not a recorder P0.
 | ES/PT/DE incomplete | P1 copy | No for EN/RU |
 | No ruff in CI | P2 | No (CI is pytest) |
 | Uncommitted until this pack | release | Commit next; not a product defect |
-| Soak | — | **Not run** |
+| Long run | — | **not soak** |
 | Security audit | — | **Refuse** |
 
 **Critical needed?** **Нет** for the local pulpit.
 
 ### Refuse
 
-PASS, soak, full ES/PT/DE engine, security audit, “ready should become true”.
+Refuse: not PASS, not soak, full ES/PT/DE engine, security audit, “ready should become true”.
