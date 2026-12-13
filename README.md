@@ -21,7 +21,7 @@ observed** — never that a mission is ready.
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > `ready` is always **false** in machine output.
 
-Repo: https://github.com/Gruver87/dup-blackbox · **v0.2.75**
+Repo: https://github.com/Gruver87/dup-blackbox · **v0.2.76**
 
 Cinema (Presenter sibling): [**`media-dup-blackbox-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-blackbox-cinema) · trailer ≠ PASS.
 

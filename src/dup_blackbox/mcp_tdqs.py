@@ -65,36 +65,24 @@ PROP_DESCRIPTIONS: dict[str, str] = {
 # Descriptions MUST name siblings for the overlapping inventory cluster.
 TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     "blackbox_doctor": (
-        "Doctor inventory",
-        "Run BlackBox doctor inventory for the process/sessions root: chain health, "
-        "tool catalog presence, optional deep aggregates. Use when diagnosing the "
-        "recorder itself. When-not: use blackbox_health for cheap liveness only; "
-        "blackbox_readiness for always-false mission gaps; blackbox_manifest for one "
-        "session file inventory; blackbox_report for operator narrative. deep=true "
-        "scans more; html/out write inspection files. Doctor ok ≠ PASS / ≠ soak.",
+        "Doctor process inventory",
+        'Run BlackBox doctor inventory across the sessions root and recorder chain: tool-catalog presence, chain health, optional deep aggregates; returns {ok,...} plus optional html/out inspection files. Call when the MCP shim or roots look wrong. Not cheap liveness (use blackbox_health). Not always-false mission gaps (use blackbox_readiness). Not one-session file census (use blackbox_manifest). deep=true scans more; doctor ok ≠ PASS / ≠ soak.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_health": (
-        "Health liveness",
-        "Return process liveness plus shallow session/tool counts. Use for a quick "
-        "alive check before deeper work. When-not: blackbox_doctor --deep for "
-        "inventory; blackbox_readiness for human-review gaps; blackbox_verify for "
-        "digest integrity. Optional html/out. Health ≠ doctor / ≠ PASS.",
+        "Health liveness probe",
+        'Return process liveness with shallow session and tool counts as {ok,...} for a fast alive check before deeper work. Not full doctor inventory (use blackbox_doctor; deep=true for aggregates). Not human-review readiness refusal (use blackbox_readiness; machine ready stays false). Optional html/out. Health ok ≠ doctor / ≠ PASS / ≠ soak.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_holes": (
-        "Hole map",
-        "Build the hole map for the active recording session: what the journal still "
-        "cannot prove. Use after recording/seal to list residual gaps. When-not: "
-        "blackbox_gaps lists capture.gap events only; blackbox_readiness lists "
-        "always-false readiness reasons; blackbox_report is narrative summary. "
-        "Optional html/out. Hole map ≠ PASS / ≠ authentic.",
+        "Session hole map",
+        'Build the residual hole map for the active recording session — what journal bytes still cannot prove; returns {ok,...}. Use after recording or seal. Not capture.gap-only list (use blackbox_gaps). Not always-false readiness reasons (use blackbox_readiness). Not operator narrative brief (use blackbox_report). Optional html/out. Hole map ≠ PASS / ≠ authentic.',
         True,
         False,
         True,
@@ -102,31 +90,23 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_readiness": (
         "Readiness (always false)",
-        "Return readiness for the active session — machine ready is always false and "
-        "lists human-review gaps. Use to refuse green theatre. When-not: "
-        "blackbox_verify for digest match; blackbox_holes for residual attack surface; "
-        "blackbox_doctor for process inventory. Optional html/out. Never claims PASS.",
+        'Return readiness for the active session where machine ready is always false and human-review gaps are listed; {ok,...} refuses green theatre. Not digest integrity (use blackbox_verify; ok=true is digests only). Not residual attack surface map (use blackbox_holes). Not process inventory (use blackbox_doctor). Optional html/out. Never claims PASS or soak.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_claim": (
-        "Assert claim",
-        "Append claim.assert text to the active session. Refuses PASS/soak/authentic "
-        "vocabulary at the boundary. Use to record operator speech about observed "
-        "bytes. When-not: blackbox_note for tagged annotations; blackbox_claims to "
-        "list prior claims; blackbox_event for raw kinds. Claim ≠ verification.",
+        "Append claim.assert",
+        'Append claim.assert text to the active session journal; boundary refuses PASS/soak/authentic vocabulary; returns {ok,...}. Use to record operator speech about observed bytes. Not tagged annotations (use blackbox_note). Not listing prior claims (use blackbox_claims). Not arbitrary event kinds (use blackbox_event). Claim text ≠ verification.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_claims": (
-        "List claims",
-        "List/export claim.assert events (optional limit/html/out). Use to inventory "
-        "operator speech. When-not: blackbox_claim to append; blackbox_notes for "
-        "operator.note; blackbox_summary for shallow counts. Inventory ≠ PASS.",
+        "List claim.assert",
+        'List and export claim.assert events from the active session (optional limit/html/out); read-only {ok,...} inventory of operator speech. Not appending claims (use blackbox_claim). Not operator.note stream (use blackbox_notes). Not shallow census totals (use blackbox_summary). Listing ≠ PASS.',
         True,
         False,
         True,
@@ -134,88 +114,63 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_init": (
         "Init sibling session",
-        "Create a new recording session under the sessions root (label/agent optional). "
-        "Does not switch the active MCP recorder process. Use to open a sibling journal. "
-        "When-not: blackbox_close/seal on the active session; blackbox_cassette_import "
-        "to restore from cassette. Init ≠ PASS / ≠ auto-switch.",
+        'Create a new sibling recording session under the sessions root (label/agent optional metadata); returns {ok,...} with session path. Does not switch the active MCP recorder process. Not closing/sealing the active journal (use blackbox_close / blackbox_seal). Not restoring from cassette (use blackbox_cassette_import). Init ≠ PASS / ≠ auto-switch.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_seal": (
-        "Seal digests",
-        "Seal digests for the active session (writes seal artifacts; optional pack zip; "
-        "optional skip_proofpack). Use when finishing observation and needing verify. "
-        "When-not: blackbox_close without seal; blackbox_verify after seal; "
-        "blackbox_pack only after seal+verify; blackbox_proofpack for soft sibling. "
-        "Seal ≠ PASS / ≠ readiness.",
+        "Seal session digests",
+        'Seal digest artifacts for the active session (optional pack zip, skip_proofpack); writes seal files; returns {ok,...}. Call when finishing observation before verify/pack. Not close-only without seal intent (use blackbox_close). Not digest check alone (use blackbox_verify after seal). Not offline zip without live seal (use blackbox_pack after seal+verify). Seal ≠ PASS / ≠ readiness.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_close": (
-        "Close session",
-        "Append session.close on the active session. Optional seal=true (and pack / "
-        "skip_proofpack with seal). Use to mark the journal closed. When-not: "
-        "blackbox_seal alone if already closed; blackbox_init for a new sibling. "
-        "Close/seal ≠ PASS. pack without seal is refused by semantics.",
+        "Close active session",
+        'Append session.close on the active journal; optional seal=true with pack / skip_proofpack; returns {ok,...}. Use to mark the session closed. Not seal-only on an already-closed flow (use blackbox_seal). Not opening a blank sibling (use blackbox_init). Close/seal ≠ PASS. pack without seal refused by semantics.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_summary": (
-        "Summary counts",
-        "Shallow session inventory counts (events/notes/gaps/claims + seal presence). "
-        "Use for a one-screen census. When-not: blackbox_report for narrative; "
-        "blackbox_kinds for histogram; blackbox_manifest for file/chain inventory; "
-        "blackbox_exports for on-disk export index. Optional html/out. ≠ PASS.",
+        "Session summary counts",
+        'Return shallow session census counts (events, notes, gaps, claims, seal presence) as {ok,...}; optional html/out. One-screen inventory. Not narrative operator brief (use blackbox_report). Not event-kind histogram (use blackbox_kinds). Not files/chain manifest (use blackbox_manifest). Census ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_kinds": (
-        "Kind histogram",
-        "Event-kind histogram for the active session (optional limit/html/out). Use to "
-        "see which kinds dominate. When-not: blackbox_timeline for ordered events; "
-        "blackbox_summary for totals; blackbox_invoked for tool-name histogram. "
-        "Inventory only — not PASS.",
+        "Event-kind histogram",
+        'Return event-kind histogram for the active session (optional limit/html/out) as {ok,...}. Use to see which kinds dominate. Not ordered timeline export (use blackbox_timeline). Not totals-only census (use blackbox_summary). Not mcp.tools name histogram (use blackbox_invoked). Inventory only — not PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_recent": (
-        "Recent events",
-        "Last N journal events (optional kind/limit/html/out). Use for a short tail "
-        "window. When-not: blackbox_timeline for filtered ordered export; "
-        "blackbox_watch for finite backlog snapshot; blackbox_search for substring. "
-        "Observation window — not PASS.",
+        "Recent journal events",
+        'Return the last N journal events for the active session (optional kind/limit/html/out) as {ok,...}. Short tail window for quick scan. Not full filtered ordered export (use blackbox_timeline). Not finite backlog snapshot with since_seq (use blackbox_watch). Observation window — not PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_pairs": (
-        "Call/result pairs",
-        "Inventory mcp.tools.call/result pairs by call_id (optional html/out). "
-        "Unmatched/orphan rows flag capture gaps. When-not: blackbox_find for one "
-        "call_id; blackbox_dupes for reused ids; blackbox_latency for deltas; "
-        "blackbox_failures for is_error. Not PASS.",
+        "MCP call/result pairs",
+        'Inventory mcp.tools.call/result pairs by call_id (optional html/out); {ok,...} flags unmatched/orphan rows as capture gaps. Not single call_id lookup (use blackbox_find). Not reused-id anomaly list (use blackbox_dupes). Not call-to-result timing deltas (use blackbox_latency). Pair table ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_failures": (
-        "Failures inventory",
-        "Inventory tool is_error results and *.error kinds (optional limit/html/out). "
-        "Use to list observed faults. When-not: blackbox_pairs for pairing; "
-        "blackbox_holes for residual unprovables; blackbox_doctor for process health. "
-        "Observation of faults — not a grade / not PASS.",
+        "Tool failures inventory",
+        'Inventory tool is_error results and *.error event kinds (optional limit/html/out); returns {ok,...} listing observed faults. Not pairing health (use blackbox_pairs). Not residual unprovables map (use blackbox_holes). Not process/shim health (use blackbox_doctor). Fault inventory — not a grade / not PASS.',
         True,
         False,
         True,
@@ -223,9 +178,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_invoked": (
         "Invoked tools histogram",
-        "Histogram of observed mcp.tools.* names (optional limit/html/out). Use to see "
-        "what was called. When-not: blackbox_tools for the stub catalog; "
-        "blackbox_query for indexed rows; blackbox_kinds for event kinds. Not PASS.",
+        'Return histogram of observed mcp.tools.* names from the journal (optional limit/html/out) as {ok,...}. Use to see what was actually called. Not stub catalog declaration (use blackbox_tools). Not SQLite index filters (use blackbox_query). Not event-kind histogram (use blackbox_kinds). Observed traffic ≠ PASS.',
         True,
         False,
         True,
@@ -233,19 +186,15 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_tags": (
         "Note tags histogram",
-        "Histogram of operator.note tags (optional limit/html/out). Use for annotation "
-        "taxonomy. When-not: blackbox_notes to list notes; blackbox_note to append; "
-        "blackbox_claims for claim.assert. Annotation inventory — not PASS.",
+        'Return histogram of operator.note tags (optional limit/html/out) as {ok,...} for annotation taxonomy. Not listing note bodies (use blackbox_notes). Not appending notes (use blackbox_note). Not claim.assert speech (use blackbox_claims). Tag census — not PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_span": (
-        "Event time span",
-        "First→last event wall-clock span (optional html/out). Use for duration "
-        "inventory of the journal. When-not: blackbox_latency for call→result deltas; "
-        "blackbox_watch for live-ish snapshots. Observation only — not soak / not PASS.",
+        "Journal time span",
+        'Return first-to-last event wall-clock span for the active session (optional html/out) as {ok,...}. Duration inventory of the journal. Not per-call mcp.tools latency (use blackbox_latency). Not finite live-ish snapshot (use blackbox_watch). Observation only — not soak / not PASS.',
         True,
         False,
         True,
@@ -253,9 +202,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_find": (
         "Find by call_id",
-        "Lookup journal events by call_id and report pair_status (optional html/out). "
-        "Requires call_id. When-not: blackbox_pairs for full pair table; "
-        "blackbox_search for substring; blackbox_query for index filters. Not PASS.",
+        'Lookup journal events by call_id and report pair_status (call_id required; optional html/out); returns {ok,...}. Not full pair table (use blackbox_pairs). Not substring over kind+payload (use blackbox_search). Not indexed SQLite filters (use blackbox_query). Lookup ≠ PASS.',
         True,
         False,
         True,
@@ -263,40 +210,31 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_dupes": (
         "Duplicate call_ids",
-        "List reused call_ids (optional limit/html/out). Use to spot capture anomalies. "
-        "When-not: blackbox_pairs for unmatched/orphan; blackbox_find for one id. "
-        "Capture anomaly inventory — not PASS.",
+        'List reused call_ids in the active session (optional limit/html/out) as {ok,...}; capture anomaly inventory. Not unmatched/orphan pairing rows (use blackbox_pairs). Not single-id lookup (use blackbox_find). Duplicates list ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_latency": (
-        "Call→result latency",
-        "Call→result wall-clock deltas for paired call_ids (optional limit/html/out). "
-        "Use for timing inventory. When-not: blackbox_span for whole-session span; "
-        "blackbox_pairs for pairing without timing. Not soak / not PASS.",
+        "Call-to-result latency",
+        'Return call-to-result wall-clock deltas for paired call_ids (optional limit/html/out) as {ok,...}. Timing inventory for mcp.tools pairs. Not whole-session first-to-last span (use blackbox_span). Not pairing without timing (use blackbox_pairs). Latency report ≠ soak / ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_search": (
-        "Search kind+payload",
-        "Substring search over kind + payload JSON (requires non-empty query; optional "
-        "kind/limit/case_sensitive/html/out). When-not: blackbox_query for indexed "
-        "filters; blackbox_find for call_id; blackbox_timeline for ordered listing. "
-        "Empty query refused. On-demand — not PASS.",
+        "Search kind and payload",
+        'Substring-search kind plus payload JSON on the active journal (query required non-empty; optional kind/limit/case_sensitive/html/out); returns {ok,...}. Empty query refused. Not SQLite index filters (use blackbox_query). Not call_id lookup (use blackbox_find). Not ordered listing (use blackbox_timeline). On-demand search ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_exports": (
-        "Exports index",
-        "Scan on-disk inspection exports and write exports_index (no reseal). Optional "
-        "html/out. When-not: blackbox_manifest for session files; blackbox_seal to "
-        "create exports; blackbox_pack for zip. Exports index ≠ PASS.",
+        "Exports on-disk index",
+        'Scan on-disk inspection exports for the active session and write exports_index (no reseal); returns {ok,...}. Optional html/out. Not session files/chain manifest (use blackbox_manifest). Not creating seal exports (use blackbox_seal). Not offline zip (use blackbox_pack). Exports index ≠ PASS.',
         True,
         False,
         True,
@@ -304,10 +242,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_verify": (
         "Verify seal digests",
-        "Verify seal + chain digests for the active session. ok=true means digests "
-        "matched at verify time — not readiness. When-not: blackbox_pack_verify for "
-        "offline zip digests; blackbox_pack_list for manifest inventory without check; "
-        "blackbox_readiness for always-false gaps. Optional html/out.",
+        'Verify seal and chain digests for the active session; {ok,...} with ok=true means digests matched at verify time — not readiness. Not offline .bbpack digest check (use blackbox_pack_verify). Not manifest listing without digests (use blackbox_pack_list). Not always-false mission gaps (use blackbox_readiness). Optional html/out.',
         True,
         False,
         True,
@@ -315,9 +250,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_gap": (
         "Record capture.gap",
-        "Append capture.gap for an unobserved interval (reason required). Contradicts "
-        "continuity by design. When-not: blackbox_gaps to list gaps; blackbox_holes "
-        "for residual map; blackbox_event for other kinds. Never PASS.",
+        'Append capture.gap for an unobserved interval (reason required) on the active session; returns {ok,...}; contradicts continuity by design. Not listing gaps (use blackbox_gaps). Not broader residual hole map (use blackbox_holes). Not other event kinds (use blackbox_event). Never PASS.',
         False,
         False,
         False,
@@ -325,9 +258,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_gaps": (
         "List capture.gaps",
-        "List/export capture.gap events (optional limit/html/out). When-not: "
-        "blackbox_gap to append; blackbox_holes for broader hole map; "
-        "blackbox_failures for tool errors. Continuity contradicted — not PASS.",
+        'List and export capture.gap events (optional limit/html/out) as {ok,...}. Continuity contradictions on record. Not appending a gap (use blackbox_gap). Not full hole map (use blackbox_holes). Not tool is_error inventory (use blackbox_failures). Gap list ≠ PASS.',
         True,
         False,
         True,
@@ -335,19 +266,15 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_event": (
         "Append raw event",
-        "Append a raw journal event (kind required; optional payload/digest_of) on the "
-        "active session. When-not: blackbox_tool for mcp.tools call/result; "
-        "blackbox_note/claim/gap for typed operator events. Observation only — never PASS.",
+        'Append a raw journal event on the active session (kind required; optional payload/digest_of); returns {ok,...}. Not structured mcp.tools call/result (use blackbox_tool). Not typed operator.note (use blackbox_note). Not claim.assert or capture.gap helpers (use blackbox_claim / blackbox_gap). Observation append — never PASS.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_tool": (
-        "Record tool call/result",
-        "Record mcp.tools.call or mcp.tools.result with redacted digests (phase+name "
-        "required). When-not: blackbox_event for arbitrary kinds; blackbox_pairs to "
-        "inspect pairing afterward. Tool record ≠ PASS.",
+        "Record MCP tool phase",
+        'Record mcp.tools.call or mcp.tools.result with redacted digests (phase and name required); returns {ok,...}. Not arbitrary kinds (use blackbox_event). Not post-hoc pair inspection (use blackbox_pairs after recording). Tool record ≠ PASS.',
         False,
         False,
         False,
@@ -355,101 +282,71 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_index": (
         "SQLite index upsert",
-        "Upsert the active session into the SQLite query index (mode=upsert|rebuild). "
-        "Index ≠ seal. When-not: blackbox_query to read the index; blackbox_seal for "
-        "digests; blackbox_sessions for filesystem inventory. Optional html/out.",
+        'Upsert or rebuild the SQLite query index for the active session (mode=upsert|rebuild); returns {ok,...}; index ≠ seal. Not reading the index (use blackbox_query). Not digest seal (use blackbox_seal). Not filesystem session list (use blackbox_sessions). Optional html/out.',
         False,
         False,
         True,
         False,
     ),
     "blackbox_query": (
-        "Query index",
-        "Query indexed events by kind/tool/call_id/session_id (optional limit/html/out). "
-        "Re-verify JSONL for integrity when applicable. When-not: blackbox_search for "
-        "raw substring; blackbox_timeline for ordered journal; blackbox_index to refresh. "
-        "Query ≠ PASS.",
+        "Query SQLite index",
+        'Query indexed events by kind/tool/call_id/session_id (optional limit/html/out); returns {ok,...}; re-verifies JSONL when applicable. Not raw substring journal search (use blackbox_search). Not ordered JSONL export (use blackbox_timeline). Not refreshing index (use blackbox_index). Query ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_report": (
-        "Operator report",
-        "Build a narrative operator summary for the active session (counts, holes "
-        "pointers, optional html/out write). Use when a human needs a single "
-        "readable brief after recording. When-not: blackbox_summary for compact "
-        "census counts only; blackbox_manifest for files/chain inventory; "
-        "blackbox_holes for residual hole map; blackbox_readiness for always-false "
-        "mission gaps; blackbox_cassette for exportable replay. Report ≠ PASS / "
-        "≠ readiness / ≠ seal verify.",
+        "Operator narrative report",
+        'Build a narrative operator summary for the active session (counts, hole pointers; optional html/out); returns {ok,...}. Use when a human needs one readable brief. Not compact census only (use blackbox_summary). Not files/chain manifest (use blackbox_manifest). Not residual hole map detail (use blackbox_holes). Not always-false readiness (use blackbox_readiness). Not exportable replay cassette (use blackbox_cassette). Report ≠ PASS / ≠ readiness / ≠ seal verify.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_cassette": (
-        "Export cassette",
-        "Export an inspection cassette for the active session. JSON is importable; "
-        "HTML is inspection-only. When-not: blackbox_cassette_import to restore; "
-        "blackbox_pack for sealed zip; blackbox_timeline for event listing. "
-        "Cassette ≠ PASS / ≠ live replay.",
+        "Export inspection cassette",
+        'Export an inspection cassette for the active session; JSON importable, HTML inspection-only; returns {ok,...}. Not restoring into a new dir (use blackbox_cassette_import). Not sealed .bbpack zip (use blackbox_pack). Not raw event listing (use blackbox_timeline). Cassette ≠ PASS / ≠ live replay.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_cassette_import": (
-        "Import cassette",
-        "Import cassette.json into a new session dir (default sessions root). HTML "
-        "refused. When-not: blackbox_cassette to export; blackbox_unpack for .bbpack; "
-        "blackbox_init for empty sibling. Import ≠ live replay / ≠ PASS.",
+        "Import cassette.json",
+        'Import cassette.json into a new session directory (dest defaults to sessions root); HTML refused; returns {ok,...}. Not exporting cassette (use blackbox_cassette). Not extracting .bbpack (use blackbox_unpack). Not empty sibling init (use blackbox_init). Import ≠ live replay / ≠ PASS.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_diff": (
-        "ReplayDiff sessions",
-        "Structural ReplayDiff vs another session path (other_session required). "
-        "identical ≠ PASS. When-not: blackbox_verify for digests; blackbox_timeline "
-        "for one session. Optional html/out.",
+        "ReplayDiff two sessions",
+        'Run structural ReplayDiff against another session path (other_session required); returns {ok,...}; identical ≠ PASS. Not digest verify (use blackbox_verify). Not single-session timeline (use blackbox_timeline). Optional html/out.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_pack": (
-        "Pack sealed session",
-        "Zip the sealed active session into .bbpack.zip for offline inspection. "
-        "Requires prior seal+verify. When-not: blackbox_seal with pack=true; "
-        "blackbox_pack_verify to check digests; blackbox_pack_list to list without "
-        "verify; blackbox_unpack to extract. Pack ≠ PASS.",
+        "Pack sealed session zip",
+        'Zip the sealed active session into .bbpack.zip for offline inspection; requires prior seal+verify; returns {ok,...}. Not inline seal+pack on close (use blackbox_seal with pack=true). Not digest verify of zip (use blackbox_pack_verify). Not manifest-only list (use blackbox_pack_list). Pack ≠ PASS.',
         False,
         False,
         False,
         False,
     ),
     "blackbox_policy": (
-        "Resolve soft policy",
-        "Resolve soft MCP policy for this process: profile (default|strict|off) "
-        "and/or dup.blackbox.policy/1 file, optional rate_limit/rate_window/"
-        "deny_tools overlays. Returns the effective soft-refuse plan — inspection "
-        "only, never hard ban / never mutates the journal. Use before long runs to "
-        "confirm deny patterns. When-not: blackbox_lint for PASS/soak vocabulary; "
-        "blackbox_doctor for process inventory; runtime --policy/--deny-tool on the "
-        "shim for process start flags. Optional html/out. Policy ≠ PASS.",
+        "Resolve soft MCP policy",
+        'Resolve soft MCP policy for this process: profile default|strict|off and/or dup.blackbox.policy/1 file plus optional rate/deny overlays; returns {ok,...} effective soft-refuse plan — inspection only, never hard ban, never mutates journal. Not PASS/soak vocabulary lint (use blackbox_lint). Not process inventory (use blackbox_doctor). Optional html/out. Policy ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_manifest": (
-        "Session manifest",
-        "Compact inventory of the active session (files/chain/seal presence). "
-        "When-not: blackbox_exports for post-seal export index; blackbox_report for "
-        "narrative; blackbox_doctor for process-wide inventory. Optional html/out. "
-        "Inventory ≠ PASS / ≠ authentic.",
+        "Session file manifest",
+        'Return compact inventory of the active session (files, chain, seal presence) as {ok,...}; optional html/out. Not post-seal exports index (use blackbox_exports). Not narrative brief (use blackbox_report). Not process-wide doctor (use blackbox_doctor). Inventory ≠ PASS / ≠ authentic.',
         True,
         False,
         True,
@@ -457,30 +354,23 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_pack_verify": (
         "Verify pack digests",
-        "Verify a .bbpack.zip against pack_manifest digests (no unpack). ok=true means "
-        "listed digests matched — not PASS. When-not: blackbox_pack_list for inventory "
-        "without digests; blackbox_verify for live session seal; blackbox_unpack to "
-        "extract. Optional html/out.",
+        'Verify a .bbpack.zip against pack_manifest digests without unpack; {ok,...} ok=true means listed digests matched — not product PASS. Not manifest-only inventory (use blackbox_pack_list). Not live session seal verify (use blackbox_verify). Not extract (use blackbox_unpack). Optional html/out.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_pack_list": (
-        "List pack inventory",
-        "List pack_manifest inventory for a .bbpack.zip (no digest check). ok=true "
-        "means readable manifest — not verify. When-not: blackbox_pack_verify for "
-        "integrity; blackbox_unpack to extract. Optional html/out. Listing ≠ PASS.",
+        "List pack manifest",
+        'List pack_manifest inventory for a .bbpack.zip without digest check; {ok,...} readable manifest — not verify. Not digest integrity (use blackbox_pack_verify). Not extraction (use blackbox_unpack). Optional html/out. Listing ≠ PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_unpack": (
-        "Unpack bbpack",
-        "Extract a .bbpack.zip into a new session dir under dest (default sessions "
-        "root). Inspection only. When-not: blackbox_cassette_import for cassette.json; "
-        "blackbox_pack_verify before trust. Not live replay / not PASS.",
+        "Unpack .bbpack zip",
+        'Extract a .bbpack.zip into a new session dir under dest (default sessions root); returns {ok,...}; inspection only. Not cassette.json import (use blackbox_cassette_import). Not trust without prior verify (call blackbox_pack_verify first). Not live replay / not PASS.',
         False,
         False,
         False,
@@ -488,10 +378,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_note": (
         "Append operator.note",
-        "Append operator.note to the active session (text required; optional tag). "
-        "Refuses PASS/soak/authentic vocabulary. When-not: blackbox_claim for "
-        "claim.assert; blackbox_notes to list; blackbox_event for raw kinds. "
-        "Annotation ≠ PASS.",
+        'Append operator.note to the active session (text required; optional tag); refuses PASS/soak/authentic vocabulary; returns {ok,...}. Not claim.assert (use blackbox_claim). Not listing notes (use blackbox_notes). Not raw kinds (use blackbox_event). Annotation ≠ PASS.',
         False,
         False,
         False,
@@ -499,33 +386,23 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_notes": (
         "List operator.notes",
-        "List/export operator.note events from the active session (optional tag "
-        "filter, limit, html/out). Read-only annotation inventory — does not append. "
-        "Use to review what operators already wrote. When-not: blackbox_note to "
-        "append a new note; blackbox_tags for tag histogram only; blackbox_claims "
-        "for claim.assert speech; blackbox_recent for mixed last-N events. "
-        "Notes list ≠ PASS / ≠ verification.",
+        'List and export operator.note events from the active session (optional tag filter, limit, html/out); read-only {ok,...}. Not appending (use blackbox_note). Not tag histogram only (use blackbox_tags). Not claim.assert list (use blackbox_claims). Not mixed last-N tail (use blackbox_recent). Notes list ≠ PASS / ≠ verification.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_sessions": (
-        "List sessions",
-        "List/export local sessions under the sessions root (optional deep/status/"
-        "limit/html/out). When-not: blackbox_timeline for one session's events; "
-        "blackbox_doctor for process inventory; blackbox_init to create. "
-        "Inventory only — not PASS.",
+        "List local sessions",
+        'List and export local sessions under the sessions root (optional deep/status/limit/html/out) as {ok,...}. Filesystem inventory. Not one session events (use blackbox_timeline). Not shim doctor (use blackbox_doctor). Not creating sibling (use blackbox_init). Inventory only — not PASS.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_timeline": (
-        "Session timeline",
-        "List/export active-session events (kind/limit/since_seq; optional html/out). "
-        "When-not: blackbox_recent for last-N only; blackbox_watch for finite "
-        "backlog snapshot; blackbox_search for substring. Timeline ≠ PASS.",
+        "Session event timeline",
+        'List and export active-session events in order (kind/limit/since_seq; optional html/out); returns {ok,...}. Not last-N-only tail (use blackbox_recent). Not finite watch snapshot (use blackbox_watch). Not substring search (use blackbox_search). Timeline ≠ PASS.',
         True,
         False,
         True,
@@ -533,34 +410,23 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_lint": (
         "Honesty vocabulary lint",
-        "Honesty vocabulary lint (bans PASS/soak theatre) over text and/or paths. "
-        "ok=true means no banned phrases — not product PASS. When-not: "
-        "blackbox_claim/note which refuse at append; blackbox_redact for secret "
-        "preview. Optional html/out.",
+        'Run honesty vocabulary lint banning PASS/soak theatre over text and/or paths; {ok,...} ok=true means no banned phrases — not product PASS. Not append-time refusal (use blackbox_claim / blackbox_note). Not secret redaction preview (use blackbox_redact). Optional html/out.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_tools": (
-        "List stub catalog",
-        "List/export the stable BlackBox MCP stub tool catalog "
-        "(dup.blackbox.tools/1) — the declared tool surface, not what was called. "
-        "Optional html/out write. Use when documenting or diffing the stub API. "
-        "When-not: blackbox_invoked for observed mcp.tools.* name histogram from "
-        "the journal; blackbox_doctor for process/sessions inventory; "
-        "blackbox_kinds for event-kind histogram. Catalog listing ≠ PASS / "
-        "≠ observed traffic.",
+        "List stub tool catalog",
+        'List and export the stable BlackBox MCP stub tool catalog (dup.blackbox.tools/1) — declared surface, not observed calls; optional html/out; returns {ok,...}. Use when documenting the stub API. Not observed mcp.tools histogram (use blackbox_invoked). Not process doctor (use blackbox_doctor). Not event-kind histogram (use blackbox_kinds). Catalog ≠ PASS / ≠ observed traffic.',
         True,
         False,
         True,
         False,
     ),
     "blackbox_prune": (
-        "Prune plan (dry-run)",
-        "Dry-run prune plan for the sessions root (dup.blackbox.prune/1). MCP never "
-        "deletes — confirm/apply refused. When-not: filesystem ops outside MCP; "
-        "blackbox_sessions to list. Optional html/out. Prune ≠ PASS.",
+        "Prune plan dry-run",
+        'Build dry-run prune plan for the sessions root (dup.blackbox.prune/1); MCP never deletes — confirm apply refused; returns {ok,...}. Not filesystem delete outside MCP. Not session list (use blackbox_sessions). Optional html/out. Prune plan ≠ PASS.',
         True,
         False,
         True,
@@ -568,10 +434,7 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_watch": (
         "Finite watch snapshot",
-        "Finite watch snapshot of the active session (--once backlog). Optional "
-        "kind/since_seq/max_events; optional html/out. Live infinite tail not "
-        "supported over MCP. When-not: blackbox_timeline for full filtered list; "
-        "blackbox_recent for last-N. Watch ≠ PASS.",
+        'Return a finite watch snapshot of the active session (--once backlog; optional kind/since_seq/max_events/html/out) as {ok,...}; infinite live tail unsupported over MCP. Not full filtered timeline (use blackbox_timeline). Not last-N-only (use blackbox_recent). Watch ≠ PASS.',
         True,
         False,
         True,
@@ -579,23 +442,15 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_proofpack": (
         "Soft ProofPack sibling",
-        "Optional sibling ProofPack seal of events.jsonl (requires blackbox seal + "
-        "proofpack on PATH). Soft refuse if missing. Optional dry_run; optional "
-        "html/out. When-not: blackbox_seal/verify for BlackBox digests; never merges "
-        "MCP catalogs. Sibling ≠ PASS.",
+        'Optionally run sibling ProofPack seal of events.jsonl (requires BlackBox seal + proofpack on PATH); soft refuse if missing; optional dry_run/html/out; returns {ok,...}. Not BlackBox digests alone (use blackbox_seal / blackbox_verify). Never merges MCP catalogs. Sibling ≠ PASS.',
         False,
         False,
         False,
         True,
     ),
     "blackbox_redact": (
-        "Redact preview",
-        "Preview secret-key redaction and digest for a JSON payload or text without "
-        "storing the original secrets. Provide payload (object) or text (JSON string); "
-        "optional html/out write. Use to check redaction before committing trails. "
-        "When-not: blackbox_tool (records a redacted call/result); blackbox_lint for "
-        "PASS/soak vocabulary bans; blackbox_policy for soft deny/rate plans. "
-        "Preview ≠ PASS / ≠ persisted redact log of secrets.",
+        "Redact preview digest",
+        'Preview secret-key redaction and digest for JSON payload or text without storing originals; optional html/out; returns {ok,...}. Use before committing trails. Not recording redacted mcp.tools (use blackbox_tool). Not PASS/soak lint (use blackbox_lint). Not soft deny policy (use blackbox_policy). Preview ≠ PASS / ≠ persisted secrets log.',
         True,
         False,
         True,

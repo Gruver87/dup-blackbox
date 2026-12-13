@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.76] - 2026-12-13
+
+Target release: v0.2.76
+
+- **MCP TDQS** — Presenter-style rewrite of all `TOOL_SPECS` descriptions in
+  `mcp_tdqs.py` (front-loaded verb+scope, explicit sibling routing, `{ok,...}`
+  return shape). Glama hygiene / docs only — behavior unchanged. Not PASS / not soak.
+
 ## [0.2.75] - 2026-12-13
 
 Target release: v0.2.75
