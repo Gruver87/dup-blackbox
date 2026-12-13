@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/Gruver87/dup-blackbox">
-    <img src="docs/media/card-dup-blackbox.png" alt="dup-blackbox — Local MCP Flight Recorder" width="880" />
+    <img src="https://raw.githubusercontent.com/Gruver87/Gruver87/main/assets/card-dup-blackbox.png" alt="dup-blackbox — Local MCP Flight Recorder" width="880" />
   </a>
 </p>
 
@@ -13,6 +13,8 @@
 [![PyPI](https://img.shields.io/pypi/v/dup-blackbox.svg)](https://pypi.org/project/dup-blackbox/)
 [![DUP BlackBox MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/score.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
 [![DUP BlackBox MCP server – card on Glama](https://glama.ai/mcp/servers/Gruver87/dup-blackbox/badges/card.svg)](https://glama.ai/mcp/servers/Gruver87/dup-blackbox)
+[![DUP BlackBox MCP on mcprush](https://mcprush.com/badge/dup-blackbox-mcp/score.svg)](https://mcprush.com/to/dup-blackbox-mcp?ref=badge)
+[![DUP BlackBox — listed on Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-gruver87-dup-blackbox?utm_source=badge)
 
 **DUP BlackBox** is a local flight recorder for multi-MCP agent runs: hash-chained
 events, seal, hole map, and replay timeline. A green chain means **these bytes were
