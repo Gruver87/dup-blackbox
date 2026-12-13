@@ -12,6 +12,10 @@ Honesty Console kit (same pulpit approach as Faultline — not PASS / not soak):
 - Scratch map (`~/.dup-blackbox`) — never `D:\DUP_Projects`.
 - How-to: `docs/CONSOLE.md`.
 
+Tagged at `e2bd21b`, published to PyPI (`dup-blackbox==0.2.77`) via OIDC Trusted
+Publishing on `publish.yml` (run `49160503057`). CI tip green earlier (`49159575805`).
+Not PASS / not soak.
+
 ## [0.2.76] - 2026-12-13
 
 Target release: v0.2.76
