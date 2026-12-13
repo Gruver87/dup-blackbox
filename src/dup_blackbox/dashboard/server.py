@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import secrets
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -71,10 +73,88 @@ from dup_blackbox.tools_catalog import write_tools_catalog
 from dup_blackbox.watch import write_watch_snapshot
 
 STATIC = Path(__file__).resolve().parent / "static"
+_TOKEN = secrets.token_urlsafe(24)
+
+
+def blackbox_home() -> Path:
+    return Path.home() / ".dup-blackbox"
+
+
+def scratch_map(*, sessions_root: Path) -> dict:
+    """Where session journals live. Not PASS. Never wipes DUP_Projects."""
+    root = sessions_root.resolve()
+    home = blackbox_home()
+    return {
+        "ok": True,
+        "ready": False,
+        "sessions_root": str(root),
+        "sessions_root_exists": root.is_dir(),
+        "blackbox_home": str(home),
+        "note": "Scratch map — journals under ~/.dup-blackbox. Not DUP_Projects. Not PASS.",
+    }
+
+
+def browse_folder(initial: str = "") -> dict:
+    """Native folder dialog so the console can show a real filesystem path."""
+    start = (initial or "").strip().replace("'", "")
+    start_line = ""
+    if start and Path(start).is_dir():
+        start_line = f"$d.SelectedPath = '{start}'; "
+    script = (
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "$owner = New-Object System.Windows.Forms.Form; "
+        "$owner.TopMost = $true; "
+        "$owner.ShowInTaskbar = $false; "
+        "$owner.WindowState = 'Minimized'; "
+        "$owner.Show(); "
+        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        "$d.Description = 'BlackBox — sessions folder'; "
+        "$d.ShowNewFolderButton = $false; "
+        + start_line
+        + "$r = $d.ShowDialog($owner); "
+        "$owner.Dispose(); "
+        "if ($r -eq [System.Windows.Forms.DialogResult]::OK) "
+        "{ [Console]::Out.Write($d.SelectedPath) }"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-STA", "-Command", script],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "error": str(exc), "ready": False}
+    chosen = (proc.stdout or "").strip()
+    if not chosen:
+        return {"ok": False, "cancelled": True, "error": "cancelled", "ready": False}
+    path = Path(chosen).expanduser()
+    try:
+        path = path.resolve()
+    except OSError as exc:
+        return {"ok": False, "error": str(exc), "ready": False}
+    if not path.is_dir():
+        return {"ok": False, "error": f"not a directory: {path}", "ready": False}
+    return {
+        "ok": True,
+        "path": str(path),
+        "ready": False,
+        "note": "Folder chosen — not PASS.",
+    }
+
+
+def loopback_host_header(value: str) -> bool:
+    raw = (value or "").strip().lower()
+    if not raw or raw.startswith("["):
+        return False
+    host = raw.split(":")[0] if raw.count(":") == 1 else raw
+    return host in {"127.0.0.1", "localhost", "::1"}
 
 
 class Handler(BaseHTTPRequestHandler):
     sessions_root: Path = Path.home() / ".dup-blackbox" / "sessions"
+    token: str = _TOKEN
 
     def log_message(self, fmt: str, *args) -> None:  # noqa: A003
         return
@@ -103,14 +183,34 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _guard(self) -> bool:
+        if not loopback_host_header(self.headers.get("Host") or ""):
+            self._json(403, {"ok": False, "error": "localhost only", "ready": False})
+            return False
+        return True
+
     def do_GET(self) -> None:  # noqa: N802
+        if not self._guard():
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         if path in ("/", "/index.html"):
-            self._file(STATIC / "index.html")
+            html = (STATIC / "index.html").read_text(encoding="utf-8")
+            html = html.replace("__BLACKBOX_TOKEN__", self.token)
+            html = html.replace("__BLACKBOX_VERSION__", __version__)
+            data = html.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
             return
         if path == "/api/health":
             self._json(200, run_health(sessions_root=self.sessions_root))
+            return
+        if path == "/api/scratch":
+            self._json(200, scratch_map(sessions_root=self.sessions_root))
             return
         if path == "/api/sessions":
             qs = parse_qs(parsed.query)
@@ -153,15 +253,31 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._guard():
+            return
+        token = self.headers.get("X-BlackBox-Token") or ""
+        if token != self.token:
+            self._json(403, {"ok": False, "error": "bad token", "ready": False})
+            return
         parsed = urlparse(self.path)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
         try:
             body = json.loads(raw.decode("utf-8") or "{}")
         except json.JSONDecodeError:
-            self._json(400, {"ok": False, "error": "invalid JSON"})
+            self._json(400, {"ok": False, "error": "invalid JSON", "ready": False})
             return
         try:
+            if parsed.path == "/api/browse":
+                chosen = browse_folder(str(body.get("path") or self.sessions_root))
+                if chosen.get("ok"):
+                    Handler.sessions_root = Path(str(chosen["path"]))
+                    Handler.sessions_root.mkdir(parents=True, exist_ok=True)
+                    health = run_health(sessions_root=Handler.sessions_root)
+                    chosen["health"] = health
+                    chosen["scratch"] = scratch_map(sessions_root=Handler.sessions_root)
+                self._json(200, chosen)
+                return
             if parsed.path == "/api/index":
                 data = rebuild_index(self.sessions_root)
                 fmt = str(body.get("format") or "").lower()
@@ -1078,6 +1194,7 @@ def serve(*, host: str = "127.0.0.1", port: int = 8765, sessions_root: Path | No
         raise SystemExit("console binds loopback only (fail-closed)")
     Handler.sessions_root = (sessions_root or (Path.home() / ".dup-blackbox" / "sessions")).resolve()
     Handler.sessions_root.mkdir(parents=True, exist_ok=True)
+    Handler.token = secrets.token_urlsafe(24)
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"DUP BlackBox console v{__version__} → http://{host}:{port}/")
     print(f"sessions: {Handler.sessions_root}")

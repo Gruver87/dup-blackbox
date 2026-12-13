@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.77] - 2026-12-13
+
+Target release: v0.2.77
+
+Honesty Console kit (same pulpit approach as Faultline — not PASS / not soak):
+
+- Visible sessions path + **Open…** native folder dialog (browser cannot supply `D:\`).
+- Chrome: RU/EN/ES/PT/DE, dark/light/system, regular/compact, world clocks.
+- Loopback `Host` + CSRF `X-BlackBox-Token` on POST.
+- Scratch map (`~/.dup-blackbox`) — never `D:\DUP_Projects`.
+- How-to: `docs/CONSOLE.md`.
+
 ## [0.2.76] - 2026-12-13
 
 Target release: v0.2.76

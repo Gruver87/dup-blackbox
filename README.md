@@ -23,7 +23,7 @@ observed** — never that a mission is ready.
 > Not PASS. Not soak. Not authentic. Not C2PA.  
 > `ready` is always **false** in machine output.
 
-Repo: https://github.com/Gruver87/dup-blackbox · **v0.2.76**
+Repo: https://github.com/Gruver87/dup-blackbox · **v0.2.77**
 
 Cinema (Presenter sibling): [**`media-dup-blackbox-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-blackbox-cinema) · trailer ≠ PASS.
 
@@ -92,6 +92,12 @@ Wheel install is distribution only — see [`docs/PYPI.md`](docs/PYPI.md) /
 | ProofPack sibling | `blackbox proofpack` | soft dep after seal — two products, no merge |
 | Release tool | `release-honesty` + tag `v*` | OIDC digest bind for wheel/sdist only |
 | Console | `blackbox ui` | loopback http://127.0.0.1:8765/ |
+
+Honesty Console (localhost). Checked = observed integrity, **not PASS**. `ready` is always false.
+
+| Русский | English |
+|---------|---------|
+| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
 
 Stable MCP surface: **49** tools — `blackbox tools` (or `--html`) for the live list.
 

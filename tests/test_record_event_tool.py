@@ -122,7 +122,7 @@ class TestRecordEventTool(unittest.TestCase):
                     data=json.dumps(
                         {"path": str(j.root), "kind": "operator.ui", "payload": {"k": 1}}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_e, timeout=5) as resp:
@@ -140,7 +140,7 @@ class TestRecordEventTool(unittest.TestCase):
                             "arguments": {"ok": True},
                         }
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_t, timeout=5) as resp:
@@ -153,7 +153,7 @@ class TestRecordEventTool(unittest.TestCase):
                     data=json.dumps(
                         {"path": str(j.root), "phase": "nope", "name": "x"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:

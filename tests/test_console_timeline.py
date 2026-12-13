@@ -34,7 +34,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/timeline",
                     data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -59,7 +59,7 @@ class TestConsoleTimeline(unittest.TestCase):
                             "limit": 5,
                         }
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_json, timeout=5) as resp:
@@ -95,7 +95,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/index",
                     data=json.dumps({"format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -134,7 +134,7 @@ class TestConsoleTimeline(unittest.TestCase):
                             "format": "html",
                         }
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -169,7 +169,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/tools",
                     data=json.dumps({"format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -208,7 +208,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/seal",
                     data=json.dumps({"path": str(j.root), "pack": True}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -242,7 +242,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_p = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/policy",
                     data=json.dumps({"profile": "strict", "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_p, timeout=5) as resp:
@@ -255,7 +255,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_l = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/lint",
                     data=json.dumps({"format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_l, timeout=5) as resp:
@@ -267,7 +267,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_pp = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/proofpack",
                     data=json.dumps({"path": str(j.root), "dry_run": True}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:
@@ -301,7 +301,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/watch",
                     data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -355,7 +355,7 @@ class TestConsoleTimeline(unittest.TestCase):
                     data=json.dumps(
                         {"tool": "demo.echo", "limit": 20, "format": "html"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -389,7 +389,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_i = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/init",
                     data=json.dumps({"label": "a", "agent": "test"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_i, timeout=5) as resp:
@@ -402,7 +402,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_i2 = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/init",
                     data=json.dumps({"label": "b"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_i2, timeout=5) as resp:
@@ -416,7 +416,7 @@ class TestConsoleTimeline(unittest.TestCase):
                     data=json.dumps(
                         {"path": str(left), "other": str(right), "format": "html"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_d, timeout=5) as resp:
@@ -433,7 +433,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 bad = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/diff",
                     data=json.dumps({"path": str(left), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:
@@ -471,7 +471,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/cassette-import",
                     data=json.dumps({"cassette": str(cass)}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -484,7 +484,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 bad = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/cassette-import",
                     data=json.dumps({"cassette": str(html)}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:
@@ -524,7 +524,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_v = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/pack-verify",
                     data=json.dumps({"pack": str(zpath), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_v, timeout=5) as resp:
@@ -536,7 +536,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_l = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/pack-list",
                     data=json.dumps({"pack": str(zpath), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_l, timeout=5) as resp:
@@ -550,7 +550,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_u = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/unpack",
                     data=json.dumps({"pack": str(zpath)}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_u, timeout=5) as resp:
@@ -584,7 +584,7 @@ class TestConsoleTimeline(unittest.TestCase):
                     data=json.dumps(
                         {"path": str(j.root), "seal": True, "pack": True}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -601,7 +601,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 bad = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/close",
                     data=json.dumps({"path": str(j2.root), "pack": True}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:
@@ -640,7 +640,7 @@ class TestConsoleTimeline(unittest.TestCase):
                     data=json.dumps(
                         {"older_than_days": 1, "format": "html"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -657,7 +657,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 bad = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/prune",
                     data=json.dumps({"confirm": True}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 try:
@@ -691,7 +691,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/sessions",
                     data=json.dumps({"deep": True, "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -727,7 +727,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/doctor",
                     data=json.dumps({"deep": True, "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -743,7 +743,7 @@ class TestConsoleTimeline(unittest.TestCase):
                 req_c = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/cassette",
                     data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_c, timeout=5) as resp:
@@ -775,7 +775,7 @@ class TestConsoleTimeline(unittest.TestCase):
                     req = urllib.request.Request(
                         f"http://127.0.0.1:{port}{path}",
                         data=json.dumps({"path": str(j.root), "format": "html"}).encode("utf-8"),
-                        headers={"Content-Type": "application/json"},
+                        headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                         method="POST",
                     )
                     with urllib.request.urlopen(req, timeout=5) as resp:

@@ -3,7 +3,7 @@
   "name": "io.github.Gruver87/dup-blackbox",
   "title": "DUP BlackBox",
   "description": "Local MCP flight recorder (hash chain, seal, hole map, pack). ready=false. Not PASS. DUP Labs.",
-  "version": "0.2.76",
+  "version": "0.2.77",
   "repository": {
     "url": "https://github.com/Gruver87/dup-blackbox",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "dup-blackbox",
-      "version": "0.2.76",
+      "version": "0.2.77",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

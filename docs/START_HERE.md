@@ -52,6 +52,8 @@ blackbox ui
 # http://127.0.0.1:8765/
 ```
 
+How-to: [`docs/CONSOLE.md`](CONSOLE.md) (Open path, RU/EN/ES/PT/DE, theme, clocks).
+
 ## Honesty
 
 - Seal / verify / hole map **≠ PASS** / **≠ soak** / **≠ authentic**

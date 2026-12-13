@@ -4,11 +4,26 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="google" content="notranslate" />
-  <title>DUP BlackBox — console</title>
+  <title>DUP BlackBox — console __BLACKBOX_VERSION__</title>
+  <meta name="dup-blackbox-token" content="__BLACKBOX_TOKEN__" />
+  <meta name="color-scheme" content="dark light" />
   <style>
     :root {
       --bg:#0e141b; --panel:#18212b; --text:#e7eef6; --muted:#8b9bb0;
       --accent:#3d9cf0; --checked:#67e8f9; --danger:#f07178; --warn:#f0b429; --line:#2c3a4a;
+      --input:#101820; --btn:#243140;
+    }
+    html[data-theme="light"] {
+      --bg:#f3efe6; --panel:#fffdf8; --text:#1b1d22; --muted:#5c5860;
+      --accent:#1565c0; --checked:#0d7a4a; --danger:#c42348; --warn:#8a6200; --line:#d8d2c6;
+      --input:#fff; --btn:#e7e1d4;
+    }
+    @media (prefers-color-scheme: light) {
+      html[data-theme="system"] {
+        --bg:#f3efe6; --panel:#fffdf8; --text:#1b1d22; --muted:#5c5860;
+        --accent:#1565c0; --checked:#0d7a4a; --danger:#c42348; --warn:#8a6200; --line:#d8d2c6;
+        --input:#fff; --btn:#e7e1d4;
+      }
     }
     * { box-sizing: border-box; }
     body {
@@ -16,6 +31,16 @@
       background: radial-gradient(900px 420px at 8% -10%, #1a3050 0%, var(--bg) 55%);
       min-height:100vh;
     }
+    html[data-theme="light"] body, html[data-theme="system"] body {
+      background: var(--bg);
+    }
+    html[data-density="compact"] body { font-size: 14px; }
+    .seg { display:inline-flex; gap:2px; border:1px solid var(--line); border-radius:8px; padding:2px; }
+    .seg button { padding:.3rem .5rem; font-size:.75rem; font-weight:700; background:transparent; color:var(--muted); }
+    .seg button.on { background:var(--accent); color:#041018; }
+    html[data-theme="light"] .seg button.on { color:#fff; }
+    .clocks { font-size:.75rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .path-read { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; color:var(--accent); word-break:break-all; }
     header { padding:1rem 1.5rem 0.5rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
     h1 { margin:0; font-size:1.35rem; }
     .sub { color:var(--muted); font-size:0.9rem; margin-top:0.25rem; }
@@ -24,7 +49,7 @@
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1rem; }
     button {
       border:0; border-radius:8px; padding:0.45rem 0.8rem; font:inherit; cursor:pointer;
-      background:#243140; color:var(--text);
+      background:var(--btn); color:var(--text);
     }
     button.selected {
       background:#5eead4 !important; color:#042f2e !important; font-weight:700 !important;
@@ -67,7 +92,7 @@
     .help ol { margin:0.4rem 0 0 1.1rem; padding:0; }
     .row { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin:0.5rem 0; }
     input[type=text] {
-      flex:1; min-width:180px; background:#101820; border:1px solid var(--line); color:var(--text);
+      flex:1; min-width:180px; background:var(--input); border:1px solid var(--line); color:var(--text);
       border-radius:8px; padding:0.45rem 0.6rem; font:inherit;
     }
     #toast {
@@ -86,10 +111,23 @@
       <div class="sub" data-i18n="subtitle">Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false</div>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <span id="clocks" class="clocks"></span>
       <span id="healthPill" class="pill">…</span>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" id="langEn" onclick="setLang('en')">EN</button>
-        <button type="button" id="langRu" onclick="setLang('ru')">RU</button>
+      <div class="seg lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="ru" onclick="setLang('ru')">RU</button>
+        <button type="button" data-lang="en" onclick="setLang('en')">EN</button>
+        <button type="button" data-lang="es" onclick="setLang('es')">ES</button>
+        <button type="button" data-lang="pt" onclick="setLang('pt')">PT</button>
+        <button type="button" data-lang="de" onclick="setLang('de')">DE</button>
+      </div>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-set="dark" data-i18n="th_dark">Dark</button>
+        <button type="button" data-theme-set="light" data-i18n="th_light">Light</button>
+        <button type="button" data-theme-set="system" data-i18n="th_sys">System</button>
+      </div>
+      <div class="seg" role="group" aria-label="Density">
+        <button type="button" data-den="regular" data-i18n="den_reg">Regular</button>
+        <button type="button" data-den="compact" data-i18n="den_cmp">Compact</button>
       </div>
       <button type="button" id="btnHelp" onclick="toggleHelp()" data-i18n="btn_help">Help</button>
     </div>
@@ -162,6 +200,11 @@
   <main>
     <section class="panel">
       <div class="sub" style="margin-bottom:0.5rem;" data-i18n="sessions">Sessions</div>
+      <div class="row">
+        <button type="button" id="btnOpen" data-i18n="btn_open">Open…</button>
+        <span class="path-read" id="sessionsPath">…</span>
+      </div>
+      <div class="sub" id="scratchLine"></div>
       <div class="row">
         <input id="sessionsStatus" type="text" data-i18n-placeholder="ph_status" placeholder="status filter (recording|sealed|…)" />
         <input id="policyProfile" type="text" data-i18n-placeholder="ph_policy" placeholder="policy profile (default|strict|off)" value="default" />
@@ -286,12 +329,22 @@
   </main>
   <script>
   let current = null;
+  const TOKEN = document.querySelector('meta[name="dup-blackbox-token"]').content;
+  const LANGS = ["en", "ru", "es", "pt", "de"];
+  const PREF = "dup.blackbox.console.prefs";
   let lang = localStorage.getItem("dup.blackbox.console.lang") ||
     ((navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en");
+  let theme = "dark";
+  let density = "regular";
+  function apiHeaders() {
+    return { "Content-Type": "application/json", "X-BlackBox-Token": TOKEN };
+  }
   const I18N = {
     en: {
       subtitle: "Local flight recorder · hole map ≠ PASS · seal ≠ authentic · ready always false",
-      btn_help: "Help", grp_session: "Session", grp_view: "Look", grp_service: "Service",
+      btn_help: "Help", btn_open: "Open…", th_dark: "Dark", th_light: "Light", th_sys: "System",
+      den_reg: "Regular", den_cmp: "Compact",
+      grp_session: "Session", grp_view: "Look", grp_service: "Service",
       btn_refresh: "Refresh", btn_init: "Init", btn_sessions: "Sessions", btn_close: "Close",
       btn_delete: "Delete",
       delete_confirm: "Delete this session from disk forever? This cannot be undone.",
@@ -351,7 +404,9 @@
     },
     ru: {
       subtitle: "Местный борт-самописец · карта дыр ≠ PASS · печать ≠ подлинность · ready всегда false",
-      btn_help: "Справка", grp_session: "Сессия", grp_view: "Смотреть", grp_service: "Сервис",
+      btn_help: "Справка", btn_open: "Открыть…", th_dark: "Тёмная", th_light: "Светлая", th_sys: "Система",
+      den_reg: "Обычная", den_cmp: "Компакт",
+      grp_session: "Сессия", grp_view: "Смотреть", grp_service: "Сервис",
       btn_refresh: "Обновить", btn_init: "Инициация", btn_sessions: "Сессии", btn_close: "Закрыть",
       btn_delete: "Удалить",
       delete_confirm: "Удалить эту сессию с диска навсегда? Отменить нельзя.",
@@ -408,7 +463,16 @@
       ph_search: "поисковый запрос (вид+payload ≠ PASS)",
       ph_diff: "путь другой сессии для ReplayDiff",
       ph_tl_kind: "фильтр вида", ph_tl_since: "since_seq", ph_tl_limit: "limit / max_events"
-    }
+    },
+    es: { subtitle: "Registrador local · mapa de huecos ≠ PASS · sello ≠ auténtico · ready siempre false",
+      btn_help: "Ayuda", btn_open: "Abrir…", th_dark: "Oscuro", th_light: "Claro", th_sys: "Sistema",
+      den_reg: "Normal", den_cmp: "Compacto", grp_session: "Sesión", grp_view: "Ver", grp_service: "Servicio" },
+    pt: { subtitle: "Gravador local · mapa de buracos ≠ PASS · selo ≠ autêntico · ready sempre false",
+      btn_help: "Ajuda", btn_open: "Abrir…", th_dark: "Escuro", th_light: "Claro", th_sys: "Sistema",
+      den_reg: "Normal", den_cmp: "Compacto", grp_session: "Sessão", grp_view: "Ver", grp_service: "Serviço" },
+    de: { subtitle: "Lokaler Flugschreiber · Lochkarte ≠ PASS · Siegel ≠ authentisch · ready immer false",
+      btn_help: "Hilfe", btn_open: "Öffnen…", th_dark: "Dunkel", th_light: "Hell", th_sys: "System",
+      den_reg: "Normal", den_cmp: "Kompakt", grp_session: "Sitzung", grp_view: "Ansicht", grp_service: "Dienst" }
   };
   function t(key) {
     const pack = I18N[lang] || I18N.en;
@@ -425,8 +489,18 @@
       const key = el.getAttribute("data-i18n-placeholder");
       if (key) el.setAttribute("placeholder", t(key));
     });
-    document.getElementById("langEn").className = lang === "en" ? "active-lang" : "";
-    document.getElementById("langRu").className = lang === "ru" ? "active-lang" : "";
+    document.querySelectorAll("[data-lang]").forEach((b) => {
+      b.classList.toggle("on", b.getAttribute("data-lang") === lang);
+      b.classList.toggle("active-lang", b.getAttribute("data-lang") === lang);
+    });
+    document.querySelectorAll("[data-theme-set]").forEach((b) => {
+      b.classList.toggle("on", b.getAttribute("data-theme-set") === theme);
+    });
+    document.querySelectorAll("[data-den]").forEach((b) => {
+      b.classList.toggle("on", b.getAttribute("data-den") === density);
+    });
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-density", density);
     if (!current) {
       const hasSessions = document.querySelectorAll("#sessionList li[data-path]").length > 0;
       setBanner(hasSessions ? "banner_pick" : "banner_empty", !hasSessions);
@@ -435,10 +509,41 @@
     }
   }
   function setLang(next) {
-    lang = next === "ru" ? "ru" : "en";
-    localStorage.setItem("dup.blackbox.console.lang", lang);
+    lang = LANGS.includes(next) ? next : "en";
+    savePrefs();
     applyLang();
     refreshSessions();
+  }
+  function savePrefs() {
+    localStorage.setItem(PREF, JSON.stringify({ lang, theme, density }));
+    localStorage.setItem("dup.blackbox.console.lang", lang);
+  }
+  function tickClocks() {
+    const el = document.getElementById("clocks");
+    if (!el) return;
+    const now = new Date();
+    const fmt = (tz) => now.toLocaleTimeString("en-GB", { hour12: false, timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    el.textContent = "LOC " + fmt(Intl.DateTimeFormat().resolvedOptions().timeZone) +
+      " · UTC " + fmt("UTC") + " · NY " + fmt("America/New_York") + " · LON " + fmt("Europe/London");
+  }
+  async function doBrowse() {
+    const r = await fetch("/api/browse", {
+      method: "POST",
+      headers: apiHeaders(),
+      body: JSON.stringify({ path: document.getElementById("sessionsPath").textContent || "" })
+    });
+    const d = await r.json();
+    if (d.cancelled) { toast(lang === "ru" ? "открытие отменено" : "cancelled"); return; }
+    if (!d.ok) { toast(d.error || "browse fail"); return; }
+    paintRoot(d.path, d.scratch);
+    await refreshSessions();
+    await refreshHealth();
+  }
+  function paintRoot(path, scratch) {
+    const p = document.getElementById("sessionsPath");
+    if (p && path) p.textContent = path;
+    const s = document.getElementById("scratchLine");
+    if (s) s.textContent = (scratch && scratch.note) ? scratch.note : ("sessions: " + (path || ""));
   }
   function toggleHelp() {
     document.getElementById("helpPanel").classList.toggle("open");
@@ -451,7 +556,7 @@
   const ACTION_BTNS = ["btnSeal","btnSealPack","btnVerify","btnClose","btnDelete","btnCloseSeal","btnCloseSealPack","btnCassette","btnClaim","btnClaims","btnNote","btnNotes","btnGap","btnGaps","btnEvent","btnTool","btnReport","btnTimeline","btnWatch","btnHoles","btnReady","btnPack","btnProofpack","btnManifest","btnDiff","btnSummary","btnKinds","btnRecent","btnPairs","btnFailures","btnInvoked","btnTags","btnSpan","btnFind","btnDupes","btnLatency","btnSearch","btnExports"];
   function markLastButton(b) {
     if (!b || b.disabled) return;
-    if (b.id === "langEn" || b.id === "langRu") return;
+    if (b.getAttribute("data-lang") || b.getAttribute("data-theme-set") || b.getAttribute("data-den")) return;
     document.querySelectorAll("button.selected").forEach(x => x.classList.remove("selected"));
     b.classList.add("selected");
   }
@@ -491,6 +596,7 @@
       p.textContent = "console · v" + d.version + " · sessions=" + (d.sessions||0) + " · not PASS";
       const vl = document.getElementById("verLabel");
       if (vl) vl.textContent = "v" + d.version;
+      if (d.sessions_root) paintRoot(d.sessions_root, null);
     } catch (e) {
       document.getElementById("healthPill").className = "pill err";
       document.getElementById("healthPill").textContent = "offline";
@@ -579,7 +685,7 @@
     try {
       const r = await fetch("/api/session-delete", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify({ path: current, confirm: true })
       });
       const d = await r.json();
@@ -609,7 +715,7 @@
     try {
       const r = await fetch(path, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify(Object.assign({ path: current }, extra || {}))
       });
       const d = await r.json();
@@ -632,7 +738,7 @@
       );
       const r = await fetch("/api/seal", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify(body)
       });
       const d = await r.json();
@@ -678,7 +784,7 @@
       if (body.seal) body.skip_proofpack = _skipProofpack();
       const r = await fetch("/api/close", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify(body)
       });
       const d = await r.json();
@@ -806,7 +912,7 @@
     try {
       const r = await fetch("/api/find", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify({ path: current, call_id: callId, format: "html" })
       });
       const d = await r.json();
@@ -833,7 +939,7 @@
     try {
       const r = await fetch("/api/search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify({ path: current, query: query, kind: kind, format: "html" })
       });
       const d = await r.json();
@@ -894,7 +1000,7 @@
     const agent = (document.getElementById("initAgent").value || "console").trim() || "console";
     const r = await fetch("/api/init", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ label: label, agent: agent })
     });
     const d = await r.json();
@@ -910,7 +1016,7 @@
     const status = document.getElementById("sessionsStatus").value || "";
     const r = await fetch("/api/sessions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ deep: true, format: "html", status: status })
     });
     const d = await r.json();
@@ -924,7 +1030,7 @@
     if (!Number.isFinite(older) || older < 0) older = 30;
     const r = await fetch("/api/prune", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ older_than_days: older, format: "html" })
     });
     const d = await r.json();
@@ -938,7 +1044,7 @@
     const deep = !!(deepEl && deepEl.checked);
     const r = await fetch("/api/doctor", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ deep: deep, format: "html" })
     });
     const d = await r.json();
@@ -952,7 +1058,7 @@
     const profile = (document.getElementById("policyProfile").value || "default").trim() || "default";
     const r = await fetch("/api/policy", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ profile: profile, format: "html" })
     });
     const d = await r.json();
@@ -963,7 +1069,7 @@
   async function doHealth() {
     const r = await fetch("/api/health", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ format: "html" })
     });
     const d = await r.json();
@@ -975,7 +1081,7 @@
   async function doLint() {
     const r = await fetch("/api/lint", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ format: "html" })
     });
     const d = await r.json();
@@ -986,7 +1092,7 @@
   async function doTools() {
     const r = await fetch("/api/tools", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ format: "html" })
     });
     const d = await r.json();
@@ -999,7 +1105,7 @@
       || '{"api_key":"sk-example","ok":true}';
     const r = await fetch("/api/redact", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ text: text, format: "html" })
     });
     const d = await r.json();
@@ -1013,7 +1119,7 @@
     try {
       const r = await fetch("/api/proofpack", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders(),
         body: JSON.stringify({ path: current, dry_run: true, format: "html" })
       });
       const d = await r.json();
@@ -1026,7 +1132,7 @@
   async function doIndex() {
     const r = await fetch("/api/index", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ format: "html" })
     });
     const d = await r.json();
@@ -1038,7 +1144,7 @@
     const pack = document.getElementById("packPath").value || "";
     const r = await fetch("/api/pack-verify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ pack: pack, format: "html" })
     });
     const d = await r.json();
@@ -1050,7 +1156,7 @@
     const pack = document.getElementById("packPath").value || "";
     const r = await fetch("/api/pack-list", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ pack: pack, format: "html" })
     });
     const d = await r.json();
@@ -1062,7 +1168,7 @@
     const pack = document.getElementById("packPath").value || "";
     const r = await fetch("/api/unpack", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ pack: pack })
     });
     const d = await r.json();
@@ -1075,7 +1181,7 @@
     const cassette = document.getElementById("cassettePath").value || "";
     const r = await fetch("/api/cassette-import", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ cassette: cassette })
     });
     const d = await r.json();
@@ -1087,7 +1193,7 @@
   async function doQuery() {
     const r = await fetch("/api/query", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({
         tool: document.getElementById("qTool").value || "",
         kind: document.getElementById("qKind").value || "",
@@ -1108,6 +1214,21 @@
     if (d.ok) toast("query html · written=" + (d.written || "?") + " · ready=false");
   }
 
+  try {
+    const p0 = JSON.parse(localStorage.getItem(PREF) || "{}");
+    if (LANGS.includes(p0.lang)) lang = p0.lang;
+    theme = ["dark", "light", "system"].includes(p0.theme) ? p0.theme : "dark";
+    density = p0.density === "compact" ? "compact" : "regular";
+  } catch (e) {}
+  document.querySelectorAll("[data-theme-set]").forEach((b) => {
+    b.onclick = () => { theme = b.getAttribute("data-theme-set"); savePrefs(); applyLang(); };
+  });
+  document.querySelectorAll("[data-den]").forEach((b) => {
+    b.onclick = () => { density = b.getAttribute("data-den"); savePrefs(); applyLang(); };
+  });
+  document.getElementById("btnOpen").onclick = doBrowse;
+  tickClocks();
+  setInterval(tickClocks, 1000);
   applyLang();
   refreshHealth();
   refreshSessions();

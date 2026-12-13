@@ -69,7 +69,7 @@ class TestHealth(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/health",
                     data=json.dumps({"format": "html"}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
@@ -83,7 +83,7 @@ class TestHealth(unittest.TestCase):
                     data=json.dumps(
                         {"path": str(j.root), "text": "tagged", "tag": "console"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_n, timeout=5) as resp:
@@ -96,7 +96,7 @@ class TestHealth(unittest.TestCase):
                     data=json.dumps(
                         {"deep": True, "format": "html", "status": "recording"}
                     ).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-BlackBox-Token": Handler.token},
                     method="POST",
                 )
                 with urllib.request.urlopen(req_s, timeout=5) as resp:
