@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.75] - 2026-12-13
+
+Target release: v0.2.75
+
+- **MCP TDQS polish** — longer when/when-not + sibling routing for weaker tools
+  (`blackbox_tools`, `blackbox_notes`, `blackbox_redact`, `blackbox_report`,
+  `blackbox_policy`). Glama TDQS hygiene only — behavior unchanged. Not PASS / not soak.
+
 ## [0.2.74] - 2026-12-13
 
 Target release: v0.2.74

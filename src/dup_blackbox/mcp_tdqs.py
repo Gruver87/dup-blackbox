@@ -376,10 +376,13 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_report": (
         "Operator report",
-        "Operator summary for the active session (optional html/out). When-not: "
-        "blackbox_summary for counts; blackbox_manifest for files/chain; "
-        "blackbox_holes for residual map; blackbox_readiness for always-false. "
-        "Not PASS / not readiness.",
+        "Build a narrative operator summary for the active session (counts, holes "
+        "pointers, optional html/out write). Use when a human needs a single "
+        "readable brief after recording. When-not: blackbox_summary for compact "
+        "census counts only; blackbox_manifest for files/chain inventory; "
+        "blackbox_holes for residual hole map; blackbox_readiness for always-false "
+        "mission gaps; blackbox_cassette for exportable replay. Report ≠ PASS / "
+        "≠ readiness / ≠ seal verify.",
         True,
         False,
         True,
@@ -429,10 +432,13 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_policy": (
         "Resolve soft policy",
-        "Resolve soft MCP policy profile and/or policy file (dup.blackbox.policy/1). "
-        "Inspection only — soft refuse, never hard ban. When-not: runtime "
-        "--policy/--deny-tool on the shim; blackbox_lint for vocabulary. Optional "
-        "html/out. Policy ≠ PASS.",
+        "Resolve soft MCP policy for this process: profile (default|strict|off) "
+        "and/or dup.blackbox.policy/1 file, optional rate_limit/rate_window/"
+        "deny_tools overlays. Returns the effective soft-refuse plan — inspection "
+        "only, never hard ban / never mutates the journal. Use before long runs to "
+        "confirm deny patterns. When-not: blackbox_lint for PASS/soak vocabulary; "
+        "blackbox_doctor for process inventory; runtime --policy/--deny-tool on the "
+        "shim for process start flags. Optional html/out. Policy ≠ PASS.",
         True,
         False,
         True,
@@ -493,9 +499,12 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_notes": (
         "List operator.notes",
-        "List/export operator.note events (optional limit/html/out). When-not: "
-        "blackbox_note to append; blackbox_tags for tag histogram; blackbox_claims "
-        "for claims. Annotation inventory — not PASS.",
+        "List/export operator.note events from the active session (optional tag "
+        "filter, limit, html/out). Read-only annotation inventory — does not append. "
+        "Use to review what operators already wrote. When-not: blackbox_note to "
+        "append a new note; blackbox_tags for tag histogram only; blackbox_claims "
+        "for claim.assert speech; blackbox_recent for mixed last-N events. "
+        "Notes list ≠ PASS / ≠ verification.",
         True,
         False,
         True,
@@ -535,9 +544,13 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_tools": (
         "List stub catalog",
-        "List/export the stable MCP stub tool catalog (dup.blackbox.tools/1). "
-        "When-not: blackbox_invoked for observed tool-name histogram; "
-        "blackbox_doctor for process inventory. Listing tools ≠ PASS. Optional html/out.",
+        "List/export the stable BlackBox MCP stub tool catalog "
+        "(dup.blackbox.tools/1) — the declared tool surface, not what was called. "
+        "Optional html/out write. Use when documenting or diffing the stub API. "
+        "When-not: blackbox_invoked for observed mcp.tools.* name histogram from "
+        "the journal; blackbox_doctor for process/sessions inventory; "
+        "blackbox_kinds for event-kind histogram. Catalog listing ≠ PASS / "
+        "≠ observed traffic.",
         True,
         False,
         True,
@@ -577,9 +590,12 @@ TOOL_SPECS: dict[str, tuple[str, str, bool, bool, bool, bool]] = {
     ),
     "blackbox_redact": (
         "Redact preview",
-        "Preview secret-key redaction + digest for a JSON object/text. Does not store "
-        "original secrets. When-not: blackbox_tool which redacts on record; "
-        "blackbox_lint for vocabulary. Optional html/out. Preview ≠ PASS.",
+        "Preview secret-key redaction and digest for a JSON payload or text without "
+        "storing the original secrets. Provide payload (object) or text (JSON string); "
+        "optional html/out write. Use to check redaction before committing trails. "
+        "When-not: blackbox_tool (records a redacted call/result); blackbox_lint for "
+        "PASS/soak vocabulary bans; blackbox_policy for soft deny/rate plans. "
+        "Preview ≠ PASS / ≠ persisted redact log of secrets.",
         True,
         False,
         True,
@@ -600,7 +616,13 @@ SIBLING_ROUTING: dict[str, tuple[str, ...]] = {
     "blackbox_seal": ("blackbox_close", "blackbox_verify", "blackbox_pack"),
     "blackbox_close": ("blackbox_seal", "blackbox_init"),
     "blackbox_summary": ("blackbox_report", "blackbox_kinds", "blackbox_manifest"),
-    "blackbox_report": ("blackbox_summary", "blackbox_manifest", "blackbox_holes"),
+    "blackbox_report": (
+        "blackbox_summary",
+        "blackbox_manifest",
+        "blackbox_holes",
+        "blackbox_readiness",
+        "blackbox_cassette",
+    ),
     "blackbox_manifest": ("blackbox_exports", "blackbox_report", "blackbox_doctor"),
     "blackbox_timeline": ("blackbox_recent", "blackbox_watch", "blackbox_search"),
     "blackbox_recent": ("blackbox_timeline", "blackbox_watch"),
@@ -609,10 +631,13 @@ SIBLING_ROUTING: dict[str, tuple[str, ...]] = {
     "blackbox_search": ("blackbox_query", "blackbox_find", "blackbox_timeline"),
     "blackbox_find": ("blackbox_pairs", "blackbox_search"),
     "blackbox_pairs": ("blackbox_find", "blackbox_dupes", "blackbox_latency"),
-    "blackbox_tools": ("blackbox_invoked", "blackbox_doctor"),
+    "blackbox_tools": ("blackbox_invoked", "blackbox_doctor", "blackbox_kinds"),
     "blackbox_invoked": ("blackbox_tools", "blackbox_query"),
     "blackbox_claim": ("blackbox_note", "blackbox_claims"),
     "blackbox_note": ("blackbox_claim", "blackbox_notes"),
+    "blackbox_notes": ("blackbox_note", "blackbox_tags", "blackbox_claims", "blackbox_recent"),
+    "blackbox_policy": ("blackbox_lint", "blackbox_doctor"),
+    "blackbox_redact": ("blackbox_tool", "blackbox_lint", "blackbox_policy"),
     "blackbox_gap": ("blackbox_gaps", "blackbox_holes"),
     "blackbox_gaps": ("blackbox_gap", "blackbox_holes"),
     "blackbox_cassette": ("blackbox_cassette_import", "blackbox_pack"),
