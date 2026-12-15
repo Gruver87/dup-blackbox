@@ -40,7 +40,11 @@ blackbox verify --session <path>
 
 Консоль (localhost): `blackbox ui` → http://127.0.0.1:8765/
 
-Новичкам: [`docs/START_HERE.md`](docs/START_HERE.md).
+| Русский | English |
+|---------|---------|
+| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
+
+Новичкам: [`docs/START_HERE.md`](docs/START_HERE.md) · UI: [`docs/CONSOLE.md`](docs/CONSOLE.md).
 
 ## MCP (Cursor / Claude)
 
