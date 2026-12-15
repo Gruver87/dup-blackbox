@@ -13,6 +13,13 @@
 
 **Локальный flight recorder для MCP/agent-сессий: hash-цепь событий, seal, карта дыр и pack для офлайн-проверки. Без облака — журнал на диске.**
 
+### Cinema (Presenter)
+
+[![Watch BlackBox cinema EN](https://raw.githubusercontent.com/Gruver87/dup-presenter/main/docs/media/dup-blackbox-cinema-en-thumb.jpg)](https://github.com/Gruver87/dup-presenter/releases/download/media-dup-blackbox-cinema/dup-blackbox-cinema-en.mp4)
+
+Flagship trailer (EN, 1080p) — [`dup-presenter`](https://github.com/Gruver87/dup-presenter) · [**`media-dup-blackbox-cinema`**](https://github.com/Gruver87/dup-presenter/releases/tag/media-dup-blackbox-cinema).  
+**Honesty:** trailer ≠ PASS ≠ soak ≠ authentic.
+
 ## Что делает
 
 - Пишет append-only журнал вызовов инструментов (`mcp.tools.call` / `result`).
