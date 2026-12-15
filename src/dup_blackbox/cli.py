@@ -531,7 +531,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"version: {data.get('version')}")
     print(f"default_sessions: {data.get('default_sessions')}")
     print(f"tools: {data.get('tools')}")
-    print(f"ready: false")
+    print("ready: false")
     if data.get("deep"):
         d = data["deep"]
         print(

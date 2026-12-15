@@ -22,7 +22,7 @@ class TestSessionsList(unittest.TestCase):
             append_note(a, "checkpoint")
             a.append("session.close", {"reason": "t"})
             seal_session(a)
-            b = SessionJournal.create(root, label="b")
+            SessionJournal.create(root, label="b")
             data = list_sessions(root, deep=True)
             self.assertFalse(data["ready"])
             self.assertEqual(data.get("schema"), "dup.blackbox.sessions/1")
