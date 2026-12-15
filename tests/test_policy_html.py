@@ -45,7 +45,7 @@ class TestPolicyHtml(unittest.TestCase):
                 )
             buf = io.StringIO()
             with mock.patch("sys.stdin", io.StringIO("".join(reqs))), redirect_stdout(buf):
-                serve_stub(rec, limiter=lim)
+                serve_stub(rec, limiter=lim, profile="full")
             kinds = [e.kind for e in j.iter_events()]
             self.assertIn("policy.refuse", kinds)
             self.assertIn("refuse: soft rate-limit", buf.getvalue())

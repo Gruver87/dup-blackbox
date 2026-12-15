@@ -2,16 +2,21 @@
   "mcpServers": {
     "dup-blackbox": {
       "command": "dup-blackbox-mcp",
-      "args": ["--policy", "default"],
+      "args": ["--profile", "core", "--policy", "default"],
       "env": {}
     },
     "dup-blackbox-uvx": {
       "command": "uvx",
-      "args": ["--from", "dup-blackbox", "dup-blackbox-mcp", "--policy", "default"],
+      "args": ["--from", "dup-blackbox", "dup-blackbox-mcp", "--profile", "core", "--policy", "default"],
+      "env": {}
+    },
+    "dup-blackbox-full": {
+      "command": "dup-blackbox-mcp",
+      "args": ["--profile", "full", "--policy", "default"],
       "env": {}
     }
   },
+  "_comment_profile": "Default core = 7 tools (init/tool/close/seal/holes/verify/pack). Use dup-blackbox-full for the full stub catalog.",
   "_comment_policy_file": "Optional: args [\"--policy-file\", \"/abs/path/policy.strict.yaml\"] — soft refuse only.",
-  "_comment_uvx": "Prefer dup-blackbox-uvx when the package is not installed on PATH.",
-  "_honesty": "Example Cursor MCP entry only. Inventory/recording ≠ PASS / ≠ soak. Do not merge sibling MCP catalogs into this server."
+  "_comment_uvx": "Prefer dup-blackbox-uvx when the package is not installed on PATH."
 }

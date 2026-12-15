@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.78] - 2026-12-15
+
+Target release: v0.2.78
+
+Product README + MCP core surface:
+
+- Default `--profile core` exposes **7** tools: `blackbox_init`, `blackbox_tool`,
+  `blackbox_close`, `blackbox_seal`, `blackbox_holes`, `blackbox_verify`, `blackbox_pack`.
+- `--profile full` keeps the full stub catalog (~49); full-only `tools/call` returns
+  `isError` with an explicit restart hint (no silent no-op).
+- `dup-blackbox-mcp --selftest` checks core list + holes + profile gate.
+- README rewritten as a product page (install / quickstart / MCP / CLI); honesty detail
+  moved to [`docs/MCP.md`](docs/MCP.md) / CLI map.
+
 ## [0.2.77] - 2026-12-13
 
 Target release: v0.2.77

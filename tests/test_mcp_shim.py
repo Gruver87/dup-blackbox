@@ -73,7 +73,7 @@ class TestMcpShim(unittest.TestCase):
             ]
             buf = io.StringIO()
             with mock.patch("sys.stdin", io.StringIO("".join(reqs))), redirect_stdout(buf):
-                serve_stub(rec)
+                serve_stub(rec, profile="core")
             v = verify_session(j)
             self.assertTrue(v["ok"])
             self.assertFalse(v["ready"])
@@ -95,7 +95,7 @@ class TestMcpShim(unittest.TestCase):
             ]
             buf = io.StringIO()
             with mock.patch("sys.stdin", io.StringIO("".join(reqs))), redirect_stdout(buf):
-                serve_stub(rec)
+                serve_stub(rec, profile="full")
             kinds = [e.kind for e in j.iter_events()]
             self.assertIn("mcp.tools.call", kinds)
             self.assertIn("mcp.tools.result", kinds)
@@ -140,7 +140,7 @@ class TestMcpShim(unittest.TestCase):
             with mock.patch("sys.stdin", io.StringIO(seal_req + claim_req)), redirect_stdout(
                 buf
             ):
-                code = serve_stub(rec)
+                code = serve_stub(rec, profile="full")
             self.assertEqual(code, 0)
             out = buf.getvalue()
             self.assertIn('"id": 2', out)

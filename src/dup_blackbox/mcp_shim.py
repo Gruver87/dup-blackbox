@@ -1,7 +1,10 @@
 """Minimal MCP stdio shim that records tools/call into a BlackBox session.
 
 Does not merge sibling MCP servers. Proxies JSON-RPC lines to an upstream command
-when --upstream is set; otherwise serves the full BlackBox MCP tool surface (recorder).
+when --upstream is set; otherwise serves the BlackBox MCP tool surface (recorder).
+
+Default --profile core lists 7 happy-path tools; --profile full lists the full catalog.
+Handlers for all tools remain; full-only names refuse with isError under core.
 """
 
 from __future__ import annotations
@@ -23,6 +26,22 @@ from dup_blackbox.redact import digest_safe_payload
 
 SERVER_INFO = {"name": "dup-blackbox-mcp", "version": __version__}
 
+# Default agent surface: core (7). Full catalog via --profile full.
+# Counts locked by tests/test_mcp_profile.py — do not pad for Glama metrics.
+CORE_TOOL_NAMES: frozenset[str] = frozenset(
+    {
+        "blackbox_init",
+        "blackbox_tool",
+        "blackbox_close",
+        "blackbox_seal",
+        "blackbox_holes",
+        "blackbox_verify",
+        "blackbox_pack",
+    }
+)
+
+_PROFILE: str = "core"
+
 
 def _write(msg: dict[str, Any]) -> None:
     sys.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")
@@ -40,10 +59,61 @@ class Recorder:
 
 
 def _stub_tools() -> list[dict[str, Any]]:
-    """MCP tools/list payload with TDQS enrichment (long desc, annotations, param prose)."""
+    """Full enriched catalog (hygiene / tests / --profile full)."""
     from dup_blackbox.mcp_tdqs import enrich_tools
 
     return enrich_tools(_stub_tools_raw())
+
+
+def _stub_tools_full() -> list[dict[str, Any]]:
+    """Alias for the full enriched catalog."""
+    return _stub_tools()
+
+
+def _tools_for_session(profile: str | None = None) -> list[dict[str, Any]]:
+    """tools/list payload for the active (or given) profile."""
+    tools = _stub_tools()
+    active = _PROFILE if profile is None else profile
+    if active == "full":
+        return tools
+    return [t for t in tools if t["name"] in CORE_TOOL_NAMES]
+
+
+def _all_tool_names() -> frozenset[str]:
+    return frozenset(t["name"] for t in _stub_tools_raw())
+
+
+def _active_tool_names(profile: str | None = None) -> frozenset[str]:
+    active = _PROFILE if profile is None else profile
+    if active == "full":
+        return _all_tool_names()
+    return CORE_TOOL_NAMES
+
+
+def _profile_gate_error(name: str, profile: str | None = None) -> dict[str, Any] | None:
+    """Refuse hidden tools explicitly (no silent no-op). Unknown names stay unknown."""
+    active = _PROFILE if profile is None else profile
+    allowed = _active_tool_names(active)
+    if name in allowed:
+        return None
+    all_names = _all_tool_names()
+    if name in all_names:
+        return {
+            "ok": False,
+            "error": (
+                f"tool '{name}' is available only with --profile full "
+                f"(current profile={active}). Restart dup-blackbox-mcp with "
+                f"--profile full, or call a core tool. Core has {len(CORE_TOOL_NAMES)} "
+                f"tools; full has {len(all_names)}."
+            ),
+            "ready": False,
+            "profile": active,
+        }
+    return {
+        "ok": False,
+        "error": f"unknown tool '{name}'",
+        "ready": False,
+    }
 
 
 def _stub_tools_raw() -> list[dict[str, Any]]:
@@ -2044,7 +2114,9 @@ def serve_stub(
     recorder: Recorder,
     limiter: RateLimiter | None = None,
     deny: ToolDenyList | None = None,
+    profile: str | None = None,
 ) -> int:
+    active_profile = _PROFILE if profile is None else profile
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -2073,7 +2145,13 @@ def serve_stub(
         if method == "notifications/initialized" or str(method).startswith("notifications/"):
             continue
         if method == "tools/list":
-            _write({"jsonrpc": "2.0", "id": req_id, "result": {"tools": _stub_tools()}})
+            _write(
+                {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {"tools": _tools_for_session(profile=active_profile)},
+                }
+            )
             continue
         if method == "tools/call":
             name = str(params.get("name") or "")
@@ -2105,6 +2183,24 @@ def serve_stub(
                         policy=decision,
                     )
                     continue
+            gated = _profile_gate_error(name, profile=active_profile)
+            if gated is not None:
+                _write(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(gated, ensure_ascii=False, indent=2),
+                                }
+                            ],
+                            "isError": True,
+                        },
+                    }
+                )
+                continue
             if sealed and name == "blackbox_seal":
                 data = {"ok": False, "error": "refuse: session already sealed", "ready": False}
                 _write(
@@ -2316,11 +2412,128 @@ def serve_upstream(
     return int(proc.returncode or 0)
 
 
+def selftest() -> int:
+    """initialize → tools/list (7 core) → blackbox_holes without Cursor."""
+    import io
+    import tempfile
+    from contextlib import redirect_stdout
+
+    global _PROFILE
+    _PROFILE = "core"
+    expected = set(CORE_TOOL_NAMES)
+    lines = [
+        json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "selftest", "version": "0"},
+                },
+            }
+        )
+        + "\n",
+        json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n",
+        json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "blackbox_holes", "arguments": {}},
+            }
+        )
+        + "\n",
+        json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {"name": "blackbox_doctor", "arguments": {}},
+            }
+        )
+        + "\n",
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        journal = SessionJournal.create(Path(tmp), label="selftest", agent="selftest")
+        recorder = Recorder(journal)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            with mock_stdin("".join(lines)):
+                serve_stub(recorder, profile="core")
+        out_lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+    if len(out_lines) < 4:
+        sys.stderr.write(f"selftest: expected >=4 replies, got {len(out_lines)}\n")
+        return 1
+    tools = json.loads(out_lines[1])["result"]["tools"]
+    names = {t["name"] for t in tools}
+    if names != expected:
+        sys.stderr.write(f"selftest: tool mismatch {names} != {expected}\n")
+        return 1
+    holes = json.loads(out_lines[2])["result"]
+    holes_body = json.loads(holes["content"][0]["text"])
+    if holes_body.get("ready") is not False:
+        sys.stderr.write("selftest: holes ready must be false\n")
+        return 1
+    gated = json.loads(out_lines[3])["result"]
+    if not gated.get("isError"):
+        sys.stderr.write("selftest: full-only tool must isError under core\n")
+        return 1
+    gate_body = json.loads(gated["content"][0]["text"])
+    if "profile full" not in str(gate_body.get("error") or ""):
+        sys.stderr.write(f"selftest: expected profile gate, got {gate_body}\n")
+        return 1
+    if len(CORE_TOOL_NAMES) != 7:
+        sys.stderr.write(f"selftest: core count must be 7, got {len(CORE_TOOL_NAMES)}\n")
+        return 1
+    full_n = len(_all_tool_names())
+    if full_n < 40:
+        sys.stderr.write(f"selftest: full catalog unexpectedly small ({full_n})\n")
+        return 1
+    sys.stderr.write(
+        f"dup-blackbox-mcp --selftest OK (core={len(expected)} full={full_n})\n"
+    )
+    return 0
+
+
+class mock_stdin:
+    """Context manager that replaces sys.stdin with a StringIO of lines."""
+
+    def __init__(self, text: str) -> None:
+        self._text = text
+        self._old = None
+
+    def __enter__(self):
+        import io
+
+        self._old = sys.stdin
+        sys.stdin = io.StringIO(self._text)
+        return self
+
+    def __exit__(self, *exc):
+        sys.stdin = self._old
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
+    global _PROFILE
     ap = argparse.ArgumentParser(description="DUP BlackBox MCP shim (recorder)")
     ap.add_argument("--session", default="", help="Existing session directory")
     ap.add_argument("--sessions-dir", default="", help="Create session under this root")
     ap.add_argument("--label", default="mcp-shim")
+    ap.add_argument(
+        "--profile",
+        choices=("core", "full"),
+        default="core",
+        help="Tool surface: core (7 happy-path tools, default) or full (all stub tools). "
+        "Hidden tools refuse with isError.",
+    )
+    ap.add_argument(
+        "--selftest",
+        action="store_true",
+        help="initialize + tools/list(core) + holes + profile-gate; exit without stdio loop",
+    )
     ap.add_argument(
         "--policy",
         default="default",
@@ -2353,6 +2566,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--upstream", nargs=argparse.REMAINDER, help="Upstream MCP command after --")
     args = ap.parse_args(argv)
 
+    _PROFILE = args.profile
+
+    if args.selftest:
+        return selftest()
+
     if args.session:
         journal = SessionJournal.open(Path(args.session))
     else:
@@ -2373,8 +2591,10 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[dup-blackbox-mcp] policy error: {exc}\n")
         return 2
     sys.stderr.write(
-        f"[dup-blackbox-mcp] policy source={spec.source} "
-        f"profile={spec.profile} deny={len(deny.patterns)} ready=false\n"
+        f"[dup-blackbox-mcp] tools_profile={_PROFILE} "
+        f"tools={len(_active_tool_names())}/{len(_all_tool_names())} "
+        f"policy source={spec.source} rate_profile={spec.profile} "
+        f"deny={len(deny.patterns)} ready=false\n"
     )
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
@@ -2382,7 +2602,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if upstream:
             return serve_upstream(recorder, upstream, limiter=limiter, deny=deny)
-        return serve_stub(recorder, limiter=limiter, deny=deny)
+        return serve_stub(recorder, limiter=limiter, deny=deny, profile=_PROFILE)
     finally:
         meta = journal.read_meta()
         if meta.get("status") == "recording":

@@ -1,18 +1,42 @@
 # MCP (DUP BlackBox)
 
-stdio server entrypoint: **`dup-blackbox-mcp`**.
+stdio entrypoint: **`dup-blackbox-mcp`**.
 
 ```bash
 pip install dup-blackbox
-dup-blackbox-mcp --policy default
+dup-blackbox-mcp --profile core --policy default
+# full catalog:
+dup-blackbox-mcp --profile full
 # or:
-uvx --from dup-blackbox dup-blackbox-mcp
+uvx --from dup-blackbox dup-blackbox-mcp --profile core
 ```
 
 Cursor sample: [`../examples/cursor-mcp.json`](../examples/cursor-mcp.json).
 
-Stable tool count: run `blackbox tools` (or `--html`) — currently **49** stub tools.
-Do not treat an old short list as complete.
+## Profiles
+
+| Profile | tools/list | tools/call for hidden |
+|---------|------------|------------------------|
+| **`core`** (default) | **7** happy-path tools | `isError` + message to restart with `--profile full` |
+| **`full`** | Full stub catalog (~49) | All handlers |
+
+Core tools:
+
+| Tool | Role |
+|------|------|
+| `blackbox_init` | Create sibling session dir |
+| `blackbox_tool` | Record mcp.tools call/result |
+| `blackbox_close` | Append session.close |
+| `blackbox_seal` | Seal digests (optional pack) |
+| `blackbox_holes` | Residual hole map |
+| `blackbox_verify` | Digest verify (`ok=true` = digests matched) |
+| `blackbox_pack` | Zip sealed session → `.bbpack.zip` |
+
+Handlers for the full catalog stay in the process; only `tools/list` and the profile gate change.
+
+Self-check: `dup-blackbox-mcp --selftest` (lists core, calls `blackbox_holes`, gates a full-only tool).
+
+Live inventory of every stub name: `blackbox tools` (or `--html`) — catalog size, not a grade.
 
 ## Soft policy
 
@@ -23,10 +47,7 @@ Do not treat an old short list as complete.
 
 ## Honesty
 
-Recording / inventory ≠ PASS / ≠ soak. Claim tools ban PASS/soak vocabulary.
-`blackbox_readiness` (and CLI) always report `ready=false`.
+Recording / inventory ≠ mission readiness. Claim tools ban PASS/soak vocabulary where applicable.
+`ok=true` on verify means digests matched at verify time.
 
-Sibling products ([`dup-proofpack`](https://github.com/Gruver87/dup-proofpack),
-[`dup-presenter`](https://github.com/Gruver87/dup-presenter),
-[`dup-agent-roomba`](https://github.com/Gruver87/dup-agent-roomba)) stay **separate MCPs** —
-no catalog merge.
+Sibling products stay **separate MCPs** — no catalog merge.
