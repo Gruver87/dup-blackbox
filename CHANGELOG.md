@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## [0.2.79] - 2026-12-17
+
+Target release: v0.2.79
+
+Coverage receipt honesty (thread: integrity ≠ completeness):
+
+- `pack` / `pack-verify` **fail-closed** if `hole_map.json` is absent (absent ≠ empty)
+- Pack manifest carries `hole_map` coverage summary; verify returns `handoff.headline`
+- Default pack-verify + report HTML show digests and hole map as peer loud cards
+- Sealed ≠ complete stays in the default human handoff surface
+
 ## [0.2.78] - 2026-12-15
 
 Target release: v0.2.78

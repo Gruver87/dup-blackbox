@@ -82,22 +82,51 @@ def render_html(report: dict[str, Any]) -> str:
     events = (report.get("chain") or {}).get("events")
     residual = holes.get("residual_count")
     gaps = readiness.get("capture_gaps")
+    verify = report.get("verify") or {}
+    digest_label = (
+        "MATCH"
+        if verify.get("ok") is True
+        else ("FAIL" if verify.get("ok") is False else "UNSEALED")
+    )
+    holes_label = (
+        f"EMPTY (residual=0)"
+        if residual == 0
+        else f"residual={residual}"
+    )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"/>
 <title>DUP BlackBox report — not PASS</title>
 <style>
 body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
 .banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+.grid{{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;}}
+.card{{border:1px solid #2c3a4a;border-radius:10px;padding:1rem;background:#18212b;}}
+.card h2{{margin:0 0 0.5rem;font-size:1rem;}}
+.loud{{font-size:1.25rem;font-weight:700;}}
 pre{{background:#18212b;padding:1rem;border-radius:10px;overflow:auto;}}
 li{{margin:0.35rem 0;}}
 .muted{{color:#8b9bb0;}}
+.ok{{color:#67e8f9;}}.bad{{color:#f07178;}}
+@media (max-width:720px){{.grid{{grid-template-columns:1fr;}}}}
 </style></head><body>
 <h1>DUP BlackBox report</h1>
 <div class="banner">{_esc(report.get("honesty"))}</div>
+<p class="loud">sealed != complete — digests and hole map are peer fields</p>
 <p class="muted">generated {_esc(report.get("generated_utc"))} · ready=false</p>
+<div class="grid">
+  <div class="card">
+    <h2>Integrity (seal digests)</h2>
+    <p class="loud {'ok' if verify.get('ok') is True else 'bad'}">{_esc(digest_label)}</p>
+    <p class="muted">Bytes intact != coverage complete.</p>
+  </div>
+  <div class="card">
+    <h2>Coverage (hole map)</h2>
+    <p class="loud {'ok' if residual == 0 else 'bad'}">{_esc(holes_label)}</p>
+    <p class="muted">capture_gaps={_esc(gaps)}</p>
+  </div>
+</div>
 <p>session <b>{_esc(sess.get("session_id"))}</b> · status={_esc(sess.get("status"))} ·
-events={_esc(events)} · residual={_esc(residual)} ·
-capture_gaps={_esc(gaps)}</p>
+events={_esc(events)}</p>
 <h2>still_attackable</h2>
 <ul>{ras_html or "<li class='muted'>(none listed)</li>"}</ul>
 <h2>kinds</h2>

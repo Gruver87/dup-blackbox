@@ -1478,6 +1478,9 @@ def cmd_pack_verify(args: argparse.Namespace) -> int:
                 f"ok: {data.get('ok')}  format: {data.get('format')}  written: {data.get('written')}  "
                 f"checked: {data.get('checked')}  ready=false"
             )
+            handoff = (data.get("handoff") or {}).get("headline")
+            if handoff:
+                print(f"handoff: {handoff}")
             print(data.get("honesty") or "")
         return 0 if data.get("ok") else 1
 
@@ -1486,6 +1489,9 @@ def cmd_pack_verify(args: argparse.Namespace) -> int:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
         print(f"ok: {data.get('ok')}  ready=false  checked: {data.get('checked')}")
+        handoff = (data.get("handoff") or {}).get("headline")
+        if handoff:
+            print(f"handoff: {handoff}")
         print(f"path: {data.get('path')}")
         print(f"session_id: {data.get('session_id')}  tip: {str(data.get('tip_hash') or '')[:16]}…")
         if data.get("missing"):

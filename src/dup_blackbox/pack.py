@@ -1,6 +1,6 @@
 """Pack/unpack sealed session directories as inspection zip artifacts.
 
-Zip ≠ live MCP replay. Zip ≠ PASS / soak / authentic.
+Zip != live MCP replay. Zip != PASS / soak / authentic.
 """
 
 from __future__ import annotations
@@ -94,6 +94,13 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
     if dest.exists():
         raise BlackBoxError(f"refuse: pack destination exists: {dest}")
 
+    # Coverage receipt must ride with digests — absent != empty hole map.
+    holes_path = journal.root / "hole_map.json"
+    if not holes_path.is_file():
+        raise BlackBoxError(
+            "refuse: pack requires hole_map.json (absent != empty; run blackbox seal first)"
+        )
+
     included: list[dict[str, Any]] = []
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name in INCLUDE_NAMES:
@@ -103,9 +110,12 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
             data = path.read_bytes()
             zf.writestr(name, data)
             included.append({"name": name, "bytes": len(data), "sha256": sha256_hex(data)})
+        if not any(e["name"] == "hole_map.json" for e in included):
+            raise BlackBoxError("refuse: pack omitted hole_map.json")
         # Browser recipient page (Web Crypto SHA-256 only — not full verify / never PASS).
         from dup_blackbox.pack_html import HTML_NAME, recipient_html_bytes_for_pack
 
+        holes_meta = _hole_map_coverage(holes_path.read_bytes())
         draft_manifest = {
             "schema": PACK_SCHEMA,
             "packed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -113,11 +123,13 @@ def pack_session(journal: SessionJournal, dest: Path) -> dict[str, Any]:
             "tip_hash": chain.get("tip_hash"),
             "seal_sha256": verify.get("seal_sha256"),
             "files": list(included),
+            "hole_map": holes_meta,
             "ready": False,
             "honesty": (
                 "Pack is a frozen inspection zip of observed session files. "
                 "Unpack rebuilds a directory for offline review — not live MCP replay. "
-                "Not PASS / not soak / not authentic."
+                "hole_map.json is required in-pack (absent != empty coverage). "
+                "Not PASS / not soak / not authentic. Sealed != complete."
             ),
         }
         html_bytes = recipient_html_bytes_for_pack(
@@ -210,12 +222,50 @@ def unpack_session(zip_path: Path, dest_root: Path) -> SessionJournal:
     return journal
 
 
+def _hole_map_coverage(raw: bytes) -> dict[str, Any]:
+    """Parse hole_map.json bytes into a coverage receipt (not PASS)."""
+    try:
+        holes = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {
+            "present": True,
+            "parse_ok": False,
+            "error": str(exc),
+            "residual_count": None,
+            "empty": False,
+        }
+    if not isinstance(holes, dict):
+        return {
+            "present": True,
+            "parse_ok": False,
+            "error": "hole_map.json root is not an object",
+            "residual_count": None,
+            "empty": False,
+        }
+    residual = holes.get("residual_count")
+    try:
+        residual_n = int(residual) if residual is not None else None
+    except (TypeError, ValueError):
+        residual_n = None
+    return {
+        "present": True,
+        "parse_ok": True,
+        "residual_count": residual_n,
+        "empty": residual_n == 0,
+        "rail_counts": holes.get("rail_counts"),
+        "still_attackable_n": len(holes.get("still_attackable") or [])
+        if isinstance(holes.get("still_attackable"), list)
+        else None,
+    }
+
+
 def verify_pack(zip_path: Path) -> dict[str, Any]:
     """
     Offline integrity check of a .bbpack.zip without unpacking to disk.
 
     Compares each pack_manifest file entry to the zip member digest.
-    ok=true means digests matched — not PASS / not authentic / not readiness.
+    Requires hole_map.json in the pack (absent fails closed; empty is a different claim).
+    ok=true means digests matched and hole map was present — not PASS / not complete.
     """
     zip_path = Path(zip_path).resolve()
     if not zip_path.is_file():
@@ -224,6 +274,13 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
     mismatches: list[dict[str, Any]] = []
     missing: list[str] = []
     checked = 0
+    hole_map: dict[str, Any] = {
+        "present": False,
+        "listed_in_manifest": False,
+        "parse_ok": False,
+        "residual_count": None,
+        "empty": False,
+    }
     with zipfile.ZipFile(zip_path, "r") as zf:
         names = set(zf.namelist())
         if "pack_manifest.json" not in names:
@@ -237,6 +294,21 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
         files = man.get("files")
         if not isinstance(files, list) or not files:
             raise BlackBoxError("refuse: pack_manifest.files empty or invalid")
+
+        listed_names = {
+            str(e.get("name") or "")
+            for e in files
+            if isinstance(e, dict)
+        }
+        hole_map["listed_in_manifest"] = "hole_map.json" in listed_names
+        if "hole_map.json" not in names:
+            missing.append("hole_map.json")
+            hole_map["present"] = False
+        else:
+            hole_raw = zf.read("hole_map.json")
+            hole_map = {**hole_map, **_hole_map_coverage(hole_raw)}
+            if not hole_map.get("listed_in_manifest"):
+                missing.append("hole_map.json (not listed in pack_manifest.files)")
 
         for entry in files:
             if not isinstance(entry, dict):
@@ -264,7 +336,12 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
                     }
                 )
 
-    ok = not mismatches and not missing
+    coverage_ok = bool(
+        hole_map.get("present")
+        and hole_map.get("listed_in_manifest")
+        and hole_map.get("parse_ok")
+    )
+    ok = not mismatches and not missing and coverage_ok
     return {
         "ok": ok,
         "ready": False,
@@ -279,10 +356,42 @@ def verify_pack(zip_path: Path) -> dict[str, Any]:
         "checked": checked,
         "missing": missing,
         "mismatches": mismatches,
+        "hole_map": hole_map,
+        "handoff": {
+            "digest_match": not mismatches
+            and not any(not str(m).startswith("hole_map") for m in missing),
+            "hole_map_present": bool(hole_map.get("present")),
+            "hole_map_empty": bool(hole_map.get("empty")),
+            "residual_count": hole_map.get("residual_count"),
+            "headline": (
+                "digests="
+                + (
+                    "match"
+                    if (
+                        not mismatches
+                        and not any(not str(m).startswith("hole_map") for m in missing)
+                    )
+                    else "FAIL"
+                )
+                + "; hole_map="
+                + (
+                    "ABSENT"
+                    if not hole_map.get("present")
+                    else (
+                        "EMPTY (residual=0)"
+                        if hole_map.get("empty")
+                        else f"residual={hole_map.get('residual_count')}"
+                    )
+                )
+                + "; sealed!=complete"
+            ),
+        },
         "honesty": (
-            "Pack verify checks zip member digests against pack_manifest.json only. "
-            "ok=true means listed digests matched — not PASS / not soak / not authentic. "
-            "Does not prove authorship or mission readiness."
+            "Pack verify checks zip member digests against pack_manifest.json and "
+            "requires hole_map.json (fail-closed if absent). "
+            "Empty hole map (residual_count=0) != absent map. "
+            "ok=true means listed digests matched and coverage receipt was present — "
+            "not PASS / not soak / not authentic / not complete."
         ),
     }
 
@@ -298,9 +407,11 @@ def _esc(value: Any) -> str:
 
 
 def render_pack_verify_html(data: dict[str, Any]) -> str:
-    """Minimal HTML pack-verify report — honesty banner first; never paints PASS."""
+    """Minimal HTML pack-verify report — honesty + holes as loud as digests; never PASS."""
     mismatches = data.get("mismatches") or []
     missing = data.get("missing") or []
+    handoff = data.get("handoff") or {}
+    hole_map = data.get("hole_map") or {}
     mm_rows = "".join(
         "<tr>"
         f"<td>{_esc(m.get('name'))}</td>"
@@ -310,25 +421,54 @@ def render_pack_verify_html(data: dict[str, Any]) -> str:
         for m in mismatches
     )
     missing_lis = "".join(f"<li><code>{_esc(n)}</code></li>" for n in missing)
+    holes_loud = (
+        "ABSENT — coverage claim missing (fail-closed)"
+        if not hole_map.get("present")
+        else (
+            "EMPTY (residual_count=0) — checked, nothing listed missing"
+            if hole_map.get("empty")
+            else f"residual_count={_esc(hole_map.get('residual_count'))} — sealed != complete"
+        )
+    )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"/>
 <title>DUP BlackBox pack-verify — not PASS</title>
 <style>
 body{{font-family:Segoe UI,system-ui,sans-serif;background:#0e141b;color:#e7eef6;margin:2rem;}}
 .banner{{background:#3a3218;border:1px solid #6b5a22;color:#f5e6b8;padding:0.8rem 1rem;border-radius:10px;}}
+.grid{{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;}}
+.card{{border:1px solid #2c3a4a;border-radius:10px;padding:1rem;background:#18212b;}}
+.card h2{{margin:0 0 0.5rem;font-size:1rem;}}
+.loud{{font-size:1.25rem;font-weight:700;}}
 table{{border-collapse:collapse;width:100%;margin-top:1rem;font-size:0.85rem;}}
 th,td{{border-bottom:1px solid #2c3a4a;padding:0.4rem 0.5rem;text-align:left;vertical-align:top;}}
 code{{color:#67e8f9;}}
 .muted{{color:#8b9bb0;}}
 .pill{{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2c3a4a;margin-right:0.35rem;}}
 .ok{{color:#67e8f9;}}.bad{{color:#f07178;}}
+@media (max-width:720px){{.grid{{grid-template-columns:1fr;}}}}
 </style></head><body>
 <h1>DUP BlackBox pack-verify</h1>
 <div class="banner">{_esc(data.get("honesty"))}</div>
+<p class="loud">{_esc(handoff.get("headline") or "sealed!=complete")}</p>
 <p class="muted">generated {_esc(data.get("generated_utc"))} ·
 <span class="pill">ready=false</span>
 <span class="pill {'ok' if data.get('ok') else 'bad'}">ok={_esc(data.get("ok"))}</span>
 <span class="pill">checked={_esc(data.get("checked"))}</span></p>
+<div class="grid">
+  <div class="card">
+    <h2>Integrity (digests)</h2>
+    <p class="loud {'ok' if data.get('ok') and not mismatches else 'bad'}">
+      {"MATCH" if not mismatches and data.get("ok") else "FAIL / incomplete"}
+    </p>
+    <p class="muted">ok=true on digests alone never means complete.</p>
+  </div>
+  <div class="card">
+    <h2>Coverage (hole map)</h2>
+    <p class="loud {'ok' if hole_map.get('present') else 'bad'}">{_esc(holes_loud)}</p>
+    <p class="muted">Absent != empty. Empty says checked; absent says nothing.</p>
+  </div>
+</div>
 <p>session {_esc(data.get("session_id"))}<br/>
 <code class="muted">{_esc(data.get("path"))}</code><br/>
 zip sha256=<code>{_esc(str(data.get("sha256") or "")[:32])}…</code></p>
@@ -369,7 +509,7 @@ def list_pack(zip_path: Path) -> dict[str, Any]:
     Offline inventory of a .bbpack.zip from pack_manifest.json (no digest check).
 
     ok=true means the manifest was readable — not that digests match.
-    Use pack-verify for integrity. Listing ≠ PASS / ≠ authentic.
+    Use pack-verify for integrity. Listing != PASS / != authentic.
     """
     zip_path = Path(zip_path).resolve()
     if not zip_path.is_file():
@@ -420,7 +560,7 @@ def list_pack(zip_path: Path) -> dict[str, Any]:
         "honesty": (
             "Pack list reads pack_manifest.json inventory only — no digest check. "
             "ok=true means the manifest was readable. Use pack-verify for integrity. "
-            "Listing ≠ PASS / ≠ soak / ≠ authentic."
+            "Listing != PASS / != soak / != authentic."
         ),
     }
 
@@ -473,7 +613,7 @@ def write_pack_list(
     *,
     fmt: str = "json",
 ) -> dict[str, Any]:
-    """Write pack-list inventory as JSON or HTML. Listing ≠ verify / ≠ PASS."""
+    """Write pack-list inventory as JSON or HTML. Listing != verify / != PASS."""
     data = list_pack(zip_path)
     dest = Path(dest).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)

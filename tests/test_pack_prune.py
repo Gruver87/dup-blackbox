@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 import zipfile
@@ -104,6 +105,49 @@ class TestPackPrune(unittest.TestCase):
             self.assertFalse(v["ready"])
             self.assertEqual(imported.read_meta().get("status"), "unpacked")
             self.assertTrue((imported.root / "manifest.json").is_file())
+
+    def test_pack_verify_absent_hole_map_fails_closed(self) -> None:
+        """Absent hole_map.json != empty map — verify must fail closed (Mas Boy edge)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            j = SessionJournal.create(base, label="no-holes")
+            j.append("session.close", {"reason": "t"})
+            seal_session(j)
+            zpath = base / "ok.bbpack.zip"
+            pack_session(j, zpath)
+            with zipfile.ZipFile(zpath, "r") as zin:
+                members = {
+                    n: zin.read(n)
+                    for n in zin.namelist()
+                    if n not in ("hole_map.json", "hole_map.html", "pack_manifest.json")
+                }
+                man = json.loads(zin.read("pack_manifest.json").decode("utf-8"))
+            files = [
+                e
+                for e in (man.get("files") or [])
+                if isinstance(e, dict) and e.get("name") not in ("hole_map.json", "hole_map.html")
+            ]
+            man["files"] = files
+            man.pop("hole_map", None)
+            stripped = base / "no-holes.bbpack.zip"
+            with zipfile.ZipFile(stripped, "w") as zout:
+                for n, data in members.items():
+                    zout.writestr(n, data)
+                zout.writestr(
+                    "pack_manifest.json",
+                    (json.dumps(man, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+                )
+            out = verify_pack(stripped)
+            self.assertFalse(out["ok"])
+            self.assertFalse((out.get("hole_map") or {}).get("present"))
+            self.assertIn("hole_map.json", out.get("missing") or [])
+            headline = (out.get("handoff") or {}).get("headline") or ""
+            self.assertIn("ABSENT", headline)
+            self.assertIn("sealed!=complete", headline)
+            html = write_pack_verify(stripped, base / "absent.html", fmt="html")
+            text = Path(html["written"]).read_text(encoding="utf-8")
+            self.assertIn("ABSENT", text)
+            self.assertIn("Coverage (hole map)", text)
 
     def test_pack_verify_detects_tamper(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
