@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "ready": false,
+  "schema": "dup.blackbox.pack_verify/1",
+  "pack_schema": "dup.blackbox.pack/1",
+  "generated_utc": "2026-12-17T16:07:24Z",
+  "path": "D:\\DUP_Projects\\dup-blackbox\\examples\\verity-hole-map-packs\\dup-blackbox-demo-stripped-no-hole-map.bbpack.zip",
+  "sha256": "baaa75b8d64d9df23f4e48a5888f13c1142ff3fe8d1085966f073fcab2aebdd2",
+  "session_id": "20261217T160724Z-f01c2412",
+  "tip_hash": "edd2b9486844a268063f8bcba19f4a9acd76ab6911e3a6a21a24403d5da72c69",
+  "seal_sha256": "1cf8083c982361583cb139be3b354c19dcfff7e3d05a7ce4883ec7ddcfa7f1f5",
+  "checked": 46,
+  "missing": [
+    "hole_map.json"
+  ],
+  "mismatches": [],
+  "hole_map": {
+    "present": false,
+    "listed_in_manifest": false,
+    "parse_ok": false,
+    "residual_count": null,
+    "empty": false
+  },
+  "handoff": {
+    "digest_match": true,
+    "hole_map_present": false,
+    "hole_map_empty": false,
+    "residual_count": null,
+    "headline": "digests=match; hole_map=ABSENT; sealed!=complete"
+  },
+  "honesty": "Pack verify checks zip member digests against pack_manifest.json and requires hole_map.json (fail-closed if absent). Empty hole map (residual_count=0) != absent map. ok=true means listed digests matched and coverage receipt was present — not PASS / not soak / not authentic / not complete."
+}
